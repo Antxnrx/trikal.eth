@@ -1,4 +1,4 @@
-import { fetchPoolSnapshot } from './market.js';
+import { fetchPoolSnapshot, checkOutcome } from './market.js';
 import { predict } from './predictor.js';
 import { commit } from './committer.js';
 
@@ -70,11 +70,9 @@ async function runCycle(cycleNum: number) {
 
   // 5. Observe outcome
   process.stdout.write('\n  📈 Checking outcome...');
-  const outcome = await fetchPoolSnapshot();
-  const delta = ((outcome.price - snapshot.price) / snapshot.price) * 100;
-  const actualDir = delta > 0.001 ? 'UP' : delta < -0.001 ? 'DOWN' : 'FLAT';
+  const { price: outcomePrice, delta, direction: actualDir } = await checkOutcome(snapshot.price);
   console.log(' done');
-  console.log(`     Price now:  $${outcome.price.toFixed(5)}`);
+  console.log(`     Price now:  $${outcomePrice.toFixed(6)}`);
   console.log(`     Change:     ${delta >= 0 ? green('+' + delta.toFixed(4) + '%') : red(delta.toFixed(4) + '%')}`);
   console.log(`     Direction:  ${dirColor(actualDir)}`);
 

@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { readFileSync, writeFileSync } from 'fs';
 import type { Prediction } from './predictor.js';
 
 export interface CommitRecord {
@@ -52,6 +53,25 @@ export async function commit(
   return { record, reveal };
 }
 
+const STATE_FILE = new URL('../../.trikal-state.json', import.meta.url).pathname;
+
+function loadSavedTopicId(): string | null {
+  try {
+    const s = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+    return s.topicId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function saveTopicId(id: string) {
+  try {
+    writeFileSync(STATE_FILE, JSON.stringify({ topicId: id }, null, 2));
+  } catch {
+    // non-fatal
+  }
+}
+
 async function commitToHCS(hash: string, payload: string, timestamp: string) {
   const { Client, TopicMessageSubmitTransaction, TopicCreateTransaction, AccountId, PrivateKey } =
     await import('@hashgraph/sdk');
@@ -59,18 +79,18 @@ async function commitToHCS(hash: string, payload: string, timestamp: string) {
   const client = Client.forTestnet();
   client.setOperator(
     AccountId.fromString(process.env.HEDERA_ACCOUNT_ID!),
-    PrivateKey.fromStringED25519(process.env.HEDERA_PRIVATE_KEY!),
+    PrivateKey.fromString(process.env.HEDERA_PRIVATE_KEY!),
   );
 
-  let topicId = process.env.HEDERA_TOPIC_ID;
+  let topicId = process.env.HEDERA_TOPIC_ID?.trim() || loadSavedTopicId();
   if (!topicId) {
     const tx = await new TopicCreateTransaction()
       .setTopicMemo('trikal.eth prediction log')
       .execute(client);
     const receipt = await tx.getReceipt(client);
     topicId = receipt.topicId!.toString();
-    console.log(`\n  ✦ Created HCS topic: ${topicId}`);
-    console.log(`  ✦ Add to .env: HEDERA_TOPIC_ID=${topicId}\n`);
+    saveTopicId(topicId);
+    console.log(`\n  ✦ Created HCS topic: ${topicId} (saved to .trikal-state)`);
   }
 
   const commitTx = await new TopicMessageSubmitTransaction()
