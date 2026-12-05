@@ -1,0 +1,168 @@
+# trikal
+
+> On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** trikal lets an AI and a simple rule compete for it. The contract keeps score, and when the AI trails, the contract gives the money to the rule.
+
+TODO(live): live page · demo video · vault on HashScan · trikal.eth
+
+---
+
+## Who it's for
+
+Someone who provides liquidity on SaucerSwap V2 (concentrated liquidity on Hedera) and is offered an "AI-managed" position. Today they get a claim that the AI is smart. They do not get:
+- a score against a dumb baseline;
+- limits the AI cannot break;
+- an automatic way to stop trusting it.
+
+Hedera's own track brief names the gap: *"Most DeFi apps follow rules. We want ones that make decisions."* A decision is only worth something if you can see when it was worse than the rule.
+
+## Why now
+
+- **ENSv2 runs on Sepolia** (docs.ens.domains/learn/deployments, read 2026-12-05). Its per-record permissions let us give a scorer the right to write one record and nothing else.
+- **Bloxchain Protocol 2.0** (`@bloxchain/sdk` 2.0.2, published 2026-12-02) gives a governed account with one-signature actions and time-locked actions on Sepolia.
+- **SaucerSwap's public API** serves hourly price, volume and TVL for each V2 pool. So a decision can be scored against real market hours by anyone, with no API key.
+
+## Evidence, stated plainly
+
+We have no users and no mainnet funds under management. What we do have:
+
+- **Real market data.** A 90-day replay on 2,161 real hourly candles of the mainnet USDC/HBAR pool.
+  - The rule's setting and the AI's prompt were committed **before** the AI saw the test half: commit [`f1e09e0`](../../commit/f1e09e0), [`preregistration.json`](replay/data/preregistration.json).
+- **Tests.** A vault contract with 25 Foundry tests (including fuzz), and 14 TypeScript unit tests.
+- **A rehearsal.** The whole Sepolia flow ran on a local fork of Sepolia before the live run: the ENS name, the governed account, one allowed action, five refusals, and the time lock.
+- **A public checker.** It recomputes every on-chain score from public data and needs no keys: `npm run verify`. The live page runs the same code in your browser.
+
+Each of these reruns from the repo with one command (see [Check it yourself](#check-it-yourself)).
+
+## Results
+
+### Replay, 90 days of mainnet pool 9 (2026-09-07 to 2026-12-05)
+
+Simulated $50 position. Fees come from each hour's real volume and the pool's measured concentration. Every move pays the $0.05 SaucerSwap mint fee, gas, and the swap fee on rebalancing.
+
+| Strategy | Return | Fees | Costs | Moves | Time in range |
+|---|---|---|---|---|---|
+| Volatility rule (k=2, re-centre at half range) | −89.8% | $22.78 | $31.19 | 188 | 94.5% |
+| Fixed ±2% | −81.4% | $28.98 | $20.08 | 116 | 84.7% |
+| Fixed ±5% | −58.2% | $18.14 | $6.95 | 39 | 94.8% |
+| Fixed ±15% | −42.8% | $8.27 | $1.64 | 9 | 98.8% |
+| Hold 50/50 | −24.4% | | | | |
+
+HBAR fell 48.7% over this span ($0.0828 to $0.0425). Every liquidity strategy lost to simply holding. Wider, lazier ranges lost least. Small positions are hit hardest, because each move has a fixed cost.
+
+That is why the bar is not a weak rule. We picked the best of 10 rule settings on the first half: k=6, re-centre only when out of range, −11.8% on the first half against −52.5% for the worst setting. That rule is what the AI faces on the second half. Source: [`replay/data/preregistration.json`](replay/data/preregistration.json).
+
+**AI vs that rule, second half (2026-10-22 to 2026-12-05):** TODO(live). Mean difference per 4-hour window with a bootstrap 95% interval, plus every window where they disagreed. Written by `npm run replay:test` to [`replay/data/result.json`](replay/data/result.json).
+
+### Live run on Hedera testnet
+
+TODO(live): windows decided, disagreements, AI better in N of M, current mode, refusals.
+
+### Break tests
+
+Rehearsed on a Sepolia fork. Live transaction links: TODO(live), in [`deployments/governed.json`](deployments/governed.json).
+
+| Attempt | Result |
+|---|---|
+| Agent asks the governed account to change its own limits | refused, `NoPermission(agent)` |
+| Scorer points its one allowed call at another contract | refused, `TargetNotWhitelisted(target, setScore)` |
+| Agent writes `trikal.mandate` straight to the ENS resolver | refused, `EACUnauthorizedAccountRoles(keccak256("trikal.mandate"), ROLE_SET_TEXT, agent)` |
+| Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` |
+| Owner approves after the lock | completed, new mandate read back through the Universal Resolver |
+| Owner writes records after renouncing resolver admin | refused, `EACUnauthorizedAccountRoles` |
+
+On the Hedera side, the vault's own tests cover each refusal: too wide, too narrow, off tick spacing, price at the edge, stale proposal, cooldown, daily cap, paused, rule mode, mint-fee cap, and every role boundary. See [`contracts/test/TrikalVault.t.sol`](contracts/test/TrikalVault.t.sol).
+
+## What it does
+
+**Every 4 hours:**
+1. The agent reads the last 8 days of the real USDC/HBAR market from SaucerSwap's API.
+2. A volatility rule picks a range, and the AI picks one too. The AI sees what the rule ignores: trend, volume against its average, hour and weekday, and the cost of moving. It answers in strict JSON with a reason. Code checks the answer.
+3. The vault follows the AI in **AI mode**, or the rule in **RULE mode**.
+   - The agent **proposes** on-chain with the rule's range recorded beside its own, waits 60 seconds, then **executes**.
+   - The contract re-checks the owner's limits at execution. Anything outside them is refused and recorded with a reason code. It is never executed.
+4. Every decision and outcome goes to an HCS topic. Each message carries the hash of the one before.
+5. The scorer replays both logged choices over the same real hours and posts the result with `settle()`. When the AI's recent windows sum below the rule's, the vault switches to RULE mode by itself. It switches back when the AI's shadow choices catch up.
+
+**Hedera: the AI proposes, the contract decides.** See [`contracts/src/TrikalVault.sol`](contracts/src/TrikalVault.sol).
+- `propose` never reverts on a limit. It stores a refusal with a reason, so refusals are visible history.
+- `execute` re-checks every limit after the delay, then exits the old position and mints the new one through SaucerSwap V2's NonfungiblePositionManager, paying the HBAR mint fee.
+- `settle` records each window's score and evidence hash, and flips the mode.
+- The agent key cannot withdraw, change limits or post scores. The owner can always withdraw everything.
+
+**ENS: identity, mandate and score, each with its own writer.** See [`agent/src/ens.ts`](agent/src/ens.ts).
+- `trikal.eth` on Sepolia ENSv2 holds the agent's limits in `trikal.mandate`. The agent reads them every window through the Universal Resolver ([`agent/src/ensread.ts`](agent/src/ensread.ts)).
+- The live page finds the vault and the log from the same name. The name is the only value it has built in.
+- ENSv2 per-record roles:
+  - `trikal.score` can be written only by the score writer;
+  - `trikal.mandate` can be written only by the governed account;
+  - the owner renounces root admin after setup.
+- Also set: ENSIP-26 `agent-context` and `agent-endpoint[web]`; ENSIP-25 link to an ERC-8004 identity entry; ENSIP-28 `accounts[296]` and `accounts[11155111]` with the agent's signed consent; ENSIP-31 `payment-preference`.
+
+**Bloxchain: who may change what.** See [`agent/src/governed.ts`](agent/src/governed.ts).
+- A governed account (official BasicFactory, 1-day time lock) holds the write rights.
+- The scorer role may call one function on one contract, [`TrikalScoreWriter`](contracts/src/TrikalScoreWriter.sol), with one signature submitted by the broadcaster.
+- The agent role is granted nothing.
+- The owner may change the mandate only through the time lock: request, wait, then approve or cancel.
+
+## The differentiator
+
+| | [Glasshouse](https://github.com/vijaygopalbalasa/glasshouse) (read from its ENS records on Sepolia, 2026-12-05) | trikal |
+|---|---|---|
+| Limits enforced by a contract | yes | yes, re-checked at execution after a delay |
+| Every decision logged on HCS | yes | yes, hash-chained, checked by `npm run verify` |
+| Scored against a baseline, on-chain | no | yes, per window, with an evidence hash |
+| Loses control when it is worse | no | yes, the vault accepts only the rule's ranges |
+| Replay registered before the AI ran | no | yes, commit `f1e09e0` |
+| Market | trades HBAR/USDC | manages a concentrated liquidity position |
+
+Glasshouse has things we don't: a paid signal over x402, an MCP endpoint and an agent fleet.
+
+## How it uses Hedera
+
+- **SaucerSwap V2 through the EVM.** The vault calls `mint`, `decreaseLiquidity`, `collect` and `refundETH` on the NonfungiblePositionManager, and pays the mint fee in HBAR (`TrikalVault.sol`, `_mint` and `_exitPosition`).
+- **HTS precompile `0x167`.** The vault associates USDC, WHBAR and the LP NFT itself (`associate`).
+- **HCS.** A topic with a submit key, one message per decision and outcome, chained by hash ([`agent/src/hcs.ts`](agent/src/hcs.ts)).
+- **Mirror node.** The verifier and the live page read the topic, the vault's events and the vault's state through `/api/v1/contracts/call`, with no RPC key ([`agent/src/scoring.ts`](agent/src/scoring.ts), [`web/src/main.ts`](web/src/main.ts)).
+
+## Check it yourself
+
+```bash
+git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
+npm test                  # 14 TypeScript tests + 25 Foundry tests
+npm run replay            # baseline table above, from replay/data/pool9-hourly.json
+npm run verify            # hash chain, decisions vs vault, every score recomputed (no keys)
+```
+
+| Resource | Where |
+|---|---|
+| Live page | TODO(live) |
+| Demo video | TODO(live) |
+| Pre-registration | [`replay/data/preregistration.json`](replay/data/preregistration.json), commit `f1e09e0` |
+| Replay data (sha256 `0781d3db…`) | [`replay/data/pool9-hourly.json`](replay/data/pool9-hourly.json) |
+| Vault (Hedera testnet) | TODO(live) |
+| Decision log (HCS) | TODO(live) |
+| trikal.eth (Sepolia) | TODO(live) |
+| Bloxchain account and transactions | TODO(live), [`deployments/governed.json`](deployments/governed.json) |
+| Bloxchain feedback | [`FEEDBACK.md`](FEEDBACK.md) |
+
+## What doesn't work yet
+
+- **Testnet only.** The live vault runs on Hedera testnet. The testnet pool does not track the market, so the agent applies the chosen width and skew around the testnet pool's own price. Scores are computed on the real mainnet market data.
+- **Scores are simulated.** Real fees on the testnet pool would be noise, so each window is scored by replaying both choices through the same simulator as the replay. The simulator estimates fees from pool-wide volume and measured concentration. It does not see individual swaps.
+- **No internal swap.** The vault mints with whatever mix of USDC and HBAR it holds. After a trend, part of the capital can sit idle until the mix is rebalanced. The simulator assumes a rebalance at the swap fee.
+- **The scorer is trusted to post.** Anyone can recompute and check its numbers, but only its key posts them on-chain.
+- **The time lock is a day.** That is Bloxchain's minimum on the official template, so the demo shows a pending change and its early-approve refusal.
+- **The ENSIPs used (25, 26, 28, 31) are drafts.** Their key formats could change.
+
+## Built during the hackathon
+
+All of trikal's code was written on 2026-12-05 and 2026-12-06. The repository's first two commits are an earlier HCS prototype by the same team, which we removed in [`83da635`](../../commit/83da635).
+
+Third-party code: forge-std, ethers, viem, @hashgraph/sdk, @bloxchain/sdk and @bloxchain/contracts. Interfaces for SaucerSwap V2 were written from its published contracts.
+
+## Team
+
+| Name | GitHub |
+|---|---|
+| Anton | [@Antxnrx](https://github.com/Antxnrx) |
+| Megh Vyas | [@MeghVyas3132](https://github.com/MeghVyas3132) |
