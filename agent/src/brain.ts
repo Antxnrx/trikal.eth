@@ -1,0 +1,168 @@
+// The model proposes; code decides. The model returns a small JSON object. Code checks every
+// field, turns it into ticks, and falls back to "keep" (with the reason recorded) when the
+// answer is malformed or outside the limits. The vault then checks the limits again on-chain.
+
+import { createHash } from "node:crypto";
+import { priceToTick, snap, TICK_BASE, type PoolSpec } from "./lp.js";
+import type { Features } from "./features.js";
+
+export const SYSTEM_PROMPT = `You manage one concentrated liquidity position in a HBAR/USDC pool (0.15% fee).
+Every 4 hours you choose: keep the current range, or move to a new range around the current price.
+Your result is compared with a simple rule bot that sets the range width from recent volatility.
+You win only by making choices the rule cannot: the rule ignores trend, volume, time of day, day of week and the cost of moving.
+
+Facts you must weigh:
+- Fees are earned only while the price is inside the range. Narrower ranges earn more per hour in range but fall out of range sooner.
+- When the price trends, a concentrated position ends up holding more of the falling asset. Re-centring after a trend locks that loss in. Wider ranges lose less in trends.
+- Every move costs moveCostBps of capital. Do not move unless the expected gain over the next windows clearly exceeds that cost.
+- A skew shifts the range towards where you expect the price to go. Positive skewPct = you expect HBAR to rise.
+
+Inputs are indexed prices (now = 100) and relative times only.
+Answer with one JSON object and nothing else:
+{"action":"keep"|"move","halfWidthPct":number,"skewPct":number,"sameAsRule":boolean,"why":string}
+- halfWidthPct: half the range width in percent of price, between 0.5 and 10. Ignored for "keep".
+- skewPct: between -50 and 50, percent of the half-width to shift the centre. Ignored for "keep".
+- sameAsRule: true if your choice matches the rule's.
+- why: one or two plain sentences, under 240 characters, naming the input that drove the choice.`;
+
+export const PROMPT_HASH = createHash("sha256").update(SYSTEM_PROMPT).digest("hex");
+
+export interface ModelAnswer {
+  action: "keep" | "move";
+  halfWidthPct: number;
+  skewPct: number;
+  sameAsRule: boolean;
+  why: string;
+}
+
+export interface BrainDecision {
+  action: "keep" | "move";
+  lower?: number;
+  upper?: number;
+  answer: ModelAnswer | null;
+  raw: string;
+  valid: boolean;
+  problem?: string;
+  model: string;
+}
+
+export interface Limits {
+  minHalfPct: number;
+  maxHalfPct: number;
+}
+
+export function parseAnswer(raw: string): { ok: true; a: ModelAnswer } | { ok: false; problem: string } {
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return { ok: false, problem: "no JSON object in the answer" };
+  let j: any;
+  try {
+    j = JSON.parse(m[0]);
+  } catch {
+    return { ok: false, problem: "answer is not valid JSON" };
+  }
+  if (j.action !== "keep" && j.action !== "move") return { ok: false, problem: `action must be keep or move, got ${String(j.action)}` };
+  const hw = Number(j.halfWidthPct);
+  const sk = Number(j.skewPct ?? 0);
+  if (j.action === "move" && !Number.isFinite(hw)) return { ok: false, problem: "halfWidthPct is not a number" };
+  if (!Number.isFinite(sk)) return { ok: false, problem: "skewPct is not a number" };
+  const why = String(j.why ?? "").slice(0, 280);
+  if (!why) return { ok: false, problem: "why is empty" };
+  return { ok: true, a: { action: j.action, halfWidthPct: hw, skewPct: sk, sameAsRule: Boolean(j.sameAsRule), why } };
+}
+
+/** Turn a valid answer into ticks. Positive skew (HBAR up) moves the range to lower pool prices. */
+export function toRange(a: ModelAnswer, p: number, s: PoolSpec, lim: Limits): { lower: number; upper: number } | { problem: string } {
+  const half = a.halfWidthPct / 100;
+  if (half < lim.minHalfPct || half > lim.maxHalfPct)
+    return { problem: `halfWidthPct ${a.halfWidthPct} is outside ${lim.minHalfPct * 100}..${lim.maxHalfPct * 100}` };
+  if (Math.abs(a.skewPct) > 50) return { problem: `skewPct ${a.skewPct} is outside -50..50` };
+  const t = priceToTick(p, s);
+  const halfTicks = Math.log(1 + half) / Math.log(TICK_BASE);
+  const centre = t - (a.skewPct / 100) * halfTicks;
+  let lower = snap(centre - halfTicks, s.tickSpacing, "floor");
+  let upper = snap(centre + halfTicks, s.tickSpacing, "ceil");
+  if (upper - lower < 2 * s.tickSpacing) upper = lower + 2 * s.tickSpacing;
+  // the current price must sit inside with at least one tick spacing of margin
+  if (t < lower + s.tickSpacing || t >= upper - s.tickSpacing) return { problem: "skew puts the current price at the edge of the range" };
+  return { lower, upper };
+}
+
+// ------------------------------------------------------------------ model call
+
+export interface ModelClient {
+  name: string;
+  complete(system: string, user: string): Promise<string>;
+}
+
+export function modelFromEnv(env = process.env): ModelClient | null {
+  if (env.ANTHROPIC_API_KEY) {
+    const model = env.TRIKAL_MODEL ?? "claude-haiku-5-5";
+    return {
+      name: model,
+      async complete(system, user) {
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
+          body: JSON.stringify({ model, max_tokens: 400, temperature: 0, system, messages: [{ role: "user", content: user }] }),
+        });
+        if (!r.ok) throw new Error(`anthropic ${r.status}: ${(await r.text()).slice(0, 200)}`);
+        const j: any = await r.json();
+        return j.content?.map((c: any) => c.text ?? "").join("") ?? "";
+      },
+    };
+  }
+  const oa = env.GROQ_API_KEY
+    ? { key: env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
+    : env.OPENROUTER_API_KEY
+      ? { key: env.OPENROUTER_API_KEY, url: "https://openrouter.ai/api/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
+      : null;
+  if (!oa) return null;
+  return {
+    name: oa.model,
+    async complete(system, user) {
+      const r = await fetch(oa.url, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${oa.key}` },
+        body: JSON.stringify({
+          model: oa.model,
+          temperature: 0,
+          max_tokens: 1200,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        }),
+      });
+      if (!r.ok) throw new Error(`${oa.url} ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      const j: any = await r.json();
+      return j.choices?.[0]?.message?.content ?? "";
+    },
+  };
+}
+
+export async function decide(
+  model: ModelClient,
+  f: Features,
+  p: number,
+  s: PoolSpec,
+  lim: Limits,
+  hasPosition: boolean,
+): Promise<BrainDecision> {
+  const user = `Inputs:\n${JSON.stringify(f)}\n\nYour JSON answer:`;
+  let raw = "";
+  try {
+    raw = await model.complete(SYSTEM_PROMPT, user);
+  } catch (e: any) {
+    return { action: "keep", answer: null, raw: "", valid: false, problem: `model call failed: ${e.message}`, model: model.name };
+  }
+  const parsed = parseAnswer(raw);
+  if (!parsed.ok) return { action: "keep", answer: null, raw, valid: false, problem: parsed.problem, model: model.name };
+  const a = parsed.a;
+  if (a.action === "keep") {
+    if (!hasPosition) return { action: "keep", answer: a, raw, valid: false, problem: "keep with no position open", model: model.name };
+    return { action: "keep", answer: a, raw, valid: true, model: model.name };
+  }
+  const r = toRange(a, p, s, lim);
+  if ("problem" in r) return { action: "keep", answer: a, raw, valid: false, problem: r.problem, model: model.name };
+  return { action: "move", lower: r.lower, upper: r.upper, answer: a, raw, valid: true, model: model.name };
+}
