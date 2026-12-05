@@ -116,7 +116,7 @@ export function modelFromEnv(env = process.env): ModelClient | null {
   // used. `name` stays the registered model name, so saved answers and registrations line up; the
   // host that served each answer is recorded in the replay's result file.
   const model = env.TRIKAL_MODEL ?? "openai/gpt-oss-120b";
-  const groqKeys = [env.GROQ_API_KEY, env.GROQ_API_KEY_2].filter(Boolean) as string[];
+  const groqKeys = [...new Set([env.GROQ_API_KEY, env.GROQ_API_KEY_2, ...(env.GROQ_API_KEYS ?? "").split(",")].map((k) => k?.trim()).filter(Boolean) as string[])];
   const providers = [
     { key: env.CEREBRAS_API_KEY, host: "cerebras", url: "https://api.cerebras.ai/v1/chat/completions", apiModel: model.replace(/^openai\//, "") },
     { key: env.OPENROUTER_API_KEY, host: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", apiModel: model },
@@ -129,16 +129,21 @@ export function modelFromEnv(env = process.env): ModelClient | null {
       : null;
   if (!oa) return null;
   let k = 0;
+  const spent = new Set<number>(); // keys that hit their daily token cap: skipped for the rest of this run
   return {
     name: model,
     host: oa.host,
     async complete(system, user) {
       let last = "";
-      // rotate keys on rate limits; wait and retry on transient errors
-      for (let attempt = 0; attempt < 6; attempt++) {
+      // rotate keys on every call; set aside a key at its daily cap; wait and retry on transient errors
+      for (let attempt = 0; attempt < 3 * oa.keys.length + 3; attempt++) {
+        if (spent.size >= oa.keys.length) throw new Error(`${oa.url} every key is at its daily token cap (${last})`);
+        while (spent.has(k % oa.keys.length)) k++;
+        const ki = k % oa.keys.length;
+        k++;
         const r = await fetch(oa.url, {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${oa.keys[k % oa.keys.length]}` },
+          headers: { "content-type": "application/json", authorization: `Bearer ${oa.keys[ki]}` },
           body: JSON.stringify({
             model: oa.model,
             temperature: 0,
@@ -149,14 +154,18 @@ export function modelFromEnv(env = process.env): ModelClient | null {
             ],
           }),
         });
-        k++; // alternate keys on every call: each key has its own tokens-per-minute budget
         if (r.ok) {
           const j: any = await r.json();
           return j.choices?.[0]?.message?.content ?? "";
         }
-        last = `${r.status}: ${(await r.text()).slice(0, 200)}`;
+        const body = (await r.text()).slice(0, 300);
+        last = `${r.status}: ${body.replace(/gsk_[A-Za-z0-9]+/g, "gsk_***").slice(0, 160)}`;
+        if (r.status === 429 && /per day|TPD|RPD/i.test(body)) {
+          spent.add(ki);
+          continue;
+        }
         if (r.status !== 429 && r.status < 500) break;
-        await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
+        await new Promise((res) => setTimeout(res, 1500 * Math.min(attempt + 1, 6)));
       }
       throw new Error(`${oa.url} ${last}`);
     },
