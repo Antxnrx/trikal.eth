@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trikal: an AI that has to beat a rule to keep the money</title>
+<meta name="description" content="An AI manages a SaucerSwap V2 liquidity position on Hedera. A simple volatility rule runs beside it. When the AI does worse, the vault hands control to the rule.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%233b4bd8%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <p class="brand">trikal</p>
+  <h1>An AI manages a liquidity position on Hedera. A simple rule runs beside it. When the AI does worse, the vault gives the money to the rule.</h1>
+  <p class="sub" id="where">Loading live state…</p>
+</header>
+
+<main class="wrap">
+  <section class="score" aria-labelledby="score-h">
+    <h2 id="score-h" class="vh">Live score</h2>
+    <div class="card control">
+      <p class="label">Who controls the money now</p>
+      <p class="big" id="mode">…</p>
+      <p class="note" id="mode-why"></p>
+    </div>
+    <div class="card">
+      <p class="label">Last <span id="nwin">6</span> scored windows (4 h each)</p>
+      <p class="duel"><span class="ai">AI <b id="ai-sum">…</b></span><span class="rule">Rule <b id="rule-sum">…</b></span></p>
+      <p class="note">Return in basis points of the position, fees minus costs, on the real HBAR/USDC market.</p>
+    </div>
+    <div class="card">
+      <p class="label">Decisions on-chain</p>
+      <p class="big" id="ndec">…</p>
+      <p class="note" id="ndis"></p>
+    </div>
+    <div class="card">
+      <p class="label">Refused by the vault</p>
+      <p class="big" id="nref">…</p>
+      <p class="note">Proposals that broke the owner's limits. Recorded, never executed.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="dis-h">
+    <h2 id="dis-h">Where the AI and the rule disagreed</h2>
+    <p class="lead">Only the windows where they chose differently. Everything else is a draw by definition.</p>
+    <div class="scroll"><table id="dis">
+      <thead><tr><th>Window (UTC)</th><th>AI did</th><th>Rule did</th><th>AI's reason</th><th class="num">AI bps</th><th class="num">Rule bps</th><th>Proof</th></tr></thead>
+      <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="ref-h">
+    <h2 id="ref-h">What the vault refused</h2>
+    <p class="lead">The AI proposes. The contract decides. These are on-chain refusals with the rule that blocked them.</p>
+    <div class="scroll"><table id="ref">
+      <thead><tr><th>Decision</th><th>Reason</th><th>Proof</th></tr></thead>
+      <tbody><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="rep-h">
+    <h2 id="rep-h">The replay, registered before the AI saw it</h2>
+    <p class="lead" id="rep-lead"></p>
+    <div class="scroll"><table id="rep"><thead></thead><tbody></tbody></table></div>
+    <p class="note" id="rep-note"></p>
+  </section>
+
+  <section aria-labelledby="ver-h">
+    <h2 id="ver-h">Check it yourself</h2>
+    <p class="lead">This page recomputed every on-chain score in your browser from public data: the Hedera mirror node and SaucerSwap's API.</p>
+    <p class="verify" id="verify">Checking…</p>
+    <pre><code>git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
+npm run verify       # hash chain, decisions vs vault, every score recomputed</code></pre>
+  </section>
+</main>
+<footer class="wrap"><p id="foot"></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

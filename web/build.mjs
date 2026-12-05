@@ -1,0 +1,17 @@
+// Builds the static site into web/dist: bundles web/src/main.ts and copies the data it reads.
+// Usage: node web/build.mjs [testnet|mainnet]
+import { build } from "esbuild";
+import { mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+
+const net = process.argv[2] ?? process.env.TRIKAL_NETWORK ?? "testnet";
+const out = "web/dist";
+mkdirSync(`${out}/data`, { recursive: true });
+const abi = JSON.parse(readFileSync("contracts/out/TrikalVault.sol/TrikalVault.json", "utf8")).abi;
+writeFileSync("web/src/vault-abi.json", JSON.stringify(abi));
+await build({ entryPoints: ["web/src/main.ts"], bundle: true, format: "esm", minify: true, target: "es2022", outfile: `${out}/app.js`, logLevel: "warning" });
+for (const f of ["index.html", "style.css"]) copyFileSync(`web/${f}`, `${out}/${f}`);
+for (const f of ["preregistration.json", "baselines.json", "result.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
+const dep = existsSync(`deployments/${net}.json`) ? JSON.parse(readFileSync(`deployments/${net}.json`, "utf8")) : {};
+const ens = existsSync("deployments/ens.json") ? JSON.parse(readFileSync("deployments/ens.json", "utf8")) : {};
+writeFileSync(`${out}/data/site.json`, JSON.stringify({ network: net, vault: dep.vault ?? null, vaultAccountId: dep.vaultAccountId ?? null, topicId: dep.topicId ?? null, ens: ens.name ?? null }));
+console.log(`built ${out} for ${net}`);

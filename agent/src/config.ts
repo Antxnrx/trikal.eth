@@ -60,8 +60,7 @@ export const NETS: Record<"mainnet" | "testnet", Net> = {
   },
 };
 
-export const MARKET_API = "https://api.saucerswap.finance";
-export const MARKET_POOL_ID = 9; // mainnet USDC/HBAR 0.15%
+export { MARKET_API, MARKET_POOL_ID } from "./market.js";
 
 export function net(): Net {
   const n = (process.env.TRIKAL_NETWORK ?? "testnet") as "mainnet" | "testnet";

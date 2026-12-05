@@ -2,10 +2,13 @@
 // (which anyone can run to recompute it). Inputs are public: the HCS decision log and the
 // SaucerSwap hourly candles of mainnet pool 9. The model's and the rule's logged choices are each
 // replayed through the same simulator as the replay, over the same real hours.
-import { createHash } from "node:crypto";
+import { sha256, toUtf8Bytes } from "ethers";
 import { MAINNET_USDC_HBAR as M } from "./lp.js";
 import { simulate, holdValue, type Candle, type Strategy } from "./sim.js";
-import type { Net } from "./config.js";
+
+/** Works in Node and in the browser (the web page runs this same file). */
+export const hashJson = (x: unknown) => sha256(toUtf8Bytes(JSON.stringify(x)));
+const b64utf8 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)));
 
 export interface DecisionMsg {
   seq: number;
@@ -28,7 +31,7 @@ export interface WindowScore {
   evidence: unknown;
 }
 
-export async function topicMessages(n: Net, topicId: string): Promise<{ seq: number; body: string; json: any }[]> {
+export async function topicMessages(n: { mirror: string }, topicId: string): Promise<{ seq: number; body: string; json: any }[]> {
   const out: { seq: number; body: string; json: any }[] = [];
   let url: string | null = `${n.mirror}/api/v1/topics/${topicId}/messages?order=asc&limit=100`;
   while (url) {
@@ -36,7 +39,7 @@ export async function topicMessages(n: Net, topicId: string): Promise<{ seq: num
     if (!r.ok) throw new Error(`mirror ${r.status} for ${url}`);
     const j: any = await r.json();
     for (const m of j.messages ?? []) {
-      const body = Buffer.from(m.message, "base64").toString("utf8");
+      const body = b64utf8(m.message);
       let json: any = null;
       try {
         json = JSON.parse(body);
@@ -93,7 +96,7 @@ export async function scoreWindows(
       aiBps: Math.round(bps(wa) * SCORE_UNIT),
       ruleBps: Math.round(bps(wr) * SCORE_UNIT),
       holdBps: Math.round(holdBps * SCORE_UNIT),
-      evidenceHash: "0x" + createHash("sha256").update(JSON.stringify(evidence)).digest("hex"),
+      evidenceHash: hashJson(evidence),
       evidence,
     });
   });

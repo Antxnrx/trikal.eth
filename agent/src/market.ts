@@ -1,6 +1,7 @@
 // Live market data: hourly candles of mainnet SaucerSwap V2 pool 9 (USDC/HBAR 0.15%), the same
 // source and shape as the replay. Only complete hours are returned.
-import { MARKET_API, MARKET_POOL_ID } from "./config.js";
+export const MARKET_API = "https://api.saucerswap.finance";
+export const MARKET_POOL_ID = 9; // mainnet USDC/HBAR 0.15%
 import type { Candle } from "./sim.js";
 
 async function get(url: string): Promise<any> {

@@ -16,3 +16,5 @@ contracts/broadcast/*/31337/
 /notes/
 .DS_Store
 .trikal/
+web/dist/
+web/src/vault-abi.json

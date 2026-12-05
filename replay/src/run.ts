@@ -46,5 +46,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { results, hold, lastIdx } = await runAll();
   console.log(`pool concentration rho = ${rho.toFixed(2)}  span ${new Date(candles[OPTS.startIndex].t * 1000).toISOString().slice(0, 10)} .. ${new Date(candles[lastIdx].t * 1000).toISOString().slice(0, 10)}  windows ${results[0].windows.length}`);
   console.table([...results.map((r) => summarise(r, OPTS.capitalUsd)), { strategy: "hold 50/50", "return bps": ((hold / OPTS.capitalUsd - 1) * 1e4).toFixed(1) }]);
-  writeFileSync("replay/data/baselines.json", JSON.stringify(results.map((r) => summarise(r, OPTS.capitalUsd)), null, 1));
+  writeFileSync("replay/data/baselines.json", JSON.stringify([...results.map((r) => summarise(r, OPTS.capitalUsd)), { strategy: "hold 50/50", "return bps": ((hold / OPTS.capitalUsd - 1) * 1e4).toFixed(1) }], null, 1));
 }
