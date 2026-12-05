@@ -54,5 +54,12 @@ export function ruleDecide(hourly: number[], current: Range | null, s: PoolSpec,
   if (targetW > 2 * w || targetW < w / 2) {
     return { action: "move", ...target, halfPct, sigmaHourly: sigma, why: "volatility changed the target width by more than 2x" };
   }
-  return { action: "keep", ...current, halfPct, sigmaHourly: sigma, why: "price is in the middle half and width still fits" };
+  return {
+    action: "keep",
+    lower: current.lower,
+    upper: current.upper,
+    halfPct,
+    sigmaHourly: sigma,
+    why: rp.trigger === "middle-half" ? "price is in the middle half and width still fits" : "price is still in range and width still fits",
+  };
 }
