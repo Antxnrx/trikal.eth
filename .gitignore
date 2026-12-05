@@ -19,3 +19,4 @@ contracts/broadcast/*/31337/
 web/dist/
 web/src/vault-abi.json
 .impeccable/
+scorecard-*.html

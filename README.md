@@ -1,5 +1,7 @@
 # trikal
 
+[![CI](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml)
+
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** trikal lets an AI and a simple rule compete for it. The contract keeps score, and when the AI trails, the contract gives the money to the rule.
 
 [Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [vault on HashScan](https://hashscan.io/testnet/contract/0x6696004bb694789973a5316aed3A37f8197A68BD) · [decision log](https://hashscan.io/testnet/topic/0.0.11747455) · [trikal.eth governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
