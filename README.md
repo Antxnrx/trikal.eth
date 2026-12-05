@@ -59,16 +59,20 @@ TODO(live): windows decided, disagreements, AI better in N of M, current mode, r
 
 ### Break tests
 
-Rehearsed on a Sepolia fork. Live transaction links: TODO(live), in [`deployments/governed.json`](deployments/governed.json).
+Live on Sepolia, 2026-12-05. Every refused attempt was mined, so the refusal is on-chain:
 
-| Attempt | Result |
-|---|---|
-| Agent asks the governed account to change its own limits | refused, `NoPermission(agent)` |
-| Scorer points its one allowed call at another contract | refused, `TargetNotWhitelisted(target, setScore)` |
-| Agent writes `trikal.mandate` straight to the ENS resolver | refused, `EACUnauthorizedAccountRoles(keccak256("trikal.mandate"), ROLE_SET_TEXT, agent)` |
-| Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` |
-| Owner approves after the lock | completed, new mandate read back through the Universal Resolver |
-| Owner writes records after renouncing resolver admin | refused, `EACUnauthorizedAccountRoles` |
+| Attempt | Result | Transaction |
+|---|---|---|
+| Scorer writes `trikal.score` through the governed account | allowed, `COMPLETED` | [0x4a24…](https://sepolia.etherscan.io/tx/0x4a24795ad78091beec652835a782cdeb7917459303c4bc433407fa0d092c471f) |
+| Agent asks the governed account to change its own limits | refused, `NoPermission(agent)` | [0xb857…](https://sepolia.etherscan.io/tx/0xb85763a84536bea4fe47aad2371eab9d03c4f8d92d139959c3552f03a3ac6b7d) |
+| Scorer points its one allowed call at another contract | refused, `TargetNotWhitelisted(target, setScore)` | [0x594a…](https://sepolia.etherscan.io/tx/0x594ab8b4ee1d3c6778e50dff1e25e0127f1c324d51e5212770a436c4c641af9f) |
+| Agent writes `trikal.mandate` straight to the ENS resolver | refused, `EACUnauthorizedAccountRoles(keccak256("trikal.mandate"), ROLE_SET_TEXT, agent)` | [0x9047…](https://sepolia.etherscan.io/tx/0x90471c7db2b039ff3cd9dff02565d853fa92dd3686746a616c16eb871548891e) |
+| Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` | [0x99df…](https://sepolia.etherscan.io/tx/0x99df8d784b77bcbc822f9eb25548db2bb733d3723815d35ebb0ba2b7b348af45) |
+| Owner cancels that request | cancelled | [0xe993…](https://sepolia.etherscan.io/tx/0xe99383f363129a345eee0c1e520679967ecc8fb81e6f98a6a43ac2b61eb9025e) |
+| Owner requests a real change (max range ±10% → ±8%) | pending until 2026-12-06 14:31 UTC | [0x4a3a…](https://sepolia.etherscan.io/tx/0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04) |
+| Owner approves after the lock | TODO(live) | |
+
+Rehearsed only on a local fork, not yet live: the owner renounces resolver admin, after which its own writes are refused (`EACUnauthorizedAccountRoles`). On the fork, the approve after one day completed and the new mandate read back through the Universal Resolver.
 
 On the Hedera side, the vault's own tests cover each refusal: too wide, too narrow, off tick spacing, price at the edge, stale proposal, cooldown, daily cap, paused, rule mode, mint-fee cap, and every role boundary. See [`contracts/test/TrikalVault.t.sol`](contracts/test/TrikalVault.t.sol).
 
@@ -141,8 +145,8 @@ npm run verify            # hash chain, decisions vs vault, every score recomput
 | Replay data (sha256 `0781d3db…`) | [`replay/data/pool9-hourly.json`](replay/data/pool9-hourly.json) |
 | Vault (Hedera testnet) | TODO(live) |
 | Decision log (HCS) | TODO(live) |
-| trikal.eth (Sepolia) | TODO(live) |
-| Bloxchain account and transactions | TODO(live), [`deployments/governed.json`](deployments/governed.json) |
+| trikal.eth (Sepolia ENSv2) | resolver [`0x59c4…2236`](https://sepolia.etherscan.io/address/0x59c4aB0677AFFF0d1ea724ADf49c2a49b9C72236), score writer [`0x9c1b…50e1`](https://sepolia.etherscan.io/address/0x9c1b609d077b869b4e125bfb323954613d0b50e1), records: `npx tsx agent/src/ens.ts read` |
+| Bloxchain account and transactions | [`0xDAfe…AFd2`](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2), all transactions in [`deployments/governed.json`](deployments/governed.json) |
 | Bloxchain feedback | [`FEEDBACK.md`](FEEDBACK.md) |
 
 ## What doesn't work yet
