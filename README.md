@@ -95,6 +95,8 @@ Live on Sepolia, 2026-12-05. Every refused attempt was mined, so the refusal is 
 | Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` | [0x99df…](https://sepolia.etherscan.io/tx/0x99df8d784b77bcbc822f9eb25548db2bb733d3723815d35ebb0ba2b7b348af45) |
 | Owner cancels that request | cancelled | [0xe993…](https://sepolia.etherscan.io/tx/0xe99383f363129a345eee0c1e520679967ecc8fb81e6f98a6a43ac2b61eb9025e) |
 | Owner requests a real change (max range ±10% → ±8%) | pending until 2026-12-06 14:31 UTC | [0x4a3a…](https://sepolia.etherscan.io/tx/0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04) |
+| On Hedera: the agent key proposes a range wider than the vault allows (±12.41% against ±11.07%) | refused by the vault, reason `too wide`, recorded on-chain and in the decision log as a labelled test | [0xf6b0…](https://hashscan.io/testnet/transaction/0xf6b056481e2e96f43da84ba53e1dff9aa00d1e009a2879dce2e29e0705b032a6) |
+| On Hedera: the agent key proposes a range narrower than the vault allows (±0.3% against ±0.6%) | refused, reason `too narrow` | [0x6af4…](https://hashscan.io/testnet/transaction/0x6af4fa6390be1043af1a5c08d1bfc950b61898392a42d25ac7e1a0bab277bc88) |
 | Owner approves after the lock | TODO(live) | |
 
 Rehearsed only on a local fork, not yet live: the owner renounces resolver admin, after which its own writes are refused (`EACUnauthorizedAccountRoles`). On the fork, the approve after one day completed and the new mandate read back through the Universal Resolver.
