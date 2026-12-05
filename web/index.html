@@ -16,6 +16,21 @@
 </header>
 
 <main class="wrap">
+  <section aria-labelledby="mk-h" class="market" id="market">
+    <div class="mk-head">
+      <h2 id="mk-h"><span class="live-dot" aria-hidden="true"></span>The market, live</h2>
+      <p class="mk-meta">HBAR <b class="mk-price">…</b> <span class="mk-chg"></span> <span class="mk-ago"></span></p>
+      <p class="mk-next">Next decision in <b>…</b></p>
+    </div>
+    <div class="mk-wrap">
+      <svg class="mk-chart" viewBox="0 0 960 300" role="img" aria-label="HBAR price in US dollars over the last 24 hours, with the vault's current range, each strategy's current range and every decision"></svg>
+      <p class="mk-tip" hidden></p>
+    </div>
+    <p class="mk-legend"></p>
+    <p class="note mk-status"></p>
+    <p class="note">Mainnet SaucerSwap V2 pool 9 (USDC/HBAR), 5-minute candles, refreshed every minute. The agents decide on hourly candles from the same pool; the vault trades on Hedera testnet.</p>
+  </section>
+
   <section aria-labelledby="card-h">
     <h2 id="card-h">The latest decision</h2>
     <div id="card" class="dcard"><p class="lead">Reading the decision log…</p></div>

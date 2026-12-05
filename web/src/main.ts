@@ -5,6 +5,7 @@ import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposa
 import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
 import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
+import { startMarket, setArena, rangesFrom, type Marker } from "./live.js";
 
 const MIRRORS: Record<string, string> = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 const HASHSCAN: Record<string, string> = { testnet: "https://hashscan.io/testnet", mainnet: "https://hashscan.io/mainnet" };
@@ -164,6 +165,21 @@ async function main() {
   const scoreOf = (id: number) => settled.get(id)?.bps ?? null;
 
   renderCard(decisions.at(-1), results, proposeTx, scoreOf, scan, nextT);
+  const newest = decisions.at(-1)?.id ?? -1;
+  if (lastSeen !== null && newest !== lastSeen) {
+    $("card").classList.remove("fresh");
+    void $("card").offsetWidth;
+    $("card").classList.add("fresh"); // a new decision arrived while the page was open
+  }
+  lastSeen = newest;
+  const markers: Marker[] = decisions.map((d) => {
+    const r = results.get(d.id);
+    const kind: Marker["kind"] = d.tx?.hold ? "held" : r?.type === "executed" ? "moved" : r?.type === "refused" ? "refused" : "pending";
+    const who = SAY[STRATEGIES[d.lead]] ?? "the leader";
+    const what = kind === "held" ? `the vault held ${who}'s range` : kind === "moved" ? `the vault moved to ${who}'s range` : kind === "refused" ? `the vault refused (${r?.reason})` : "proposal pending";
+    return { t: d.at ? Date.parse(d.at) / 1000 : d.w, kind, label: `${d.agents.map((a: any) => `${NAMES[a.id]} ${choice(a)}`).join("; ")}. ${what}.` };
+  });
+  setArena(rangesFrom(decisions), STRATEGIES[lead], markers);
   renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan);
 
   // every decision
@@ -364,6 +380,10 @@ function renderReplay2(pre: any, r: any) {
   $("rep2-note").textContent = parts.join(" ");
 }
 
+let lastSeen: number | null = null;
+startMarket($("market"), () => nextDecision());
 main().catch((e) => {
   $("where").textContent = `Could not load live state: ${e.message}`;
 });
+// keep the page live: re-read the log, the vault and the scores every 3 minutes
+setInterval(() => main().catch(() => {}), 180_000);
