@@ -90,48 +90,70 @@ export function reassemble(raw: any[]): { seq: number; body: string; json: any }
 
 export const SCORE_UNIT = 100; // on-chain scores are in hundredths of a basis point
 
+/**
+ * Score every logged decision whose window has closed. Each strategy's logged choices are replayed
+ * hour by hour (it acts only at its own decision hours), so decisions need not sit on a fixed grid.
+ * A decision's window runs from its data hour for `windowHours`, or until the next decision if that
+ * comes sooner, so no hour is counted twice. With decisions exactly `windowHours` apart this gives the
+ * same numbers as the 4-hour replay.
+ */
 export async function scoreWindows(
   decisions: DecisionMsg[],
   candles: Candle[],
   sim: { capitalUsd: number; costs: { mintFeeUsd: number; gasUsd: number }; rho: number; windowHours: number },
 ): Promise<WindowScore[]> {
   if (!decisions.length) return [];
-  const byT = new Map(decisions.map((d) => [d.w, d]));
-  const startIndex = candles.findIndex((c) => c.t === decisions[0].w);
-  if (startIndex < 0) throw new Error("candles do not reach back to the first decision");
-  const n = decisions[0].agents.length;
+  const idx = new Map(candles.map((c, i) => [c.t, i]));
+  const ds = [...decisions].filter((d) => idx.has(d.w)).sort((a, b) => a.w - b.w);
+  if (!ds.length) throw new Error("candles do not reach back to the first decision");
+  const byT = new Map(ds.map((d) => [d.w, d]));
+  const startIndex = idx.get(ds[0].w)!;
+  const n = ds[0].agents.length;
   const follow = (j: number): Strategy => ({
     name: `strategy ${j}`,
     decide: ({ i, candles }) => {
-      const d = byT.get(candles[i].t);
-      const x = d?.agents[j];
+      const x = byT.get(candles[i].t)?.agents[j];
       return x && x.act === "move" && x.lo !== null && x.hi !== null ? { action: "move", lower: x.lo, upper: x.hi } : { action: "keep" };
     },
   });
-  const opts = { s: M, ...sim, startIndex };
+  const opts = { s: M, ...sim, windowHours: 1, startIndex };
   const runs: Awaited<ReturnType<typeof simulate>>[] = [];
   for (let j = 0; j < n; j++) runs.push(await simulate(follow(j), candles, opts));
+  const hour = (r: (typeof runs)[number], i: number) => r.windows[i - startIndex]; // hourly window starting at candle i
   const out: WindowScore[] = [];
-  runs[0].windows.forEach((w0, k) => {
-    const d = byT.get(candles[w0.i0].t);
-    if (!d || d.id < 0) return; // no decision in this window (agent was down): not scored
-    const bps = (x: { startValue: number; endValue: number }) => ((x.endValue - x.startValue) / x.startValue) * 1e4;
-    const holdBps = (holdValue(candles, w0.i0, w0.i1, sim.capitalUsd) / sim.capitalUsd - 1) * 1e4;
+  ds.forEach((d, k) => {
+    if (d.id < 0) return;
+    const i0 = idx.get(d.w)!;
+    const next = ds[k + 1] ? idx.get(ds[k + 1].w)! : Infinity;
+    const i1 = Math.min(i0 + sim.windowHours, next);
+    if (i1 <= i0 || i1 >= candles.length) return; // window not closed yet
+    const per = runs.map((r) => {
+      const ws = r.windows.slice(i0 - startIndex, i1 - startIndex);
+      const first = ws[0];
+      const last = ws[ws.length - 1];
+      return {
+        range: last.range,
+        moved: ws.some((w) => w.moved),
+        fees: ws.reduce((s, w) => s + w.fees, 0),
+        costs: ws.reduce((s, w) => s + w.costs, 0),
+        start: first.startValue,
+        end: last.endValue,
+      };
+    });
+    if (per.some((x) => !x || x.start === undefined) || !hour(runs[0], i1 - 1)) return;
+    const holdBps = (holdValue(candles, i0, i1, sim.capitalUsd) / sim.capitalUsd - 1) * 1e4;
     const evidence = {
       decisionId: d.id,
       hcsSeq: d.seq,
-      window: [candles[w0.i0].t, candles[w0.i1].t],
-      candles: candles.slice(w0.i0, w0.i1 + 1).map((c) => [c.t, c.p, c.volumeUsd, c.tvlUsd]),
-      strategies: runs.map((r, j) => {
-        const w = r.windows[k];
-        return { id: STRATEGIES[j] ?? `s${j}`, range: w.range, moved: w.moved, fees: w.fees, costs: w.costs, start: w.startValue, end: w.endValue };
-      }),
-      sim,
+      window: [candles[i0].t, candles[i1].t],
+      candles: candles.slice(i0, i1 + 1).map((c) => [c.t, c.p, c.volumeUsd, c.tvlUsd]),
+      strategies: per.map((x, j) => ({ id: STRATEGIES[j] ?? `s${j}`, ...x })),
+      sim: { ...sim, stepHours: 1 },
     };
     out.push({
       id: d.id,
       w: d.w,
-      bps: runs.map((r) => Math.round(bps(r.windows[k]) * SCORE_UNIT)),
+      bps: per.map((x) => Math.round(((x.end - x.start) / x.start) * 1e4 * SCORE_UNIT)),
       holdBps: Math.round(holdBps * SCORE_UNIT),
       evidenceHash: hashJson(evidence),
       evidence,

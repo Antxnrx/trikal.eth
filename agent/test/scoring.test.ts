@@ -35,3 +35,28 @@ test("windows without a logged decision are not scored", async () => {
   const s = await scoreWindows([dec(0, 0, { act: "move", lo: wide.lower, hi: wide.upper, why: "x" }, { act: "move", lo: wide.lower, hi: wide.upper })], candles, SIM);
   assert.deepEqual(s.map((x) => x.id), [0]);
 });
+
+test("decisions off the 4-hour grid are still scored, and a window ends at the next decision", async () => {
+  const mv = (r: { lower: number; upper: number }) => ({ act: "move", lo: r.lower, hi: r.upper, why: "x" });
+  const keep = { act: "keep", lo: null, hi: null, why: "k" };
+  const s = await scoreWindows([dec(0, 0, mv(wide), mv(narrow)), dec(1, 1, keep, keep), dec(5, 2, keep, keep)], candles, SIM);
+  assert.deepEqual(s.map((x) => x.id), [0, 1, 2]);
+  assert.deepEqual((s[0].evidence as any).window, [candles[0].t, candles[1].t]); // cut short by decision #1
+  assert.deepEqual((s[1].evidence as any).window, [candles[1].t, candles[5].t]);
+  assert.deepEqual((s[2].evidence as any).window, [candles[5].t, candles[9].t]);
+});
+
+test("with decisions exactly 4 hours apart, hourly scoring equals the 4-hour replay", async () => {
+  const { simulate } = await import("../src/sim.js");
+  const mv = (r: { lower: number; upper: number }) => ({ act: "move", lo: r.lower, hi: r.upper, why: "x" });
+  const keep = { act: "keep", lo: null, hi: null, why: "k" };
+  const ds = [dec(0, 0, mv(narrow), mv(wide)), dec(4, 1, keep, keep), dec(8, 2, mv(wide), keep)];
+  const s = await scoreWindows(ds, candles, SIM);
+  const byT = new Map(ds.map((d) => [d.w, d]));
+  const r = await simulate(
+    { name: "ai", decide: ({ i }) => { const a: any = byT.get(candles[i].t)?.agents[1]; return a?.act === "move" ? { action: "move", lower: a.lo, upper: a.hi } : { action: "keep" }; } },
+    candles,
+    { s: S, ...SIM, startIndex: 0 },
+  );
+  for (const [k, w] of r.windows.slice(0, 3).entries()) assert.equal(s[k].bps[1], Math.round(((w.endValue - w.startValue) / w.startValue) * 1e4 * 100));
+});

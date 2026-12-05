@@ -145,6 +145,19 @@ async function mineRefusal(label: string, send: () => Promise<{ hash: Hex }>, si
   record(label, r.hash, `mined with status ${rc.status}; expected refusal: ${name}`);
 }
 
+/**
+ * Gas for the inner call the governed account makes. Writing a text record costs about 20k gas per
+ * 32 bytes, so a fixed limit fails on longer scores (a 150-character score needed ~642k). Estimate it
+ * from the account's own address, plus 30%.
+ */
+async function innerGas(target: Address, data: Hex): Promise<bigint> {
+  try {
+    return ((await pub.estimateGas({ account: acct(), to: target, data })) * 13n) / 10n;
+  } catch {
+    return 1_500_000n;
+  }
+}
+
 const steps: Record<string, (arg?: string) => Promise<void>> = {
   // the owner pays gas for the broadcaster (submits meta-transactions) and the agent (its refused direct call)
   async "fund-roles"(eth = "0.004") {
@@ -235,7 +248,8 @@ const steps: Record<string, (arg?: string) => Promise<void>> = {
     if (!target) throw new Error(`no score writer for ${id}`);
     const v = rest.join(" ");
     const a = acct();
-    const m = await sign(scorer, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target, opType: OP_SCORE, sel: SEL_SCORE, params: params(encodeFunctionData({ abi: writerAbi, functionName: "setScore", args: [v] })), gas: 500_000n });
+    const call = encodeFunctionData({ abi: writerAbi, functionName: "setScore", args: [v] });
+    const m = await sign(scorer, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target, opType: OP_SCORE, sel: SEL_SCORE, params: params(call), gas: await innerGas(target, call) });
     const r = await new GuardController(pub, W(bcast) as any, a, sepolia).requestAndApproveExecution(m, { from: bcast.address, gas: 4_000_000n });
     const outcomes = await inner(r.hash);
     // keep the first one as a labelled example; later updates go to a short log
@@ -250,10 +264,17 @@ const steps: Record<string, (arg?: string) => Promise<void>> = {
   async score(text = "") {
     const v = text || `ai=? rule=? mode=? at ${new Date().toISOString()}`;
     const a = acct();
-    const m = await sign(scorer, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target: ens.scoreWriter, opType: OP_SCORE, sel: SEL_SCORE, params: params(encodeFunctionData({ abi: writerAbi, functionName: "setScore", args: [v] })), gas: 500_000n });
+    const call = encodeFunctionData({ abi: writerAbi, functionName: "setScore", args: [v] });
+    const m = await sign(scorer, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target: ens.scoreWriter, opType: OP_SCORE, sel: SEL_SCORE, params: params(call), gas: await innerGas(ens.scoreWriter, call) });
     const r = await new GuardController(pub, W(bcast) as any, a, sepolia).requestAndApproveExecution(m, { from: bcast.address, gas: 4_000_000n });
     const outcomes = await inner(r.hash);
-    record(`allowed-score-${Object.keys(state.txs).filter((k) => k.startsWith("allowed")).length + 1}`, r.hash, `ALLOWED: scorer wrote trikal.score = "${v}" (${outcomes})`);
+    // the first one stays as a labelled example on the page; later updates go to a short log
+    if (!state.txs["allowed-score-1"]) record("allowed-score-1", r.hash, `ALLOWED: scorer wrote trikal.score = "${v}" (${outcomes})`);
+    else {
+      state.scoreLog = [...(state.scoreLog ?? []), { id: "trikal.eth", hash: r.hash, value: v, at: new Date().toISOString() }].slice(-60);
+      save();
+      console.log(`trikal.eth trikal.score = "${v}" (${outcomes})  ${link(r.hash)}`);
+    }
   },
 
   // REJECTED 1: the agent asks the account to change its own mandate -> NoPermission(agent)
