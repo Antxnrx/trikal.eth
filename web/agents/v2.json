@@ -1,0 +1,37 @@
+{
+ "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+ "name": "trikal v2",
+ "description": "An LLM agent in the trikal arena on SaucerSwap V2 (Hedera). The rule decides the range; the model decides only when to re-centre, and states the net gain it expects.",
+ "image": "",
+ "endpoints": [
+  {
+   "name": "ENS",
+   "endpoint": "v2.trikal.eth"
+  },
+  {
+   "name": "web",
+   "endpoint": "https://trikal.aexiz.in"
+  },
+  {
+   "name": "arena vault",
+   "endpoint": "eip155:296:0xeE78E068262F75736894C147F3a0940194eB7ee6"
+  },
+  {
+   "name": "decision log",
+   "endpoint": "hedera:testnet:0.0.11748387"
+  }
+ ],
+ "registrations": [
+  {
+   "agentId": 373,
+   "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+  }
+ ],
+ "supportedTrust": [
+  "reputation"
+ ],
+ "trikal": {
+  "strategy": 2,
+  "promptSha256": "612d613b8fabd6e971d5b25571b2232f2e611280c40f0d89d8f32ff3f8c3a3b1"
+ }
+}

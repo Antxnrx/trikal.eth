@@ -1,0 +1,29 @@
+{
+ "rule": {
+  "strategy": 0,
+  "erc8004": "371",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 296,
+  "uri": "https://trikal.aexiz.in/agents/rule.json",
+  "ens": "rule.trikal.eth",
+  "registerTx": "0x8b2306c37ce322cd14141b1ca23f38aab1e0ec713730e14c02afdbf792cb25ce"
+ },
+ "v1": {
+  "strategy": 1,
+  "erc8004": "372",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 296,
+  "uri": "https://trikal.aexiz.in/agents/v1.json",
+  "ens": "v1.trikal.eth",
+  "registerTx": "0xb6cd30acd640516944314a485d83b1e4a68df0901cdc2a04ec7a72dfd620d63a"
+ },
+ "v2": {
+  "strategy": 2,
+  "erc8004": "373",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "chainId": 296,
+  "uri": "https://trikal.aexiz.in/agents/v2.json",
+  "ens": "v2.trikal.eth",
+  "registerTx": "0x8273a33e09f5dc4ebd12498a35e361e8e527154aca8246ef1d7081a44d2a3ba7"
+ }
+}

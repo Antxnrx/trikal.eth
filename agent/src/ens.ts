@@ -101,12 +101,14 @@ function ownerRecords(): Hex[] {
     T("agent-context", readFileSync("ens/agent-context.md", "utf8").trim()),
     T("agent-endpoint[web]", SITE),
     T("url", SITE),
-    T("description", "AI liquidity manager on SaucerSwap V2 (Hedera). It keeps control of the money only while it beats a volatility rule."),
+    T("description", "An arena on Hedera: a volatility rule and two AI agents manage the same SaucerSwap V2 liquidity position. The vault follows whichever has the best recent record; the rule keeps the money until an AI beats it."),
     T("trikal.rule", JSON.stringify({ k: pre.rule.k, trigger: pre.rule.trigger, windowHours: pre.rule.windowHours })),
     T("trikal.prompt", pre.promptSha256),
     T("trikal.governance", gov.account ? `eip155:11155111:${gov.account}` : ""),
   ];
   if (state.agentId) calls.push(T(`agent-registration[${interop(11155111, ENS.identityRegistry)}][${state.agentId}]`, "1"));
+  const agents = existsSync("deployments/agents.json") ? JSON.parse(readFileSync("deployments/agents.json", "utf8")) : {};
+  if (Object.keys(agents).length) calls.push(T("trikal.agents", Object.values(agents).map((a: any) => a.ens).join(" ")));
   if (hed.vault) calls.push(T("trikal.vault", `eip155:296:${hed.vault}`), T("trikal.topic", `hedera:testnet:${hed.topicId}`));
   // ENSIP-31: paid in USDC on Hedera testnet (HTS token 0.0.5449 as its EVM address)
   calls.push(D("payment-preference", interop(296, "0x0000000000000000000000000000000000001549")));
@@ -117,6 +119,27 @@ function ownerRecords(): Hex[] {
       const c = state.consent[chainId];
       calls.push(D(`accounts[${chainId}][${agent.address.toLowerCase()}]`, encodeAbiParameters([{ type: "uint256" }, { type: "bytes" }], [BigInt(c.expiresAt), c.sig])));
     }
+  }
+  return calls;
+}
+
+/** Resolver-only subnames: <id>.trikal.eth for each strategy, written into trikal.eth's own resolver. */
+function agentRecords(): Hex[] {
+  const agents = JSON.parse(readFileSync("deployments/agents.json", "utf8"));
+  const calls: Hex[] = [];
+  for (const [id, a] of Object.entries<any>(agents)) {
+    const file = JSON.parse(readFileSync(`web/agents/${id}.json`, "utf8"));
+    const name = dns(a.ens);
+    const T = (k: string, v: string) => encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, k, v] });
+    calls.push(
+      T("description", file.description),
+      T("url", `${SITE}/agents/${id}.json`),
+      T("agent-endpoint[web]", SITE),
+      T(`agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`, "1"),
+      T("trikal.strategy", String(a.strategy)),
+      T("trikal.arena", ENS.name),
+      T("trikal.prompt", file.trikal.promptSha256 ?? "none (no model)"),
+    );
   }
   return calls;
 }
@@ -202,6 +225,11 @@ const steps: Record<string, () => Promise<void>> = {
     await send(`records-${Date.now()}`, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [ownerRecords()] });
   },
 
+  // each strategy's ENS name (resolver-only subnames of trikal.eth), from deployments/agents.json
+  async agents() {
+    await send(`agents-${Date.now()}`, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [agentRecords()] });
+  },
+
   // REFUSED BY ENS: the agent key writes the mandate straight to the resolver (it holds no role there)
   async "reject-ens"() {
     const args = [state.dnsName, "trikal.mandate", '{"maxHalfWidthPct":50}'] as const;
@@ -225,8 +253,13 @@ const steps: Record<string, () => Promise<void>> = {
   },
 
   async read() {
-    const r = await readRecords(pub, ENS.name, [...TEXT_KEYS, ...(state.agentId ? [`agent-registration[${interop(11155111, ENS.identityRegistry)}][${state.agentId}]`] : [])]);
+    const r = await readRecords(pub, ENS.name, [...TEXT_KEYS, "trikal.agents", ...(state.agentId ? [`agent-registration[${interop(11155111, ENS.identityRegistry)}][${state.agentId}]`] : [])]);
     for (const [k, v] of Object.entries(r)) console.log(`${k.padEnd(28)} ${String(v).replace(/\n/g, " ").slice(0, 110)}`);
+    const agents = existsSync("deployments/agents.json") ? JSON.parse(readFileSync("deployments/agents.json", "utf8")) : {};
+    for (const a of Object.values<any>(agents)) {
+      const ar = await readRecords(pub, a.ens, ["description", "trikal.strategy", `agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`]);
+      console.log(`${a.ens.padEnd(28)} strategy ${ar["trikal.strategy"] || "?"}, ERC-8004 #${a.erc8004} on Hedera: ${ar[`agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`] === "1" ? "linked" : "NOT linked"}`);
+    }
   },
 };
 

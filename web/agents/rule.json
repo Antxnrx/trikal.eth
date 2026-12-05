@@ -1,0 +1,37 @@
+{
+ "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+ "name": "trikal rule",
+ "description": "A volatility rule for the trikal arena on SaucerSwap V2 (Hedera): it re-centres a liquidity range when the price leaves it, with a width set by recent volatility. No AI. It manages the money until an AI agent beats its record.",
+ "image": "",
+ "endpoints": [
+  {
+   "name": "ENS",
+   "endpoint": "rule.trikal.eth"
+  },
+  {
+   "name": "web",
+   "endpoint": "https://trikal.aexiz.in"
+  },
+  {
+   "name": "arena vault",
+   "endpoint": "eip155:296:0xeE78E068262F75736894C147F3a0940194eB7ee6"
+  },
+  {
+   "name": "decision log",
+   "endpoint": "hedera:testnet:0.0.11748387"
+  }
+ ],
+ "registrations": [
+  {
+   "agentId": 371,
+   "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+  }
+ ],
+ "supportedTrust": [
+  "reputation"
+ ],
+ "trikal": {
+  "strategy": 0,
+  "promptSha256": null
+ }
+}

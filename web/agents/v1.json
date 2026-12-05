@@ -1,0 +1,37 @@
+{
+ "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+ "name": "trikal v1",
+ "description": "An LLM agent in the trikal arena on SaucerSwap V2 (Hedera). Every 4 hours it picks its own range width and tilt. It lost its pre-registered test against the rule.",
+ "image": "",
+ "endpoints": [
+  {
+   "name": "ENS",
+   "endpoint": "v1.trikal.eth"
+  },
+  {
+   "name": "web",
+   "endpoint": "https://trikal.aexiz.in"
+  },
+  {
+   "name": "arena vault",
+   "endpoint": "eip155:296:0xeE78E068262F75736894C147F3a0940194eB7ee6"
+  },
+  {
+   "name": "decision log",
+   "endpoint": "hedera:testnet:0.0.11748387"
+  }
+ ],
+ "registrations": [
+  {
+   "agentId": 372,
+   "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+  }
+ ],
+ "supportedTrust": [
+  "reputation"
+ ],
+ "trikal": {
+  "strategy": 1,
+  "promptSha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8"
+ }
+}
