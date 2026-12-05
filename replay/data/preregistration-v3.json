@@ -1,0 +1,48 @@
+{
+ "registeredAt": "2026-12-05T21:23:57.145Z",
+ "purpose": "Third registered test: the arena with a sticky handover, chosen on test 2's span, tested on 90 days before it.",
+ "dataFile": "replay/data/pool9-hourly-oldest.json",
+ "dataSha256": "5c70d4159a62ad26ac2db14ef95b3c2b300e2e8e5ccbc2f17436f9b76717ebb7",
+ "testSpan": [
+  "2026-03-03T13:00:00.000Z",
+  "2026-06-01T12:00:00.000Z"
+ ],
+ "rule": {
+  "k": 6,
+  "windowHours": 4,
+  "minHalfPct": 0.005,
+  "maxHalfPct": 0.1,
+  "trigger": "out-of-range"
+ },
+ "simulator": {
+  "costs": {
+   "mintFeeUsd": 0.05,
+   "gasUsd": 0.1
+  },
+  "rho": 5.1143752703113226,
+  "capitalUsd": 50,
+  "windowHours": 4,
+  "startIndex": 168
+ },
+ "model": "openai/gpt-oss-120b",
+ "prompts": {
+  "v1Sha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8",
+  "v2Sha256": "612d613b8fabd6e971d5b25571b2232f2e611280c40f0d89d8f32ff3f8c3a3b1"
+ },
+ "handover": {
+  "N": 12,
+  "M": 100,
+  "P": 3,
+  "description": "a challenger takes the money only when its sum over the last 12 windows beats the leader's by more than 100 bps, for 3 scored windows in a row; ties and smaller leads keep the leader; the rule leads first; the vault holds the leader's range"
+ },
+ "tunedOn": "test 2's span (2026-06-08..2026-09-06) with its saved answers; this span was not used",
+ "primary": {
+  "metric": "mean per-window return difference (arena - rule), bps, bootstrap 95% CI over windows (2000 resamples, seed 7)",
+  "deploy": "the sticky arena replaces the live arena unless the whole 95% interval is below zero (clearly worse than the rule)"
+ },
+ "secondary": [
+  "v2 - rule (third look at v2)",
+  "v1 - rule",
+  "the test-2 handover (switch on any lead, N=6) on this span, for comparison"
+ ]
+}
