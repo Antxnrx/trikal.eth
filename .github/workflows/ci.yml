@@ -64,8 +64,10 @@ jobs:
         run: npx tsx replay/src/compare.ts --test --offline
       - name: Vault handover replay
         run: npx tsx replay/src/vault.ts
+      - name: Test 2 (v2, v1 again, the arena), from the saved answers
+        run: npx tsx replay/src/older.ts --test --offline --with-v1
       - name: Results identical to the committed files
-        run: git diff --exit-code replay/data/result.json replay/data/vault-replay.json
+        run: git diff --exit-code replay/data/result.json replay/data/vault-replay.json replay/data/result-v2.json
 
   live:
     runs-on: ubuntu-latest

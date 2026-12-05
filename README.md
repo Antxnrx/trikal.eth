@@ -71,7 +71,21 @@ Registered in [`replay/data/preregistration-v2.json`](replay/data/preregistratio
 - primary result: v2 minus rule per window, bootstrap 95% interval; v2 wins only if the whole interval is above zero;
 - also v1 again, and the arena (the vault holds the leader's range; the leader is the best sum over the last 6 windows; ties keep the leader; the rule leads first).
 
-**Result: TODO(live).** The run stopped after 42 of about 540 v2 answers, because the free model quota (200,000 tokens a day for the whole Groq account) ran out. It resumes from the saved answers on a second host of the same model. Whatever it shows goes here and on the live page.
+**Result (run 2026-12-05, 539 windows, gpt-oss-120b on Groq; every answer in [`replay/data/v2-openai_gpt-oss-120b-612d613b-older.jsonl`](replay/data/v2-openai_gpt-oss-120b-612d613b-older.jsonl), summary in [`replay/data/result-v2.json`](replay/data/result-v2.json)):**
+
+| Strategy | Return | Fees | Costs | Moves | Time in range |
+|---|---|---|---|---|---|
+| **v2** (the AI decides when, the rule decides the range) | **−5.7%** | $9.76 | $2.97 | 17 | 95.6% |
+| Rule (k=6, out of range) | −16.3% | $9.78 | $4.68 | 27 | 97.9% |
+| v1 (the AI picks its own range) | −26.5% | $12.83 | $10.81 | 63 | 89.2% |
+| Arena vault (follows the best recent record) | −56.7% | $9.05 | $25.65 | 156 | 96.6% |
+| Hold 50/50 | −0.6% | | | | |
+
+- **v2 minus rule: +2.21 bps per window, 95% interval −0.29 to +4.55. Not a win by the registered rule** (the whole interval must be above zero), but the closest any AI came: the best of the three strategies, with fewer moves than the rule.
+- **v1 minus rule: −2.33, interval −5.13 to +1.06.** No clear difference this time (it lost clearly in test 1).
+- **The arena, as registered, lost: −12.18 bps per window against the rule (interval −14.44 to −8.61).** The lead changed hands 136 times in 539 windows, and each change cost a move: $25.65 of costs against $9.05 of fees. Following the best record over only 6 windows reacts to noise. This is the main thing this test taught us, and it applies to the live arena, which uses the same handover rule.
+- The market was flat (hold −0.6%), unlike test 1's falling one, and every liquidity strategy still lost to simply holding.
+- CI re-runs this test from the saved answers and fails if the result changes.
 
 ### The live arena on Hedera testnet
 
@@ -198,14 +212,14 @@ npm run verify                                    # hash chain, every proposal v
 | First vault and its log (history) | [`0x6696…68BD`](https://hashscan.io/testnet/contract/0x6696004bb694789973a5316aed3A37f8197A68BD), topic [`0.0.11747455`](https://hashscan.io/testnet/topic/0.0.11747455) |
 | Agents | `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`; ERC-8004 #371, #372, #373 on Hedera testnet ([`deployments/agents.json`](deployments/agents.json)) |
 | Test 1 | [`replay/data/preregistration.json`](replay/data/preregistration.json) (commit `f1e09e0`), [`replay/data/result.json`](replay/data/result.json) |
-| Test 2 | [`replay/data/preregistration-v2.json`](replay/data/preregistration-v2.json) (commit `5c6c5d9`), result: TODO(live) |
+| Test 2 | [`replay/data/preregistration-v2.json`](replay/data/preregistration-v2.json) (commit `5c6c5d9`), [`replay/data/result-v2.json`](replay/data/result-v2.json) |
 | trikal.eth (Sepolia ENSv2) | resolver [`0x59c4…2236`](https://sepolia.etherscan.io/address/0x59c4aB0677AFFF0d1ea724ADf49c2a49b9C72236), score writer [`0x9c1b…50e1`](https://sepolia.etherscan.io/address/0x9c1b609d077b869b4e125bfb323954613d0b50e1), records: `npx tsx agent/src/ens.ts read` |
 | Bloxchain account and transactions | [`0xDAfe…AFd2`](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2), all transactions in [`deployments/governed.json`](deployments/governed.json) |
 | Bloxchain feedback | [`FEEDBACK.md`](FEEDBACK.md) |
 
 ## What doesn't work yet
 
-- **Test 2 is not finished** (see above): the free model quota ran out mid-run.
+- **The arena's handover reacts to noise.** In test 2 the lead changed 136 times in 539 windows and the arena lost to the rule (−12.18 bps per window). The live arena uses the same registered rule. A fix (switch only on a clear, lasting lead) would be a new design and needs its own registered test.
 - **Testnet only.** The testnet pool does not track the market, so the agents decide on real mainnet data and the vault applies the leader's range at the same offsets around the testnet pool's own price.
 - **Scores are simulated.** Real fees on the testnet pool would be noise, so each window is scored by replaying each strategy's logged choices through the same simulator as the tests. The simulator estimates fees from pool-wide volume and measured concentration; it does not see individual swaps.
 - **The live leader can react one window later than in the replay.** A window is scored once its last hourly candle closes, which is usually just after the next decision has been made.

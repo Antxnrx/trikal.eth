@@ -1,0 +1,114 @@
+{
+ "registration": "replay/data/preregistration-v2.json",
+ "model": "openai/gpt-oss-120b",
+ "testSpan": [
+  "2026-06-08T13:00:00.000Z",
+  "2026-09-06T12:00:00.000Z"
+ ],
+ "windows": 539,
+ "v2MinusRule": {
+  "meanBpsPerWindow": 2.21,
+  "ci95": [
+   -0.29,
+   4.55
+  ],
+  "verdict": "no clear difference",
+  "windows": 539
+ },
+ "v2": {
+  "moves": 17,
+  "ruleMoves": 27,
+  "windowsDisagreeingWithRule": 88,
+  "invalidAnswers": 3
+ },
+ "v1MinusRule": {
+  "meanBpsPerWindow": -2.33,
+  "ci95": [
+   -5.13,
+   1.06
+  ],
+  "verdict": "no clear difference",
+  "windows": 539
+ },
+ "arena": {
+  "arenaMinusRule": {
+   "meanBpsPerWindow": -12.18,
+   "ci95": [
+    -14.44,
+    -8.61
+   ],
+   "verdict": "worse",
+   "windows": 539
+  },
+  "arenaMinusBestAi": {
+   "agent": "v2",
+   "meanBpsPerWindow": -14.39,
+   "ci95": [
+    -16.87,
+    -10.53
+   ],
+   "verdict": "worse",
+   "windows": 539
+  },
+  "windowsLedBy": {
+   "rule": 177,
+   "v1": 137,
+   "v2": 225
+  },
+  "leaderChanges": 136
+ },
+ "table": [
+  {
+   "strategy": "v2 timing (openai/gpt-oss-120b)",
+   "return bps": "-570.3",
+   "fees $": "9.763",
+   "costs $": "2.974",
+   "moves": 17,
+   "time in range": "95.6%"
+  },
+  {
+   "strategy": "AI (openai/gpt-oss-120b)",
+   "return bps": "-2645.5",
+   "fees $": "12.832",
+   "costs $": "10.809",
+   "moves": 63,
+   "time in range": "89.2%"
+  },
+  {
+   "strategy": "rule (k=6)",
+   "return bps": "-1630.2",
+   "fees $": "9.782",
+   "costs $": "4.680",
+   "moves": 27,
+   "time in range": "97.9%"
+  },
+  {
+   "strategy": "arena vault (rule, v1, v2)",
+   "return bps": "-5668.9",
+   "fees $": "9.050",
+   "costs $": "25.647",
+   "moves": 156,
+   "time in range": "96.6%"
+  },
+  {
+   "strategy": "fixed ±5%",
+   "return bps": "-1484.1",
+   "fees $": "11.680",
+   "costs $": "3.654",
+   "moves": 20,
+   "time in range": "97.7%"
+  },
+  {
+   "strategy": "fixed ±15%",
+   "return bps": "-558.3",
+   "fees $": "4.873",
+   "costs $": "0.740",
+   "moves": 4,
+   "time in range": "99.6%"
+  },
+  {
+   "strategy": "hold 50/50",
+   "return bps": "-64.4"
+  }
+ ]
+}

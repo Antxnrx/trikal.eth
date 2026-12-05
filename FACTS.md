@@ -17,7 +17,8 @@ Every number shown publicly must come from this file or from live data.
 | Vault handover replay (not pre-registered) | vault minus rule -1.36 (CI -6.77..2.61); vault minus AI +11.50 (CI 4.83..17.76); AI in control 82/267 windows | replay/data/vault-replay.json | 2026-12-05 |
 | Test 1 breakdown | v1 waited while rule moved: better in 32/60, +92.7 bps total; v1 picked its own range: better in 2/44 | replay/data/result.json disagreements (analysis 2026-12-05) | 2026-12-05 |
 | Test 2 registration | commit 5c6c5d9, span 2026-06-08..2026-09-06, data sha256 0873e29d…, v2 prompt 612d613b… | replay/data/preregistration-v2.json | 2026-12-05 |
-| Test 2 status | stopped after 42 v2 answers: Groq free tier 200,000 tokens/day per account exhausted (Used 199826) | Groq 429 error text | 2026-12-05 |
+| Test 2 result | v2-rule +2.21 bps/window CI -0.29..4.55 (no clear difference); v1-rule -2.33 CI -5.13..1.06; arena-rule -12.18 CI -14.44..-8.61 (worse); 136 leader changes in 539 windows | replay/data/result-v2.json | 2026-12-05 |
+| Test 2 returns | v2 -5.7%, rule -16.3%, v1 -26.5%, arena -56.7%, hold -0.6%; moves 17/27/63/156 | replay/data/result-v2.json | 2026-12-05 |
 | Arena vault (Hedera testnet) | 0xeE78E068262F75736894C147F3a0940194eB7ee6, topic 0.0.11748387, rule leads first | deployments/testnet.json | 2026-12-05 |
 | Arena break tests | not the leader 0xad23…, too wide 0x3f89…, too narrow 0xe8af… | HashScan | 2026-12-05 |
 | Agent identities | ERC-8004 on Hedera testnet #371 rule, #372 v1, #373 v2; rule/v1/v2.trikal.eth linked (ENSIP-25) | deployments/agents.json; ens.ts read | 2026-12-05 |
@@ -29,7 +30,8 @@ Every number shown publicly must come from this file or from live data.
 ## Never claim
 - "profitable", "beats holding" (it did not over the replay span)
 - that the AI beats the rule (test 1 says v1 lost; test 2 not finished)
-- any test 2 result before result-v2.json exists
+- that v2 beats the rule (its interval includes zero)
+- that the arena beats the rule (test 2 says it lost)
 - that the vault beats the rule (CI includes zero)
 - that the vault replay was pre-registered (only its setting was fixed in advance)
 - "audited", "production-ready"
