@@ -231,7 +231,8 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
     `<p class="saw"><span class="label">What the agents saw</span>${esc(saw.join(" · "))}</p>` +
     `<div class="agents">${d.agents
       .map((a: any, j: number) => {
-        const extra = a.id === "v2" && a.gain !== null && a.gain !== undefined ? `<p class="note">Its estimate: moving gains ${bps(+a.gain)} bps over waiting in the next 24 h.</p>` : "";
+        const g = a.gain === null || a.gain === undefined ? null : +a.gain;
+        const extra = a.id === "v2" && g !== null ? `<p class="note">Its estimate for the next 24 h: ${g < 0 ? `waiting beats moving by ${Math.abs(g).toFixed(0)} bps` : g > 0 ? `moving beats waiting by ${g.toFixed(0)} bps` : "moving and waiting come out even"}, after the cost of the move.</p>` : "";
         const fallbackSay = a.id === "v2" ? "so it did what the rule would do" : a.act === "move" ? "so it started on the rule's range" : "so it kept its range";
         const bad = a.ok === false ? `<p class="note">Answer not usable (${esc(a.err)}), ${fallbackSay}.</p>` : "";
         return `<div class="agent${j === d.lead ? " leader" : ""}"><p class="label">${esc(NAMES[a.id] ?? a.id)}${j === d.lead ? ' <span class="tag">manages the money</span>' : ""}</p><p class="act">${esc(choice(a))}</p>${
