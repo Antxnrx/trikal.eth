@@ -375,7 +375,8 @@ function renderReplayWindows(data: { model: string; total: number; aiWins: numbe
 function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
   const p: [number, number][] = w.path;
   if (p.length < 2) return;
-  const W = 1000, H = 170, L = 8, R = 96, T = 12, B = 24;
+  const W = Math.max(320, Math.round(svg.parentElement!.clientWidth - 36)), H = W < 600 ? 150 : 170, L = 8, R = W < 600 ? 64 : 96, T = 12, B = 24;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); // coordinates match the rendered width, so text keeps its CSS size
   const bands = [ai, rule].filter((c) => c.act === "move").map((c) => [USD(c.hi), USD(c.lo)]);
   let lo = Math.min(...p.map((x) => x[1]));
   let hi = Math.max(...p.map((x) => x[1]));

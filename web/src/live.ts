@@ -6,9 +6,16 @@ import { MAINNET_USDC_HBAR as M, tickToPrice } from "../../agent/src/lp.js";
 const API = "https://api.saucerswap.finance/v2/pools/conversionRates/9";
 const COLORS: Record<string, string> = { rule: "#b25e00", v1: "#3b4bd8", v2: "#00957a" }; // validated: dataviz validate_palette, light surface
 const LABEL: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
-const W = 960;
-const H = 300;
-const PAD = { l: 12, r: 150, t: 22, b: 28 };
+// The chart's coordinates match its rendered width, so text stays at its CSS size on any screen.
+let W = 960;
+let H = 300;
+let PAD = { l: 12, r: 150, t: 22, b: 28 };
+function size(svg: SVGSVGElement) {
+  W = Math.max(320, Math.round(svg.parentElement!.clientWidth - 12));
+  H = W < 600 ? 240 : 300;
+  PAD = { l: 8, r: W < 600 ? 116 : 150, t: 22, b: 28 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+}
 const NS = "http://www.w3.org/2000/svg";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -63,6 +70,11 @@ export function startMarket(el: HTMLElement, nextDecision: () => number) {
   };
   tick();
   setInterval(tick, 60_000);
+  let rs: number | undefined;
+  window.addEventListener("resize", () => {
+    clearTimeout(rs);
+    rs = window.setTimeout(() => points.length && draw(), 150);
+  });
   setInterval(() => {
     if (Date.now() / 1000 > nextAt) nextAt = nextDecision();
     clock();
@@ -115,6 +127,7 @@ function draw() {
   const clampY = (v: number) => Math.max(PAD.t, Math.min(H - PAD.b, y(v)));
 
   const svg = root.querySelector("svg.mk-chart") as SVGSVGElement;
+  size(svg);
   svg.innerHTML = "";
   const add = (tag: string, attrs: Record<string, string | number>, parent: Element = svg) => {
     const e = document.createElementNS(NS, tag);
@@ -129,7 +142,8 @@ function draw() {
     add("line", { x1: PAD.l, x2: W - PAD.r, y1: y(v), y2: y(v), class: "mk-grid" });
     add("text", { x: W - PAD.r + 6, y: y(v) + 4, class: "mk-axis" }).textContent = fmt(v);
   }
-  for (let t = Math.ceil(first.t / 14400) * 14400; t <= last.t; t += 14400) add("text", { x: x(t), y: H - 8, class: "mk-axis", "text-anchor": "middle" }).textContent = timeLabel(t);
+  const step = W < 600 ? 28800 : 14400;
+  for (let t = Math.ceil(first.t / step) * step; t <= last.t; t += step) add("text", { x: x(t), y: H - 8, class: "mk-axis", "text-anchor": "middle" }).textContent = timeLabel(t);
 
   // the vault's range: the leader's
   if (lead) {
@@ -142,7 +156,7 @@ function draw() {
 
   // each strategy's current range, as a bracket on the right
   ranges.forEach((r, j) => {
-    const bx = W - PAD.r + 68 + j * 28;
+    const bx = W - PAD.r + (W < 600 ? 66 : 76) + j * (W < 600 ? 17 : 24);
     const top = clampY(r.hi);
     const bot = clampY(r.lo);
     add("rect", { x: bx, y: top, width: 6, height: Math.max(4, bot - top), rx: 3, fill: COLORS[r.id], class: "mk-bracket" });
