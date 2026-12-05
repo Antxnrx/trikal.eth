@@ -15,3 +15,4 @@ contracts/broadcast/*/31337/
 /LEARNINGS.md
 /notes/
 .DS_Store
+.trikal/

@@ -1,0 +1,44 @@
+// Deploys TrikalVault to the network in TRIKAL_NETWORK, associates its tokens and the LP NFT,
+// and creates the HCS decision topic. Writes deployments/<network>.json.
+// Run: npm run deploy:vault        (needs OWNER_PRIVATE_KEY, AGENT_PRIVATE_KEY, SCORER_PRIVATE_KEY)
+import { writeFileSync, existsSync, readFileSync } from "node:fs";
+import { ethers } from "ethers";
+import { net, need, defaultPolicy } from "./config.js";
+import { wallet, vaultArtifact, txLink, accountId } from "./hedera.js";
+import { createTopic, post } from "./hcs.js";
+import { PROMPT_HASH } from "./brain.js";
+
+const n = net();
+const owner = wallet("OWNER_PRIVATE_KEY");
+const agent = new ethers.Wallet(need("AGENT_PRIVATE_KEY")).address;
+const scorer = new ethers.Wallet(need("SCORER_PRIVATE_KEY")).address;
+const out = `deployments/${n.name}.json`;
+const prev = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
+
+const bal = await owner.provider!.getBalance(owner.address);
+console.log(`owner ${owner.address} balance ${ethers.formatEther(bal)} HBAR on ${n.name}`);
+if (bal === 0n) throw new Error("owner has no HBAR");
+
+let vaultAddr: string = prev.vault;
+if (!vaultAddr || process.argv.includes("--new")) {
+  const { abi, bytecode } = vaultArtifact();
+  const policy = defaultPolicy(n.spec);
+  const f = new ethers.ContractFactory(abi, bytecode, owner);
+  const c = await f.deploy(n.npm, n.pool, n.usdc.evm, n.whbar.evm, n.fee, n.spec.tickSpacing, agent, scorer, policy, { gasLimit: 4_000_000 });
+  const rc = await c.deploymentTransaction()!.wait();
+  vaultAddr = await c.getAddress();
+  console.log(`vault ${vaultAddr}  ${txLink(rc!.hash)}`);
+  const v = new ethers.Contract(vaultAddr, abi, owner);
+  const a = await (await v.associate([n.usdc.evm, n.whbar.evm, n.lpNft.evm], { gasLimit: 2_000_000 })).wait();
+  console.log(`associated USDC, WHBAR, LP NFT  ${txLink(a!.hash)}`);
+  Object.assign(prev, { vault: vaultAddr, deployTx: rc!.hash, associateTx: a!.hash, policy, deployedAt: new Date().toISOString() });
+}
+prev.vaultAccountId = prev.vaultAccountId ?? (await accountId(vaultAddr));
+if (!prev.topicId) {
+  prev.topicId = await createTopic(`trikal decisions ${n.name} vault ${vaultAddr}`);
+  const g = await post(prev.topicId, { type: "genesis", vault: vaultAddr, network: n.name, promptSha256: PROMPT_HASH, agent, scorer });
+  console.log(`HCS topic ${prev.topicId} (genesis seq ${g.seq})`);
+}
+Object.assign(prev, { network: n.name, chainId: n.chainId, owner: owner.address, agent, scorer, pool: n.pool, npm: n.npm });
+writeFileSync(out, JSON.stringify(prev, null, 1));
+console.log(`wrote ${out}. Next: npm run fund`);

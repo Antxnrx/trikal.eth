@@ -9,8 +9,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --import tsx --test 'agent/test/*.test.ts' 'replay/test/*.test.ts' && cd contracts && forge test",
-    "test:ts": "node --import tsx --test 'agent/test/*.test.ts' 'replay/test/*.test.ts'",
+    "test": "npm run test:ts && cd contracts && forge test",
+    "test:ts": "node --import tsx --test agent/test/*.test.ts replay/test/*.test.ts",
     "replay:fetch": "tsx replay/src/fetch.ts",
     "replay": "tsx replay/src/run.ts",
     "agent": "tsx agent/src/loop.ts",
@@ -18,7 +18,11 @@
     "score": "tsx agent/src/score.ts",
     "verify": "tsx agent/src/verify.ts",
     "deploy:vault": "tsx agent/src/deploy.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "replay:register": "tsx replay/src/compare.ts --register",
+    "replay:test": "tsx replay/src/compare.ts --test",
+    "fund": "tsx agent/src/fund.ts",
+    "build:contracts": "cd contracts && forge build"
   },
   "dependencies": {
     "@hashgraph/sdk": "^2.81.0",
