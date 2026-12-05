@@ -51,7 +51,30 @@ HBAR fell 48.7% over this span ($0.0828 to $0.0425). Every liquidity strategy lo
 
 That is why the bar is not a weak rule. We picked the best of 10 rule settings on the first half: k=6, re-centre only when out of range, −11.8% on the first half against −52.5% for the worst setting. That rule is what the AI faces on the second half. Source: [`replay/data/preregistration.json`](replay/data/preregistration.json).
 
-**AI vs that rule, second half (2026-10-22 to 2026-12-05):** TODO(live). Mean difference per 4-hour window with a bootstrap 95% interval, plus every window where they disagreed. Written by `npm run replay:test` to [`replay/data/result.json`](replay/data/result.json).
+### AI vs that rule, second half (2026-10-22 to 2026-12-05): the AI lost
+
+Same simulator, same $50, 267 four-hour windows that neither side was tuned on. Model `openai/gpt-oss-120b` on Groq, temperature 0, prompt hash `df324fd4…` as registered.
+
+| Strategy | Return | Fees | Costs | Moves | Time in range |
+|---|---|---|---|---|---|
+| AI alone | −57.6% | $5.00 | $7.69 | 45 | 84.3% |
+| Rule (k=6, out of range) | −40.0% | $4.96 | $2.80 | 16 | 96.8% |
+| **trikal vault (AI, handed to the rule when it trails)** | **−42.3%** | $4.81 | $3.66 | 21 | 73.7% |
+| Hold 50/50 | −24.7% | | | | |
+
+- **AI minus rule: −12.86 bps per window, 95% interval −18.78 to −7.47.** The interval is below zero, so the rule was better. Source: [`replay/data/result.json`](replay/data/result.json).
+- They disagreed in 104 windows. The AI did better in 34 of them.
+- Why it lost: it moved 45 times against the rule's 16. Its fees were about the same ($5.00 against $4.96), so the extra $4.88 of move costs was the gap.
+- 3 of 267 answers were invalid: two had no JSON, one said "keep" with no position open. Code kept the current position, or used the rule's range when none was open.
+- Every model answer, with its reason, is in [`replay/data/ai-openai_gpt-oss-120b-df324fd4.jsonl`](replay/data/ai-openai_gpt-oss-120b-df324fd4.jsonl), keyed by window.
+
+**This is the case trikal is built for.** The vault does not have to trust the AI. It follows the AI only while the AI's last 6 scored windows are not behind the rule's. Replaying that handover over the same windows:
+
+- **Vault minus rule: −1.36 bps per window, 95% interval −6.77 to +2.61** (no clear difference).
+- **Vault minus AI alone: +11.50 bps per window, interval +4.83 to +17.76.**
+- The AI kept control for 82 of 267 windows. Control changed hands 43 times.
+
+The vault replay was not registered in advance. Its one setting, 6 windows, was fixed in [`agent/src/config.ts`](agent/src/config.ts) (commit [`d64c474`](../../commit/d64c474)) before the AI test ran. Script: [`replay/src/vault.ts`](replay/src/vault.ts), output [`replay/data/vault-replay.json`](replay/data/vault-replay.json).
 
 ### Live run on Hedera testnet
 

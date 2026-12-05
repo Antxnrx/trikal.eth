@@ -11,7 +11,7 @@ writeFileSync("web/src/vault-abi.json", JSON.stringify(abi));
 await build({ entryPoints: ["web/src/main.ts"], bundle: true, format: "esm", minify: true, target: "es2022", outfile: `${out}/app.js`, logLevel: "warning" });
 for (const f of ["index.html", "style.css"]) copyFileSync(`web/${f}`, `${out}/${f}`);
 if (existsSync("deployments/governed.json")) copyFileSync("deployments/governed.json", `${out}/data/governed.json`);
-for (const f of ["preregistration.json", "baselines.json", "result.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
+for (const f of ["preregistration.json", "baselines.json", "result.json", "vault-replay.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
 const dep = existsSync(`deployments/${net}.json`) ? JSON.parse(readFileSync(`deployments/${net}.json`, "utf8")) : {};
 const ens = existsSync("deployments/ens.json") ? JSON.parse(readFileSync("deployments/ens.json", "utf8")) : {};
 writeFileSync(`${out}/data/site.json`, JSON.stringify({ network: net, vault: dep.vault ?? null, vaultAccountId: dep.vaultAccountId ?? null, topicId: dep.topicId ?? null, ens: ens.name ?? null }));

@@ -66,7 +66,7 @@ async function main() {
   const scan = HASHSCAN[net];
   const pre = await json("data/preregistration.json");
   const sim = { capitalUsd: 50, costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: 4 };
-  renderReplay(pre, await json("data/baselines.json"), await json("data/result.json").catch(() => null));
+  renderReplay(pre, await json("data/baselines.json"), await json("data/result.json").catch(() => null), await json("data/vault-replay.json").catch(() => null));
 
   if (!cfg.vault) {
     $("where").textContent = "The vault is not deployed yet. The replay below is ready.";
@@ -201,16 +201,21 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
       : "");
 }
 
-function renderReplay(pre: any, base: any[], result: any) {
+function renderReplay(pre: any, base: any[], result: any, vault: any) {
   $("rep-lead").textContent =
     `Before the AI ran, the rule's setting was picked as the best of ${pre.trainTable.length} on ${pre.trainSpan[0].slice(0, 10)} to ${pre.trainSpan[1].slice(0, 10)}, and the prompt's hash was committed. ` +
     `The AI and that rule are compared on ${pre.testSpan[0].slice(0, 10)} to ${pre.testSpan[1].slice(0, 10)}, which neither was tuned on. Simulated $${pre.simulator.capitalUsd} position on real hourly volume of the mainnet pool.`;
-  const table = result ? result.table : base;
+  const table = result ? [...(vault ? [vault.table[0]] : []), ...result.table] : base;
   const cols = ["strategy", "return bps", "fees $", "costs $", "moves", "time in range"];
   ($("rep").querySelector("thead") as HTMLElement).innerHTML = `<tr>${cols.map((c, i) => `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr>`;
   ($("rep").querySelector("tbody") as HTMLElement).innerHTML = table.map((r: any) => `<tr>${cols.map((c, i) => `<td class="${i ? "num" : ""}">${esc(r[c] ?? "")}</td>`).join("")}</tr>`).join("");
+  const lost = result && result.ci95[1] < 0;
+  const won = result && result.ci95[0] > 0;
   $("rep-note").textContent = result
-    ? `AI minus rule per 4-hour window: ${result.meanDiffBpsPerWindow} bps (95% interval ${result.ci95[0]} to ${result.ci95[1]}) over ${result.testWindows} windows. They disagreed ${result.disagreementsCount} times; the AI did better in ${result.aiWinsDisagreements}.`
+    ? `${lost ? "The AI lost to the rule." : won ? "The AI beat the rule." : "No clear winner."} AI minus rule per 4-hour window: ${result.meanDiffBpsPerWindow} bps (95% interval ${result.ci95[0]} to ${result.ci95[1]}) over ${result.testWindows} windows. They disagreed ${result.disagreementsCount} times; the AI did better in ${result.aiWinsDisagreements}.` +
+      (vault
+        ? ` The vault, which hands the money to the rule whenever the AI trails over its last 6 scored windows, finished ${vault.vaultMinusRule.meanBpsPerWindow} bps per window behind the rule (95% interval ${vault.vaultMinusRule.ci95[0]} to ${vault.vaultMinusRule.ci95[1]}) and ${vault.vaultMinusAi.meanBpsPerWindow} ahead of the AI alone. The AI kept control for ${vault.windowsInAiMode} of ${vault.windows} windows. This vault replay was not registered in advance; its handover setting was.`
+        : "")
     : "Full 90 days, no AI yet: HBAR fell about 49% over this span, so every liquidity strategy lost money against simply holding. Wider, lazier ranges lost least.";
 }
 
