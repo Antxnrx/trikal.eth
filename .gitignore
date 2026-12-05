@@ -20,3 +20,4 @@ web/dist/
 web/src/vault-abi.json
 .impeccable/
 scorecard-*.html
+/HANDOFF.md
