@@ -16,6 +16,7 @@ import { recentCandles } from "./market.js";
 import { wallet, vault, poolTick, mintFeeTinybar, txLink } from "./hedera.js";
 import { post, sha256 } from "./hcs.js";
 import { feeEstimate } from "../../replay/src/ai.js";
+import { readMandate } from "./ensread.js";
 
 const n = net();
 const WINDOW_H = Number(process.env.TRIKAL_WINDOW_HOURS ?? 4);
@@ -27,7 +28,8 @@ const RHO: number = pre.simulator.rho;
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
 const STATE = `.trikal/state-${n.name}.json`;
 const LOCAL_LOG = `.trikal/decisions-${n.name}.jsonl`;
-const LIM = { minHalfPct: RP.minHalfPct, maxHalfPct: RP.maxHalfPct };
+let LIM = { minHalfPct: RP.minHalfPct, maxHalfPct: RP.maxHalfPct };
+let mandateTag = "default";
 
 interface State {
   ai: Range | null; // the model's own shadow position, in mainnet ticks
@@ -47,6 +49,12 @@ const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price
 export async function runWindow() {
   const model = modelFromEnv();
   if (!model) throw new Error("set ANTHROPIC_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY in .env");
+  // limits come from the trikal.eth mandate record (Sepolia ENSv2); the vault enforces its own copy on-chain
+  const m = await readMandate();
+  if (m) {
+    LIM = { minHalfPct: m.minHalfWidthPct / 100, maxHalfPct: m.maxHalfWidthPct / 100 };
+    mandateTag = sha256(JSON.stringify(m)).slice(0, 8);
+  } else mandateTag = "unreadable-default";
   const st = load();
   const candles = await recentCandles(24 * 8);
   const i = candles.length - 1;
@@ -123,6 +131,7 @@ export async function runWindow() {
     tx: { hold: !target, lo: target?.lower ?? 0, hi: target?.upper ?? 0, rlo: ruleTarget.lower, rhi: ruleTarget.upper, tick: tTick },
     model: d.model,
     prompt: PROMPT_HASH.slice(0, 16),
+    mand: mandateTag,
   };
   const reasonHash = "0x" + sha256(JSON.stringify(entry));
 

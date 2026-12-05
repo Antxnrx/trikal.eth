@@ -10,7 +10,6 @@
 </head>
 <body>
 <header class="wrap">
-  <p class="brand">trikal</p>
   <h1>An AI manages a liquidity position on Hedera. A simple rule runs beside it. When the AI does worse, the vault gives the money to the rule.</h1>
   <p class="sub" id="where">Loading live state…</p>
 </header>
@@ -65,6 +64,11 @@
     <p class="note" id="rep-note"></p>
   </section>
 
+  <section aria-labelledby="ens-h">
+    <h2 id="ens-h">Identity, limits and who may change them</h2>
+    <div id="ens"><p class="lead">Reading trikal.eth…</p></div>
+  </section>
+
   <section aria-labelledby="ver-h">
     <h2 id="ver-h">Check it yourself</h2>
     <p class="lead">This page recomputed every on-chain score in your browser from public data: the Hedera mirror node and SaucerSwap's API.</p>
@@ -73,7 +77,7 @@
 npm run verify       # hash chain, decisions vs vault, every score recomputed</code></pre>
   </section>
 </main>
-<footer class="wrap"><p id="foot"></p></footer>
+<footer class="wrap"><p><b>trikal</b> · <a href="https://github.com/Antxnrx/trikal.eth">source</a></p><p id="foot"></p></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

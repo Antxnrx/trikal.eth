@@ -4,6 +4,7 @@ import { Interface, sha256, toUtf8Bytes } from "ethers";
 import { topicMessages, decisionsFrom, scoreWindows, SCORE_UNIT, type DecisionMsg } from "../../agent/src/scoring.js";
 import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
+import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
 
 const MIRRORS: Record<string, string> = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 const HASHSCAN: Record<string, string> = { testnet: "https://hashscan.io/testnet", mainnet: "https://hashscan.io/mainnet" };
@@ -47,7 +48,19 @@ const describe = (x: { act: string; lo: number | null; hi: number | null }, hw?:
   x.act === "move" ? `moved to a ${hw ? `±${(+hw).toFixed(1)}% ` : ""}range` : "kept its range";
 
 async function main() {
-  const cfg = await json("data/site.json"); // written by `npm run web:build` (from the ENS records once set)
+  // Everything is found from the ENS name. data/site.json is only a fallback while records are unset.
+  const fallback = await json("data/site.json").catch(() => ({}));
+  const rec = await readRecords(sepoliaClient(), ENS.name).catch(() => ({}) as Record<string, string>);
+  renderIdentity(rec, await json("data/governed.json").catch(() => null));
+  const vaultRec = /^eip155:(\d+):(0x[0-9a-fA-F]{40})$/.exec(rec["trikal.vault"] ?? "");
+  const topicRec = /^hedera:(testnet|mainnet):(0\.0\.\d+)$/.exec(rec["trikal.topic"] ?? "");
+  const cfg = {
+    network: topicRec?.[1] ?? fallback.network ?? "testnet",
+    vault: vaultRec?.[2] ?? fallback.vault ?? null,
+    vaultAccountId: vaultRec ? null : fallback.vaultAccountId,
+    topicId: topicRec?.[2] ?? fallback.topicId ?? null,
+    ens: rec["trikal.vault"] ? ENS.name : null,
+  };
   const net = cfg.network as string;
   const mirror = MIRRORS[net];
   const scan = HASHSCAN[net];
@@ -153,6 +166,39 @@ async function main() {
 function disagree(d: DecisionMsg) {
   if (d.ai.act !== d.rule.act) return true;
   return d.ai.act === "move" && (d.ai.lo !== d.rule.lo || d.ai.hi !== d.rule.hi);
+}
+
+function renderIdentity(rec: Record<string, string>, gov: any) {
+  const el = $("ens");
+  if (!rec["trikal.mandate"]) {
+    el.innerHTML = `<p class="lead">${esc(ENS.name)} on Sepolia is not set up yet.</p>`;
+    return;
+  }
+  let mandate = rec["trikal.mandate"];
+  try {
+    const m = JSON.parse(mandate);
+    mandate = `ranges ±${m.minHalfWidthPct}% to ±${m.maxHalfWidthPct}%, a decision every ${m.windowHours} h, $${m.capitalUsd} capital, at most ${m.maxMovesPerDay} moves a day`;
+  } catch {}
+  const rows: [string, string, string][] = [
+    ["trikal.mandate", mandate, "Only the governed account, after a 1-day time lock"],
+    ["trikal.score", rec["trikal.score"] || "not written yet", "Only the score writer, called by the governed account for the scorer"],
+    ["trikal.vault", rec["trikal.vault"] || "not set", "The owner"],
+    ["trikal.topic", rec["trikal.topic"] || "not set", "The owner"],
+    ["trikal.governance", rec["trikal.governance"] || "not set", "The owner"],
+  ];
+  const ES = "https://sepolia.etherscan.io/tx/";
+  const txs = gov?.txs ? Object.entries(gov.txs as Record<string, any>) : [];
+  el.innerHTML =
+    `<p class="lead">The agent reads its limits from <b>${esc(ENS.name)}</b> (Sepolia, ENSv2) every window, and this page found the vault and the log from the same name. Each record has its own writer.</p>` +
+    `<div class="scroll"><table><thead><tr><th>Record</th><th>Value</th><th>Who may change it</th></tr></thead><tbody>${rows
+      .map(([k, v, w]) => `<tr><td><code>${esc(k)}</code></td><td class="why">${esc(v)}</td><td>${esc(w)}</td></tr>`)
+      .join("")}</tbody></table></div>` +
+    (txs.length
+      ? `<h3>Allowed and refused on-chain</h3><div class="scroll"><table><thead><tr><th>Action</th><th>What happened</th><th>Proof</th></tr></thead><tbody>${txs
+          .filter(([k]) => /allowed|rejected|mandate/.test(k))
+          .map(([k, v]) => `<tr><td>${esc(k)}</td><td class="why">${esc(v.note)}</td><td><a class="proof" href="${ES}${esc(v.hash)}">${esc(String(v.hash).slice(0, 10))}…</a></td></tr>`)
+          .join("")}</tbody></table></div>`
+      : "");
 }
 
 function renderReplay(pre: any, base: any[], result: any) {

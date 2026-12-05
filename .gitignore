@@ -18,3 +18,4 @@ contracts/broadcast/*/31337/
 .trikal/
 web/dist/
 web/src/vault-abi.json
+.impeccable/

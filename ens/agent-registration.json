@@ -1,0 +1,11 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "trikal",
+  "description": "AI liquidity manager on SaucerSwap V2 (Hedera). It keeps control of the money only while it beats a volatility rule; the vault contract enforces the owner's limits.",
+  "image": "",
+  "endpoints": [
+    { "name": "ENS", "endpoint": "trikal.eth" },
+    { "name": "web", "endpoint": "https://github.com/Antxnrx/trikal.eth" }
+  ],
+  "supportedTrust": ["reputation"]
+}
