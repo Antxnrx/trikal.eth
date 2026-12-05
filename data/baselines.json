@@ -1,0 +1,38 @@
+[
+ {
+  "strategy": "rule (k=2)",
+  "return bps": "-8981.2",
+  "fees $": "22.776",
+  "costs $": "31.186",
+  "moves": 188,
+  "time in range": "94.5%"
+ },
+ {
+  "strategy": "fixed ±2%",
+  "return bps": "-8139.2",
+  "fees $": "28.981",
+  "costs $": "20.079",
+  "moves": 116,
+  "time in range": "84.7%"
+ },
+ {
+  "strategy": "fixed ±5%",
+  "return bps": "-5815.8",
+  "fees $": "18.139",
+  "costs $": "6.953",
+  "moves": 39,
+  "time in range": "94.8%"
+ },
+ {
+  "strategy": "fixed ±15%",
+  "return bps": "-4281.4",
+  "fees $": "8.268",
+  "costs $": "1.642",
+  "moves": 9,
+  "time in range": "98.8%"
+ },
+ {
+  "strategy": "hold 50/50",
+  "return bps": "-2435.9"
+ }
+]

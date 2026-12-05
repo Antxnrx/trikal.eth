@@ -1,0 +1,94 @@
+{
+ "registeredAt": "2026-12-05T13:49:26.978Z",
+ "dataFile": "replay/data/pool9-hourly.json",
+ "dataSha256": "0781d3dbb8379ba158524915a9391e15965908ea878af0db373f76591c94ec87",
+ "trainSpan": [
+  "2026-09-07T13:00:00.000Z",
+  "2026-10-22T01:00:00.000Z"
+ ],
+ "testSpan": [
+  "2026-10-22T01:00:00.000Z",
+  "2026-12-05T13:00:00.000Z"
+ ],
+ "rule": {
+  "k": 6,
+  "windowHours": 4,
+  "minHalfPct": 0.005,
+  "maxHalfPct": 0.1,
+  "trigger": "out-of-range"
+ },
+ "ruleTrainReturnBps": -1175,
+ "promptSha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8",
+ "simulator": {
+  "capitalUsd": 50,
+  "costs": {
+   "mintFeeUsd": 0.05,
+   "gasUsd": 0.1
+  },
+  "rho": 5.1143752703113226,
+  "windowHours": 4
+ },
+ "metric": "mean per-window return difference (AI - rule) in bps of window start value, test half, bootstrap 95% CI over windows (2000 resamples, seed 7)",
+ "trainTable": [
+  {
+   "k": 6,
+   "trigger": "out-of-range",
+   "returnBps": -1175,
+   "moves": 16
+  },
+  {
+   "k": 6,
+   "trigger": "middle-half",
+   "returnBps": -1437,
+   "moves": 30
+  },
+  {
+   "k": 4,
+   "trigger": "out-of-range",
+   "returnBps": -1723,
+   "moves": 19
+  },
+  {
+   "k": 2,
+   "trigger": "out-of-range",
+   "returnBps": -1744,
+   "moves": 38
+  },
+  {
+   "k": 3,
+   "trigger": "out-of-range",
+   "returnBps": -1968,
+   "moves": 30
+  },
+  {
+   "k": 4,
+   "trigger": "middle-half",
+   "returnBps": -2654,
+   "moves": 50
+  },
+  {
+   "k": 3,
+   "trigger": "middle-half",
+   "returnBps": -2907,
+   "moves": 59
+  },
+  {
+   "k": 1.5,
+   "trigger": "out-of-range",
+   "returnBps": -2914,
+   "moves": 55
+  },
+  {
+   "k": 2,
+   "trigger": "middle-half",
+   "returnBps": -4371,
+   "moves": 94
+  },
+  {
+   "k": 1.5,
+   "trigger": "middle-half",
+   "returnBps": -5247,
+   "moves": 117
+  }
+ ]
+}

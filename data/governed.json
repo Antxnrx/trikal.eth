@@ -1,0 +1,74 @@
+{
+ "txs": {
+  "fund-broadcaster": {
+   "hash": "0x845fbde3517ffd74e1c30a013de08a7a575cac3b74a599c6996bb31df72cb045",
+   "note": "owner sent 0.004 ETH to the broadcaster",
+   "at": "2026-12-05T14:23:51.968Z"
+  },
+  "fund-agent": {
+   "hash": "0x94ac5daa6ea9bf2e7fbcdceaf392d786336b139d52c6603e2c92ceffd16b6501",
+   "note": "owner sent 0.004 ETH to the agent",
+   "at": "2026-12-05T14:24:02.167Z"
+  },
+  "mint": {
+   "hash": "0x93825c5f56ce4a93c2b80512d2fd60640dbb200b55cb4242c107ff6dfbc417cb",
+   "note": "governed account 0xDAfe72439F79EF746DE79f0088df83E85b25AFd2 (1-day time lock)",
+   "at": "2026-12-05T14:24:29.024Z"
+  },
+  "guard": {
+   "hash": "0xd4786c7a363f5dddbfa57e27fea5d81dd563d7cdf02feb81282a557aacdb3579",
+   "note": "registered setScore (scorer, one signature) and setText (owner, time lock only); whitelisted the score writer and the resolver",
+   "at": "2026-12-05T14:28:40.068Z"
+  },
+  "roles": {
+   "hash": "0x4287e1f34fae47f5278c313250cf0e4d66fcbbf166f4335e7d25fc08010ca668",
+   "note": "roles: TRIKAL_SCORER (setScore, one signature), TRIKAL_AGENT (nothing); owner may change setText only through the time lock",
+   "at": "2026-12-05T14:28:51.377Z"
+  },
+  "allowed-score-1": {
+   "hash": "0x4a24795ad78091beec652835a782cdeb7917459303c4bc433407fa0d092c471f",
+   "note": "ALLOWED: scorer wrote trikal.score = \"mode=AI windows=0 (setup)\" (COMPLETED)",
+   "at": "2026-12-05T14:29:03.137Z"
+  },
+  "rejected-agent-mandate": {
+   "hash": "0xb85763a84536bea4fe47aad2371eab9d03c4f8d92d139959c3552f03a3ac6b7d",
+   "note": "mined with status reverted; expected refusal: NoPermission(0x97EbC99122855184E974F007e535181263140512)",
+   "at": "2026-12-05T14:29:14.553Z"
+  },
+  "rejected-scorer-other-target": {
+   "hash": "0x594ab8b4ee1d3c6778e50dff1e25e0127f1c324d51e5212770a436c4c641af9f",
+   "note": "mined with status reverted; expected refusal: TargetNotWhitelisted(0x97EbC99122855184E974F007e535181263140512, 0x7858eb7b)",
+   "at": "2026-12-05T14:29:25.843Z"
+  },
+  "mandate-cancelled": {
+   "hash": "0xe99383f363129a345eee0c1e520679967ecc8fb81e6f98a6a43ac2b61eb9025e",
+   "note": "owner cancelled the pending mandate change",
+   "at": "2026-12-05T14:30:54.975Z"
+  },
+  "mandate-request-1 (same values, cancelled)": {
+   "hash": "0x762d65e947a74fa4f57b523109d9cae2e135a6a80df2e4def456e962f443f6d7",
+   "note": "owner requested a mandate change; pending until 2026-12-06T14:30:00.000Z (txId 4)",
+   "at": "2026-12-05T14:30:02.281Z"
+  },
+  "rejected-early-approve-1": {
+   "hash": "0x99df8d784b77bcbc822f9eb25548db2bb733d3723815d35ebb0ba2b7b348af45",
+   "note": "mined with status reverted; expected refusal: BeforeReleaseTime(1796567400, 1796481000)",
+   "at": "2026-12-05T14:30:29.328Z"
+  },
+  "mandate-request": {
+   "hash": "0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04",
+   "note": "owner requested a mandate change; pending until 2026-12-06T14:31:12.000Z (txId 5)",
+   "at": "2026-12-05T14:31:33.706Z"
+  }
+ },
+ "account": "0xDAfe72439F79EF746DE79f0088df83E85b25AFd2",
+ "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+ "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
+ "broadcaster": "0x1fE3e24B21632af87D9b43231796A522F5C6D088",
+ "recovery": "0xA792a54ED13E45D80867A9AA379b82C6394FDef1",
+ "scorer": "0x1EC5e00D3FC52Ab75fe8042Ddfb0E3db4d30287E",
+ "agent": "0x97EbC99122855184E974F007e535181263140512",
+ "timeLockSec": 86400,
+ "mandateTxId": "5",
+ "mandateReleaseTime": 1796567472
+}

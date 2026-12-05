@@ -1,0 +1,892 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "promptSha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8",
+ "registeredRule": {
+  "k": 6,
+  "windowHours": 4,
+  "minHalfPct": 0.005,
+  "maxHalfPct": 0.1,
+  "trigger": "out-of-range"
+ },
+ "testWindows": 267,
+ "meanDiffBpsPerWindow": -12.86,
+ "ci95": [
+  -18.78,
+  -7.47
+ ],
+ "aiWinsDisagreements": 34,
+ "disagreementsCount": 104,
+ "invalidAnswers": 3,
+ "table": [
+  {
+   "strategy": "AI (openai/gpt-oss-120b)",
+   "return bps": "-5759.6",
+   "fees $": "5.002",
+   "costs $": "7.685",
+   "moves": 45,
+   "time in range": "84.3%"
+  },
+  {
+   "strategy": "rule (k=6)",
+   "return bps": "-4004.2",
+   "fees $": "4.959",
+   "costs $": "2.802",
+   "moves": 16,
+   "time in range": "96.8%"
+  },
+  {
+   "strategy": "fixed ±5%",
+   "return bps": "-4859.4",
+   "fees $": "5.675",
+   "costs $": "3.726",
+   "moves": 21,
+   "time in range": "95.7%"
+  },
+  {
+   "strategy": "fixed ±15%",
+   "return bps": "-3851.8",
+   "fees $": "2.354",
+   "costs $": "0.894",
+   "moves": 5,
+   "time in range": "99.2%"
+  },
+  {
+   "strategy": "hold 50/50",
+   "return bps": "-2474.7"
+  }
+ ],
+ "disagreements": [
+  {
+   "t": "2026-10-22T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 70260..71370",
+   "why": "4h price fell -1.78% and moveCost 30 bps exceeds the ~7 bps fee expected in the next window, so moving isn’t justified.",
+   "aiWindowBps": -164,
+   "ruleWindowBps": -164
+  },
+  {
+   "t": "2026-10-22T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 70800..72000",
+   "why": "Downward trend and 30 bps move cost outweigh the ~6 bps expected fee over the next 4 h",
+   "aiWindowBps": -89.8,
+   "ruleWindowBps": -82.5
+  },
+  {
+   "t": "2026-10-22T21:00:00.000Z",
+   "ai": "move 71130..72120",
+   "rule": "move 70890..72060",
+   "why": "price left range and trend down; moving with a modest 5% half‑width and negative skew should keep us in range to earn fees exceeding the 30 bps move cost",
+   "aiWindowBps": 6.7,
+   "ruleWindowBps": 84.1
+  },
+  {
+   "t": "2026-10-23T13:00:00.000Z",
+   "ai": "move 70950..72150",
+   "rule": "keep",
+   "why": "Price is near the lower bound (pricePositionPct 23.7%) and 4‑h change is –0.57% in a downtrend, so staying likely exits range soon; moving to a wider, down‑skewed range should capture fees beyond the 30 bps cost.",
+   "aiWindowBps": -50.4,
+   "ruleWindowBps": -26.1
+  },
+  {
+   "t": "2026-10-24T05:00:00.000Z",
+   "ai": "move 71040..72630",
+   "rule": "keep",
+   "why": "price is near the upper bound (54% up) and 24h trend is down, so staying risks exiting range soon; moving despite 30 bps cost captures more fee time.",
+   "aiWindowBps": -83.9,
+   "ruleWindowBps": -90.1
+  },
+  {
+   "t": "2026-10-25T09:00:00.000Z",
+   "ai": "move 71310..72330",
+   "rule": "keep",
+   "why": "4h price fell 1.15% and price is near upper bound (40% of range), plus 7‑day downtrend, so re‑centering now avoids imminent exit despite move cost",
+   "aiWindowBps": -50.1,
+   "ruleWindowBps": -37.5
+  },
+  {
+   "t": "2026-10-26T13:00:00.000Z",
+   "ai": "move 71010..72030",
+   "rule": "keep",
+   "why": "pricePositionPct shows price near upper bound, likely to exit soon; moving resets range and net fee gain exceeds 30 bps cost",
+   "aiWindowBps": -83.1,
+   "ruleWindowBps": -55
+  },
+  {
+   "t": "2026-10-28T05:00:00.000Z",
+   "ai": "move 71220..72030",
+   "rule": "keep",
+   "why": "price is close to the lower bound and 4‑hour price rose 1 %, so the range will likely be exited soon; recentering with a modestly narrow, upward‑skewed range should earn >30 bps in fees.",
+   "aiWindowBps": -37,
+   "ruleWindowBps": -7.5
+  },
+  {
+   "t": "2026-10-29T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71430..72870",
+   "why": "price is trending down (-1.96% 4h) and move cost (30 bps) exceeds expected 4‑hour fee gain (~5 bps), so waiting saves cost.",
+   "aiWindowBps": 12,
+   "ruleWindowBps": -29.4
+  },
+  {
+   "t": "2026-10-29T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71400..72900",
+   "why": "Volatility (~0.6%/h) suggests only ~2.5% move in next 4 h, so fees (~5 bps) won’t cover the 30 bps move cost; rule’s move would lose value.",
+   "aiWindowBps": 49.7,
+   "ruleWindowBps": 28.1
+  },
+  {
+   "t": "2026-10-29T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71370..72840",
+   "why": "Price is out of range but trending down; moving costs 30 bps while expected fees over the next few windows (~10 bps) are lower, so staying avoids a net loss.",
+   "aiWindowBps": 121.3,
+   "ruleWindowBps": 56.4
+  },
+  {
+   "t": "2026-10-29T17:00:00.000Z",
+   "ai": "move 71580..72210",
+   "rule": "keep",
+   "why": "price is near the upper edge (95% of range) and 4h price rose 1.04% with high volume, so shifting the centre up with a narrower range should capture upside and earn higher fees than staying.",
+   "aiWindowBps": -794.8,
+   "ruleWindowBps": -540.7
+  },
+  {
+   "t": "2026-10-29T21:00:00.000Z",
+   "ai": "move 72210..73770",
+   "rule": "move 71850..73800",
+   "why": "price fell 8% in 4h and is out of the current range, so moving to a slightly narrower, negatively‑skewed range should recoup fees faster than staying idle",
+   "aiWindowBps": -36.5,
+   "ruleWindowBps": 5.7
+  },
+  {
+   "t": "2026-10-31T13:00:00.000Z",
+   "ai": "move 71850..72570",
+   "rule": "keep",
+   "why": "Low volatility and volume mean a narrower, slightly upward‑skewed range can stay in range, and expected fee gain (~56 bps/day) exceeds the 30 bps move cost.",
+   "aiWindowBps": -59.1,
+   "ruleWindowBps": -17.2
+  },
+  {
+   "t": "2026-11-02T09:00:00.000Z",
+   "ai": "move 72270..72900",
+   "rule": "keep",
+   "why": "pricePositionPct 89.6% shows we’re near the upper bound and hbarChange4hPct -0.65% indicates a downtrend; moving now avoids imminent exit and loss despite the 30 bps move cost.",
+   "aiWindowBps": -44.4,
+   "ruleWindowBps": -5.4
+  },
+  {
+   "t": "2026-11-02T21:00:00.000Z",
+   "ai": "move 72360..73380",
+   "rule": "keep",
+   "why": "price fell 1.23% in 4h and sits near the upper edge; a downtrend means the range will be exited soon, so widening and shifting down captures more fees than the 30 bps move cost.",
+   "aiWindowBps": -27,
+   "ruleWindowBps": 35.1
+  },
+  {
+   "t": "2026-11-04T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71400..73080",
+   "why": "moveCost30bps > expected 4h fee≈5bps given volatility and upward trend, so moving isn’t justified",
+   "aiWindowBps": 7.7,
+   "ruleWindowBps": -118.3
+  },
+  {
+   "t": "2026-11-05T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71400..73170",
+   "why": "price out of range but 4‑hour volatility suggests only ~5‑6 bps of fees before exit, far below the 30 bps move cost",
+   "aiWindowBps": 0,
+   "ruleWindowBps": 34.2
+  },
+  {
+   "t": "2026-11-05T05:00:00.000Z",
+   "ai": "move 71640..72660",
+   "rule": "move 71370..73110",
+   "why": "price is 1% below lower bound, so no fees; expected daily fee (~36 bps) exceeds 30 bps move cost, so re‑center with a moderate width and upward skew",
+   "aiWindowBps": -28.9,
+   "ruleWindowBps": 12.4
+  },
+  {
+   "t": "2026-11-05T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72000..73800",
+   "why": "4‑hour price fell 4.5% indicating a downtrend; moving now would lock loss and cost 30 bps, which exceeds the modest expected fee earnings.",
+   "aiWindowBps": 15.7,
+   "ruleWindowBps": 15.6
+  },
+  {
+   "t": "2026-11-05T21:00:00.000Z",
+   "ai": "move 72180..73350",
+   "rule": "move 72000..73770",
+   "why": "price is outside the range (pricePositionPct>100) and recent 4h change is slightly up, suggesting a near‑term bounce; moving now can capture fees despite the 30 bps cost.",
+   "aiWindowBps": -28.2,
+   "ruleWindowBps": 22.1
+  },
+  {
+   "t": "2026-11-06T05:00:00.000Z",
+   "ai": "move 72300..73980",
+   "rule": "keep",
+   "why": "price is near the upper bound and 24h trend is down, so recentering with a wide range and a negative skew captures more fees than staying, outweighing the 30 bps move cost",
+   "aiWindowBps": -42.7,
+   "ruleWindowBps": -4.5
+  },
+  {
+   "t": "2026-11-06T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72510..73230",
+   "why": "price is near the upper bound and volume is low, so staying in the existing wide range avoids a 30 bps move cost that exceeds the expected fee earnings.",
+   "aiWindowBps": -21.8,
+   "ruleWindowBps": -73
+  },
+  {
+   "t": "2026-11-06T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72540..73290",
+   "why": "4‑hour price fell 0.62% and move cost is 30 bps, which exceeds the extra fee earnings a narrower range would provide.",
+   "aiWindowBps": -28.4,
+   "ruleWindowBps": -44.6
+  },
+  {
+   "t": "2026-11-07T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72660..73320",
+   "why": "Downward price trend and low volatility make a narrower range risky, and the 30 bps move cost outweighs the modest fee gain.",
+   "aiWindowBps": -35.5,
+   "ruleWindowBps": -58.5
+  },
+  {
+   "t": "2026-11-07T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72720..73410",
+   "why": "Downtrend and low recent volume make a narrower range unlikely to stay in range; expected extra fees (~3 bps) don’t cover the 30 bps move cost.",
+   "aiWindowBps": 51.7,
+   "ruleWindowBps": 85.6
+  },
+  {
+   "t": "2026-11-07T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72570..73350",
+   "why": "Price is near the upper bound and trending up; expected extra fees over the next windows are far below the 30 bps move cost.",
+   "aiWindowBps": -14.5,
+   "ruleWindowBps": -22.6
+  },
+  {
+   "t": "2026-11-07T13:00:00.000Z",
+   "ai": "move 72660..73470",
+   "rule": "move 72600..73380",
+   "why": "pricePositionPct is 41% (near upper bound) and hbarChange4hPct is -0.38%, indicating a likely drop out of range; moving lower captures fees and avoids locking loss.",
+   "aiWindowBps": -70.9,
+   "ruleWindowBps": -52
+  },
+  {
+   "t": "2026-11-09T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72240..74040",
+   "why": "price is near the upper bound and 4h change is slightly negative, but the 30 bps move cost far exceeds the ~2.4 bps fee gain expected over the next 4 h",
+   "aiWindowBps": 134,
+   "ruleWindowBps": 120.2
+  },
+  {
+   "t": "2026-11-09T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 71880..73800",
+   "why": "Price is near the upper bound and trending up; moving would cost 30 bps and likely not earn enough extra fees before exiting the range.",
+   "aiWindowBps": -9.8,
+   "ruleWindowBps": -21.1
+  },
+  {
+   "t": "2026-11-09T17:00:00.000Z",
+   "ai": "move 72240..73440",
+   "rule": "move 71970..73920",
+   "why": "Price is near the upper bound and 4‑hour trend is down, risking quick exit; a modestly wider, upward‑skewed range should keep us in range longer and earn enough fees to cover the 30 bps move cost.",
+   "aiWindowBps": -101.5,
+   "ruleWindowBps": -35.3
+  },
+  {
+   "t": "2026-11-10T21:00:00.000Z",
+   "ai": "move 72570..74130",
+   "rule": "keep",
+   "why": "price is near the upper bound (80% up) and 24‑h trend is down, so staying risks exiting the range soon; recentering with a wider, downward‑skewed range offsets the move cost.",
+   "aiWindowBps": -45.2,
+   "ruleWindowBps": -0.5
+  },
+  {
+   "t": "2026-11-11T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72780..73470",
+   "why": "Price is near the upper bound of a wide range and moveCost (30 bps) exceeds the modest extra fees expected from a narrower range.",
+   "aiWindowBps": -19.6,
+   "ruleWindowBps": -61.9
+  },
+  {
+   "t": "2026-11-11T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 72870..73470",
+   "why": "Low 1‑hour volatility (0.24%) and 30 bps move cost make expected extra fees from a narrower range (<10 bps over 4 h) insufficient.",
+   "aiWindowBps": -54.8,
+   "ruleWindowBps": -83.2
+  },
+  {
+   "t": "2026-11-14T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73560..74790",
+   "why": "Downward trend and 30 bps move cost make a narrower re‑center unattractive; the current wide range limits loss.",
+   "aiWindowBps": 45.2,
+   "ruleWindowBps": 24.2
+  },
+  {
+   "t": "2026-11-14T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73530..74730",
+   "why": "Recent 4h up but 24h down trend and very tight lower bound risk exiting soon; expected extra fees from re‑centering unlikely to cover 30 bps move cost.",
+   "aiWindowBps": -281.1,
+   "ruleWindowBps": -170.2
+  },
+  {
+   "t": "2026-11-14T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73740..75090",
+   "why": "price is out of range and recent downtrend; expected 4‑hour fee (~2.5 bps) is far below the 30 bps move cost",
+   "aiWindowBps": -226.3,
+   "ruleWindowBps": -182.3
+  },
+  {
+   "t": "2026-11-14T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73950..75360",
+   "why": "Downtrend of -2.27% in 4h suggests price will stay near lower bound; moving costs 30 bps which exceeds the ~2 bps fee expected over the next window.",
+   "aiWindowBps": 22.7,
+   "ruleWindowBps": 24.1
+  },
+  {
+   "t": "2026-11-15T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73770..75510",
+   "why": "price just left range, moveCost30bps exceeds expected 4‑hour fee (~2bps)",
+   "aiWindowBps": 50.7,
+   "ruleWindowBps": 46
+  },
+  {
+   "t": "2026-11-15T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73620..75540",
+   "why": "price is outside the current range and expected 4‑hour fee (~2 bps) is far below the 30 bps move cost",
+   "aiWindowBps": -74.6,
+   "ruleWindowBps": -64.1
+  },
+  {
+   "t": "2026-11-15T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73680..75630",
+   "why": "Downward trend and low volume make the 30 bps move cost exceed the modest fee gain; staying in the wide range avoids locking in losses.",
+   "aiWindowBps": 273.9,
+   "ruleWindowBps": 222.8
+  },
+  {
+   "t": "2026-11-15T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73410..75360",
+   "why": "Price is 16% above the upper bound, so we earn no fees; the 30 bps move cost likely exceeds the ~14.5 bps/day fee we could earn in the next few days.",
+   "aiWindowBps": -159,
+   "ruleWindowBps": -115.6
+  },
+  {
+   "t": "2026-11-15T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73590..75510",
+   "why": "Downward trend and 30 bps move cost outweigh expected extra fees; staying avoids locking loss.",
+   "aiWindowBps": 106.8,
+   "ruleWindowBps": 86
+  },
+  {
+   "t": "2026-11-15T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73470..75420",
+   "why": "Move cost (30 bps) far exceeds expected 4‑hour fee earnings (~2.7 bps) given current volatility, so keeping the wide range is optimal.",
+   "aiWindowBps": 56.2,
+   "ruleWindowBps": 43.5
+  },
+  {
+   "t": "2026-11-16T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 73410..75360",
+   "why": "Price is out of range but moveCost (30 bps) exceeds expected fee earnings (≈2‑3 bps per 4 h) given current volatility",
+   "aiWindowBps": 0,
+   "ruleWindowBps": 5
+  },
+  {
+   "t": "2026-11-16T05:00:00.000Z",
+   "ai": "move 73770..74790",
+   "rule": "move 73770..75000",
+   "why": "pricePositionPct>100 shows price left range; low 4h volatility and 24h uptrend suggest >30 h inside new narrow range, earning >30 bps fee cost",
+   "aiWindowBps": -104.4,
+   "ruleWindowBps": -64.4
+  },
+  {
+   "t": "2026-11-17T17:00:00.000Z",
+   "ai": "move 74250..75630",
+   "rule": "keep",
+   "why": "price is falling ~2% in 4 h and is near the upper bound, so we’d exit the range and lock loss; a wider, down‑skewed range keeps us in‑range and avoids that loss",
+   "aiWindowBps": -46.8,
+   "ruleWindowBps": 13
+  },
+  {
+   "t": "2026-11-19T13:00:00.000Z",
+   "ai": "move 74490..75510",
+   "rule": "keep",
+   "why": "price is near the upper bound and 24h trend is down, so range likely to be exited soon; moving recents the position despite the 30 bps cost.",
+   "aiWindowBps": -105.8,
+   "ruleWindowBps": -78.7
+  },
+  {
+   "t": "2026-11-20T13:00:00.000Z",
+   "ai": "move 75060..75870",
+   "rule": "keep",
+   "why": "price is falling 1.36% in 4h while our range is skewed up; moving to a narrower, down‑skewed range should capture fees before exiting and limit loss",
+   "aiWindowBps": -287.7,
+   "ruleWindowBps": -379
+  },
+  {
+   "t": "2026-11-20T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74790..76740",
+   "why": "Price is near the upper edge (87.6%) and falling ~4% in 4 h, so fees earned before exit are far below the 30 bps move cost.",
+   "aiWindowBps": -152.7,
+   "ruleWindowBps": -139
+  },
+  {
+   "t": "2026-11-20T21:00:00.000Z",
+   "ai": "move 75720..76350",
+   "rule": "move 74970..76920",
+   "why": "price left the range and 4h price fell 1.7% with high volume, indicating continued downtrend; moving now captures fees despite 30 bps cost",
+   "aiWindowBps": -11.2,
+   "ruleWindowBps": 115.7
+  },
+  {
+   "t": "2026-11-21T01:00:00.000Z",
+   "ai": "move 75360..75990",
+   "rule": "move 74760..76710",
+   "why": "pricePositionPct (2.42) exceeds upperPct (0.15), so we are out of range; recent 4h rise (+2.09%) suggests recentering now will capture fees despite 30 bps move cost.",
+   "aiWindowBps": -416.6,
+   "ruleWindowBps": -244.8
+  },
+  {
+   "t": "2026-11-21T05:00:00.000Z",
+   "ai": "move 75750..76770",
+   "rule": "move 75180..77130",
+   "why": "price left the range and recent downtrend suggest re‑centering with a narrower, downward‑skewed range",
+   "aiWindowBps": -30.1,
+   "ruleWindowBps": 36.1
+  },
+  {
+   "t": "2026-11-21T13:00:00.000Z",
+   "ai": "move 75630..76050",
+   "rule": "keep",
+   "why": "price is out of the current range and 4h price change is +2.46%, indicating an upward trend; moving to a tighter, upward‑skewed range should capture fees that exceed the 30 bps move cost",
+   "aiWindowBps": 7.9,
+   "ruleWindowBps": 62.9
+  },
+  {
+   "t": "2026-11-21T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74790..76740",
+   "why": "pricePositionPct is only 31% from lower bound and 4‑hour rise is modest, so the position remains safely in range; moveCost (30 bps) exceeds the ~4.6 bps fee expected over the next window.",
+   "aiWindowBps": 18.2,
+   "ruleWindowBps": 30.6
+  },
+  {
+   "t": "2026-11-21T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74730..76680",
+   "why": "Low recent volume and modest 4h rise mean price likely stays within the narrow range, so expected fee gain exceeds the 30 bps move cost.",
+   "aiWindowBps": 0.2,
+   "ruleWindowBps": -16.6
+  },
+  {
+   "t": "2026-11-22T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74760..76710",
+   "why": "price is near lower bound but recent 4h change is only -0.39% and fee loss from widening far exceeds the 30 bps move cost",
+   "aiWindowBps": -48.4,
+   "ruleWindowBps": -69
+  },
+  {
+   "t": "2026-11-22T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74910..76830",
+   "why": "4h price fell 1.36% and is near the upper bound, while volatility is unchanged; moving would incur 30 bps cost for little gain.",
+   "aiWindowBps": 35.5,
+   "ruleWindowBps": 27.4
+  },
+  {
+   "t": "2026-11-22T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75150..76500",
+   "why": "Recent 4h uptrend and low volatility suggest the narrow current range will stay in‑range, earning ~3.6 bps in the next 4 h, which exceeds the 30 bps move cost.",
+   "aiWindowBps": 53.7,
+   "ruleWindowBps": 57.3
+  },
+  {
+   "t": "2026-11-22T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75150..76290",
+   "why": "Price likely exits the narrow range in the next 4 h (up ~1 %) and the 30 bps move cost exceeds the ~1 bps fee we’d earn in that window.",
+   "aiWindowBps": 1.2,
+   "ruleWindowBps": -7.7
+  },
+  {
+   "t": "2026-11-22T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75240..76230",
+   "why": "price is near the lower bound and trending down; expected fee earnings over the next hours are far below the 30 bps move cost.",
+   "aiWindowBps": 7.7,
+   "ruleWindowBps": 6.3
+  },
+  {
+   "t": "2026-11-22T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75240..76230",
+   "why": "moveCostBps (30 bps) far exceeds the extra fee earnings expected in the next 4 h (≈4 bps), so staying is cheaper despite price near the upper bound.",
+   "aiWindowBps": -4.4,
+   "ruleWindowBps": -23.1
+  },
+  {
+   "t": "2026-11-23T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75270..76320",
+   "why": "price is still well within the narrow range and expected 4‑hour fee (~4 bps) doesn’t offset the 30 bps move cost; trend isn’t steep enough to force a re‑center now.",
+   "aiWindowBps": 26.1,
+   "ruleWindowBps": 20.9
+  },
+  {
+   "t": "2026-11-23T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75210..76290",
+   "why": "Low recent volatility and upward price trend mean the narrow range will exit soon; expected extra fees over next windows (<8 bps) don’t cover the 30 bps move cost.",
+   "aiWindowBps": 20.6,
+   "ruleWindowBps": 67.6
+  },
+  {
+   "t": "2026-11-23T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75030..76170",
+   "why": "price just exited range but 7‑day downtrend hints at reversal and moveCost (30 bps) exceeds expected 4‑hour fee gain",
+   "aiWindowBps": 2.5,
+   "ruleWindowBps": 0.3
+  },
+  {
+   "t": "2026-11-23T13:00:00.000Z",
+   "ai": "move 75000..76020",
+   "rule": "move 75090..76110",
+   "why": "price is above the current upper bound and recent 24h uptrend suggests staying in‑range fees will outweigh the 30 bps move cost",
+   "aiWindowBps": 138.9,
+   "ruleWindowBps": 156.6
+  },
+  {
+   "t": "2026-11-23T17:00:00.000Z",
+   "ai": "move 74850..75270",
+   "rule": "keep",
+   "why": "pricePositionPct 12.21% > upperPct 1.25% (out of range) and hbarChange4hPct +4.94% with volumeLast4hVs24hAvg 2.93 indicate an upward trend worth re‑centering",
+   "aiWindowBps": -344.1,
+   "ruleWindowBps": -80.1
+  },
+  {
+   "t": "2026-11-23T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74490..76410",
+   "why": "Price dropped 3.24% in 4h, exceeding our narrow half‑width (~2.2%); moving costs 30 bps but expected fees over the next window are only ~4‑5 bps, so keep.",
+   "aiWindowBps": -51.6,
+   "ruleWindowBps": -15.9
+  },
+  {
+   "t": "2026-11-24T01:00:00.000Z",
+   "ai": "move 75240..75870",
+   "rule": "move 74550..76470",
+   "why": "price is above the current range and 4‑hour change is negative, so re‑centering now should capture fees that exceed the 30 bps move cost",
+   "aiWindowBps": -45,
+   "ruleWindowBps": 7.8
+  },
+  {
+   "t": "2026-11-24T05:00:00.000Z",
+   "ai": "move 74880..75900",
+   "rule": "move 74520..76470",
+   "why": "7d downtrend and price near lower bound make current narrow range risky; moving to a moderate 5% half‑width with upward skew captures short‑term rise and avoids exit.",
+   "aiWindowBps": -135.4,
+   "ruleWindowBps": -49.2
+  },
+  {
+   "t": "2026-11-24T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75240..76740",
+   "why": "price is near the lower bound and trending down with high volume; expected 4‑hour fee (~5 bps) is far below the 30 bps move cost",
+   "aiWindowBps": -34.8,
+   "ruleWindowBps": -17.3
+  },
+  {
+   "t": "2026-11-24T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75300..76740",
+   "why": "Price is near the upper bound and trending down; expected fee earnings before exit are less than the 30 bps move cost.",
+   "aiWindowBps": 44.1,
+   "ruleWindowBps": 29.3
+  },
+  {
+   "t": "2026-11-25T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75240..76710",
+   "why": "Price is out of range but moveCost (30 bps) far exceeds the ~5 bps of fees expected in the next 4 h, so moving isn’t justified.",
+   "aiWindowBps": -28.8,
+   "ruleWindowBps": -15.7
+  },
+  {
+   "t": "2026-11-25T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75360..76650",
+   "why": "no JSON object in the answer",
+   "aiWindowBps": 71.7,
+   "ruleWindowBps": 45.3
+  },
+  {
+   "t": "2026-11-25T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75240..76620",
+   "why": "Low 1‑hour volatility (≈0.5%) and a 30 bps move cost far exceed the ~5 bps fee expected over the next 4 h, so staying put is optimal.",
+   "aiWindowBps": -180.3,
+   "ruleWindowBps": -110.7
+  },
+  {
+   "t": "2026-11-25T13:00:00.000Z",
+   "ai": "move 75690..76890",
+   "rule": "move 75420..76800",
+   "why": "price left the range and is trending down; moving now should keep us in range for most of the day, earning fees that exceed the 30 bps move cost",
+   "aiWindowBps": -35.1,
+   "ruleWindowBps": 32.3
+  },
+  {
+   "t": "2026-11-26T01:00:00.000Z",
+   "ai": "move 75210..75720",
+   "rule": "move 74700..76350",
+   "why": "price is out of range and low volatility suggests a narrow, upward‑skewed range will capture fees quickly, outweighing the 30 bps move cost",
+   "aiWindowBps": 9.9,
+   "ruleWindowBps": 51.7
+  },
+  {
+   "t": "2026-11-26T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74550..76200",
+   "why": "Price is near the upper bound after a 1.53% 4‑hour rise; moving would cost 30 bps and the expected extra fees over the next windows don’t cover it.",
+   "aiWindowBps": 28.6,
+   "ruleWindowBps": 30.4
+  },
+  {
+   "t": "2026-11-26T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74340..76170",
+   "why": "Price is near the upper bound and volume is low; a move would cost 30 bps and expected extra fees in the next windows are less than that.",
+   "aiWindowBps": 2.9,
+   "ruleWindowBps": -2.7
+  },
+  {
+   "t": "2026-11-26T13:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74430..76110",
+   "why": "moveCost 30 bps exceeds expected fees (~24 bps/day) given current volatility, so moving is not profitable",
+   "aiWindowBps": 11,
+   "ruleWindowBps": -3.4
+  },
+  {
+   "t": "2026-11-26T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74490..76140",
+   "why": "Price is near the upper bound and the 24h uptrend will likely push it out of the narrow range; expected extra fees (~7 bps per 4 h) don’t cover the 30 bps move cost.",
+   "aiWindowBps": 10.2,
+   "ruleWindowBps": 52.6
+  },
+  {
+   "t": "2026-11-26T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74310..75780",
+   "why": "price is out of range and moveCostBps (30) far exceeds expected 4‑hour fee (~2.7 bps)",
+   "aiWindowBps": 3,
+   "ruleWindowBps": -29.8
+  },
+  {
+   "t": "2026-11-27T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74430..76020",
+   "why": "Recent 4h price drop of -1.77% puts price near the upper edge; moving would lock loss and cost 30 bps, which exceeds the ~2.5 bps fee expected in the next 4 h.",
+   "aiWindowBps": 1,
+   "ruleWindowBps": 25.5
+  },
+  {
+   "t": "2026-11-27T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74310..75900",
+   "why": "price is out of range but move cost (30 bps) far exceeds expected fee gain (~2.6 bps per 4 h)",
+   "aiWindowBps": 0,
+   "ruleWindowBps": 14.9
+  },
+  {
+   "t": "2026-11-27T09:00:00.000Z",
+   "ai": "move 74310..75300",
+   "rule": "move 74310..75690",
+   "why": "price left the range and 4h trend is +0.99%, so moving with a modestly narrow, upward‑skewed range should capture fees before price exits",
+   "aiWindowBps": -46.8,
+   "ruleWindowBps": 3.6
+  },
+  {
+   "t": "2026-11-28T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74400..76320",
+   "why": "Price is still inside the range, volatility is low (≈0.8%/h) so expected fees (~2.5 bps over next 4 h) are far below the 30 bps move cost.",
+   "aiWindowBps": -51.7,
+   "ruleWindowBps": -13.6
+  },
+  {
+   "t": "2026-11-28T09:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74490..76320",
+   "why": "price left the range but moveCost (30 bps) exceeds the ~2.8 bps fee expected over the next 4 h given low volatility, so staying avoids a net loss.",
+   "aiWindowBps": -5,
+   "ruleWindowBps": -0.1
+  },
+  {
+   "t": "2026-11-28T13:00:00.000Z",
+   "ai": "move 75000..76020",
+   "rule": "move 74520..76320",
+   "why": "price is outside the current range, so moving can capture fees that exceed the 30 bps move cost; a tiny 4‑hour downtrend suggests a slight negative skew",
+   "aiWindowBps": -142.3,
+   "ruleWindowBps": -58.9
+  },
+  {
+   "t": "2026-11-30T21:00:00.000Z",
+   "ai": "move 75240..76800",
+   "rule": "keep",
+   "why": "price is near the upper edge (pricePositionPct 85.6) and trending down 0.64%/4h, so we’ll exit range soon; moving to a wider, down‑skewed range avoids loss despite 30 bps cost.",
+   "aiWindowBps": 8.6,
+   "ruleWindowBps": 148.1
+  },
+  {
+   "t": "2026-12-01T13:00:00.000Z",
+   "ai": "move 75090..75720",
+   "rule": "keep",
+   "why": "price is above the current range and recent upward trend (hbarChange4hPct 0.78%) means we need to recenter to earn fees",
+   "aiWindowBps": -211.1,
+   "ruleWindowBps": -92.4
+  },
+  {
+   "t": "2026-12-01T17:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74850..76560",
+   "why": "4h price fell -2.11% toward the lower bound, so expected fees in the next window are far below the 30 bps move cost.",
+   "aiWindowBps": 13.1,
+   "ruleWindowBps": 16.3
+  },
+  {
+   "t": "2026-12-01T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74850..76530",
+   "why": "Price is near the upper bound and the 30 bps move cost outweighs the modest extra fees expected from re‑centering.",
+   "aiWindowBps": -64.5,
+   "ruleWindowBps": -36.3
+  },
+  {
+   "t": "2026-12-02T01:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 74940..76560",
+   "why": "price is already out of range and the 30 bps move cost far exceeds the ~5 bps of fees expected over the next 4 h",
+   "aiWindowBps": 8.5,
+   "ruleWindowBps": 10.7
+  },
+  {
+   "t": "2026-12-02T05:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75150..76350",
+   "why": "price is out of range but expected 4‑hour fee (~6 bps) is far below the 30 bps move cost",
+   "aiWindowBps": -23.4,
+   "ruleWindowBps": -13
+  },
+  {
+   "t": "2026-12-02T09:00:00.000Z",
+   "ai": "move 75450..76260",
+   "rule": "move 75120..76440",
+   "why": "pricePositionPct>100 shows price left the current range; expected fees from recentering exceed the 30 bps move cost.",
+   "aiWindowBps": -85,
+   "ruleWindowBps": -32.4
+  },
+  {
+   "t": "2026-12-02T13:00:00.000Z",
+   "ai": "move 75510..76410",
+   "rule": "keep",
+   "why": "price is near the lower bound and trending down, so staying likely loses fees quickly; moving and shifting the range down captures more fee time despite the 30 bps cost.",
+   "aiWindowBps": -101.6,
+   "ruleWindowBps": -89.9
+  },
+  {
+   "t": "2026-12-03T01:00:00.000Z",
+   "ai": "move 75600..76800",
+   "rule": "keep",
+   "why": "price is near the upper bound and trending down, so the range will be exited soon; moving captures more fees despite the 30 bps cost",
+   "aiWindowBps": -54.4,
+   "ruleWindowBps": -42
+  },
+  {
+   "t": "2026-12-03T17:00:00.000Z",
+   "ai": "move 75150..76140",
+   "rule": "keep",
+   "why": "price rose 6.53% in last 4 h and upper bound is only +1.96% from centre, so current range will be exited soon; moving to a tighter, upward‑skewed range outweighs the 30 bps move cost.",
+   "aiWindowBps": -168.1,
+   "ruleWindowBps": -45.4
+  },
+  {
+   "t": "2026-12-04T01:00:00.000Z",
+   "ai": "move 75510..76140",
+   "rule": "keep",
+   "why": "price is rising (+0.86% 4h) with moderate volatility; narrowing and skewing up should earn extra fees that exceed the 30 bps move cost.",
+   "aiWindowBps": -211,
+   "ruleWindowBps": -93.3
+  },
+  {
+   "t": "2026-12-04T05:00:00.000Z",
+   "ai": "move 75750..76770",
+   "rule": "move 75150..77070",
+   "why": "pricePositionPct 95.39% (near upper bound) and hbarChange4hPct -2.17% indicate imminent exit; moving prevents loss and earns fees despite 30 bps cost",
+   "aiWindowBps": -130.2,
+   "ruleWindowBps": -94.7
+  },
+  {
+   "t": "2026-12-04T17:00:00.000Z",
+   "ai": "move 76380..76800",
+   "rule": "keep",
+   "why": "price dropped 2.63% in 4h and is near the lower bound, so trend predicts exiting the range soon; moving narrows and skews down to capture fees before exit",
+   "aiWindowBps": -67.2,
+   "ruleWindowBps": -66.6
+  },
+  {
+   "t": "2026-12-04T21:00:00.000Z",
+   "ai": "keep",
+   "rule": "move 75660..77580",
+   "why": "price is near the upper bound and trending down 0.85%/4h, so expected fees in the next window are far below the 30 bps move cost",
+   "aiWindowBps": -753.4,
+   "ruleWindowBps": -785.4
+  },
+  {
+   "t": "2026-12-05T01:00:00.000Z",
+   "ai": "move 77040..78060",
+   "rule": "move 76470..78420",
+   "why": "price dropped 7.98% in 4h and is now outside the range, so recentering avoids further loss despite move cost",
+   "aiWindowBps": 29.2,
+   "ruleWindowBps": 77.7
+  },
+  {
+   "t": "2026-12-05T05:00:00.000Z",
+   "ai": "move 76590..77580",
+   "rule": "keep",
+   "why": "price is outside the current range and recent 4h uptrend plus higher volume suggest recentering now will earn fees that exceed the 30 bps move cost",
+   "aiWindowBps": 11.7,
+   "ruleWindowBps": 53.6
+  }
+ ]
+}
