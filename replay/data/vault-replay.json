@@ -1,0 +1,50 @@
+{
+ "note": "Handover rule fixed in code before the AI test (scoreWindows=6, commit d64c474). Same windows and simulator as result.json. Not a separate pre-registered test.",
+ "windows": 267,
+ "windowsInAiMode": 82,
+ "modeChanges": 43,
+ "vaultMinusRule": {
+  "meanBpsPerWindow": -1.36,
+  "ci95": [
+   -6.77,
+   2.61
+  ]
+ },
+ "vaultMinusAi": {
+  "meanBpsPerWindow": 11.5,
+  "ci95": [
+   4.83,
+   17.76
+  ]
+ },
+ "table": [
+  {
+   "strategy": "vault (AI, hands over after 6 windows)",
+   "return bps": "-4230.2",
+   "fees $": "4.811",
+   "costs $": "3.657",
+   "moves": 21,
+   "time in range": "73.7%"
+  },
+  {
+   "strategy": "AI (openai/gpt-oss-120b)",
+   "return bps": "-5759.6",
+   "fees $": "5.002",
+   "costs $": "7.685",
+   "moves": 45,
+   "time in range": "84.3%"
+  },
+  {
+   "strategy": "rule (k=6)",
+   "return bps": "-4004.2",
+   "fees $": "4.959",
+   "costs $": "2.802",
+   "moves": 16,
+   "time in range": "96.8%"
+  },
+  {
+   "strategy": "hold 50/50",
+   "return bps": "-2474.7"
+  }
+ ]
+}
