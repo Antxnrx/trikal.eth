@@ -53,4 +53,8 @@ export async function runScore() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await runScore();
+// the Hedera SDK client keeps sockets open; exit once the work is done
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runScore();
+  process.exit(0);
+}

@@ -28,10 +28,17 @@ if (!vaultAddr || process.argv.includes("--new")) {
   const rc = await c.deploymentTransaction()!.wait();
   vaultAddr = await c.getAddress();
   console.log(`vault ${vaultAddr}  ${txLink(rc!.hash)}`);
-  const v = new ethers.Contract(vaultAddr, abi, owner);
-  const a = await (await v.associate([n.usdc.evm, n.whbar.evm, n.lpNft.evm], { gasLimit: 2_000_000 })).wait();
+  Object.assign(prev, { vault: vaultAddr, deployTx: rc!.hash, policy, deployedAt: new Date().toISOString() });
+  delete prev.associateTx;
+  writeFileSync(out, JSON.stringify(prev, null, 1)); // saved before the next step, so a failure never loses the vault
+}
+if (!prev.associateTx) {
+  // each HTS association costs about 705k gas on testnet (measured), so 3 need more than 2M
+  const v = new ethers.Contract(vaultAddr, vaultArtifact().abi, owner);
+  const a = await (await v.associate([n.usdc.evm, n.whbar.evm, n.lpNft.evm], { gasLimit: 3_000_000 })).wait();
   console.log(`associated USDC, WHBAR, LP NFT  ${txLink(a!.hash)}`);
-  Object.assign(prev, { vault: vaultAddr, deployTx: rc!.hash, associateTx: a!.hash, policy, deployedAt: new Date().toISOString() });
+  prev.associateTx = a!.hash;
+  writeFileSync(out, JSON.stringify(prev, null, 1));
 }
 prev.vaultAccountId = prev.vaultAccountId ?? (await accountId(vaultAddr));
 if (!prev.topicId) {
@@ -42,3 +49,4 @@ if (!prev.topicId) {
 Object.assign(prev, { network: n.name, chainId: n.chainId, owner: owner.address, agent, scorer, pool: n.pool, npm: n.npm });
 writeFileSync(out, JSON.stringify(prev, null, 1));
 console.log(`wrote ${out}. Next: npm run fund`);
+process.exit(0); // the Hedera SDK client keeps sockets open

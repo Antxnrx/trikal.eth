@@ -1,0 +1,25 @@
+{
+ "vault": "0x6696004bb694789973a5316aed3A37f8197A68BD",
+ "deployTx": "0x4b39393e7cd6c5bbc09ee93d189e50d29c87fb3b158186c7a175316b7aa8c808",
+ "associateTx": "0x337556741a9a757140f696a4ad48b665623464773ed56aa125427c0bf67a0171",
+ "vaultAccountId": "0.0.11747450",
+ "topicId": "0.0.11747455",
+ "network": "testnet",
+ "chainId": 296,
+ "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
+ "agent": "0x97EbC99122855184E974F007e535181263140512",
+ "scorer": "0x1EC5e00D3FC52Ab75fe8042Ddfb0E3db4d30287E",
+ "pool": "0x914b98992d7ed602d1f5d9084ece8160fc0e741a",
+ "npm": "0x000000000000000000000000000000000013f618",
+ "policy": {
+  "minWidth": 120,
+  "maxWidth": 2100,
+  "edgeMargin": 60,
+  "minDelay": 60,
+  "maxAge": 900,
+  "cooldown": 3600,
+  "maxMovesPerDay": 6,
+  "maxMintFee": 300000000,
+  "scoreWindows": 6
+ }
+}
