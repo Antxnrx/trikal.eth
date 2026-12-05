@@ -3,54 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>trikal: an AI that has to beat a rule to keep the money</title>
-<meta name="description" content="An AI manages a SaucerSwap V2 liquidity position on Hedera. A simple volatility rule runs beside it. When the AI does worse, the vault hands control to the rule.">
+<title>trikal: AI agents earn the right to manage your liquidity</title>
+<meta name="description" content="A volatility rule and two AI agents each manage the same SaucerSwap V2 liquidity position on Hedera. Every decision and every score is public and checkable. The vault follows whichever has the best recent record.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%233b4bd8%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="wrap">
-  <h1>An AI manages a liquidity position on Hedera. A simple rule runs beside it. When the AI does worse, the vault gives the money to the rule.</h1>
+  <h1>AI agents earn the right to manage your liquidity, one checked decision at a time.</h1>
+  <p class="sub">A volatility rule and two AI agents each decide every 4 hours for the same SaucerSwap V2 position on Hedera. The vault follows whichever has the best record over its last 6 scored windows. The rule manages the money until an AI beats it.</p>
   <p class="sub" id="where">Loading live state…</p>
 </header>
 
 <main class="wrap">
-  <section class="score" aria-labelledby="score-h">
-    <h2 id="score-h" class="vh">Live score</h2>
-    <div class="card control">
-      <p class="label">Who controls the money now</p>
-      <p class="big" id="mode">…</p>
-      <p class="note" id="mode-why"></p>
-    </div>
-    <div class="card">
-      <p class="label">Last <span id="nwin">6</span> scored windows (4 h each)</p>
-      <p class="duel"><span class="ai">AI <b id="ai-sum">…</b></span><span class="rule">Rule <b id="rule-sum">…</b></span></p>
-      <p class="note" id="score-note">Return in basis points of the position, fees minus costs, on the real HBAR/USDC market.</p>
-    </div>
-    <div class="card">
-      <p class="label">Decisions on-chain</p>
-      <p class="big" id="ndec">…</p>
-      <p class="note" id="ndis"></p>
-    </div>
-    <div class="card">
-      <p class="label">Refused by the vault</p>
-      <p class="big" id="nref">…</p>
-      <p class="note" id="nref-note">Proposals that broke the owner's limits. Recorded, never executed.</p>
-    </div>
+  <section aria-labelledby="card-h">
+    <h2 id="card-h">The latest decision</h2>
+    <div id="card" class="dcard"><p class="lead">Reading the decision log…</p></div>
   </section>
 
-  <section aria-labelledby="dis-h">
-    <h2 id="dis-h">Where the AI and the rule disagreed</h2>
-    <p class="lead">Only the windows where they chose differently. Everything else is a draw by definition.</p>
-    <div class="scroll"><table id="dis">
-      <thead><tr><th>Window (UTC)</th><th>AI did</th><th>Rule did</th><th>AI's reason</th><th class="num">AI bps</th><th class="num">Rule bps</th><th>Proof</th></tr></thead>
+  <section aria-labelledby="board-h">
+    <h2 id="board-h">Who manages the money</h2>
+    <p class="lead" id="board-lead"></p>
+    <div class="scroll"><table id="board">
+      <thead><tr><th>Strategy</th><th>How it decides</th><th class="num">Last <span id="nwin">6</span> windows</th><th class="num">Windows scored</th><th>Identity</th></tr></thead>
+      <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="all-h">
+    <h2 id="all-h">Every decision</h2>
+    <p class="lead">Each row is one 4-hour window: what each strategy chose, what the vault did for the leader, and each strategy's score once the window has closed (basis points of the position, fees minus costs, on the real HBAR/USDC market).</p>
+    <div class="scroll"><table id="all">
+      <thead><tr><th>Window (UTC)</th><th>Leader</th><th>Rule</th><th>v1</th><th>v2</th><th>Vault</th><th class="num">Scores rule / v1 / v2</th></tr></thead>
       <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
     </table></div>
   </section>
 
   <section aria-labelledby="ref-h">
     <h2 id="ref-h">What the vault refused</h2>
-    <p class="lead">The AI proposes. The contract decides. A refused proposal is stored on-chain with the limit it broke, and never executed. Rows marked "test" are deliberate attempts to break a limit.</p>
+    <p class="lead">Agents propose. The contract decides. A refused proposal is stored on-chain with the limit it broke, and never executed. Rows marked "test" are deliberate attempts to break a limit.</p>
     <div class="scroll"><table id="ref">
       <thead><tr><th>Proposal</th><th>What was proposed</th><th>Why the vault refused</th><th>Proof</th></tr></thead>
       <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
@@ -58,10 +49,15 @@
   </section>
 
   <section aria-labelledby="rep-h">
-    <h2 id="rep-h">The replay, registered before the AI saw it</h2>
+    <h2 id="rep-h">Two tests, each registered before the AI saw the data</h2>
+    <h3>Test 1: v1, the AI that picks its own range</h3>
     <p class="lead" id="rep-lead"></p>
     <div class="scroll"><table id="rep"><thead></thead><tbody></tbody></table></div>
     <p class="note" id="rep-note"></p>
+    <h3>Test 2: v2 (the AI picks when, the rule picks the range), v1 again, and the arena</h3>
+    <p class="lead" id="rep2-lead"></p>
+    <div class="scroll" id="rep2-wrap" hidden><table id="rep2"><thead></thead><tbody></tbody></table></div>
+    <p class="note" id="rep2-note"></p>
   </section>
 
   <section aria-labelledby="ens-h">
@@ -71,10 +67,10 @@
 
   <section aria-labelledby="ver-h">
     <h2 id="ver-h">Check it yourself</h2>
-    <p class="lead">This page recomputed every on-chain score in your browser from public data: the Hedera mirror node and SaucerSwap's API.</p>
+    <p class="lead">This page checks the decision log, every proposal in the vault and every on-chain score in your browser, from public data: the Hedera mirror node and SaucerSwap's API.</p>
     <p class="verify" id="verify">Checking…</p>
     <pre><code>git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
-npm run verify       # hash chain, decisions vs vault, every score recomputed</code></pre>
+npm run verify       # hash chain, every proposal vs the vault, every score recomputed</code></pre>
   </section>
 </main>
 <footer class="wrap"><p><b>trikal</b> · <a href="https://github.com/Antxnrx/trikal.eth">source</a></p><p id="foot"></p></footer>

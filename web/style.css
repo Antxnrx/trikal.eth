@@ -30,3 +30,15 @@ footer{padding:40px 20px 60px;color:var(--mut);font-size:13px}
 @media (max-width:460px){.score{grid-template-columns:1fr}.big{font-size:26px}}
 h3{font-size:16px;margin:22px 0 8px}code{font:13px var(--mono)}
 .tag{display:inline-block;font:600 11px var(--sans);letter-spacing:.02em;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px}
+.dcard .when{margin:0 0 10px;font-size:15px}
+.dcard .saw{margin:0 0 14px;color:var(--fg);font-size:14px;max-width:none}.dcard .saw .label{display:block}
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 14px}
+.agent{border:1px solid var(--line);border-radius:8px;padding:12px 12px 10px}
+.agent.leader{border-color:var(--ai);box-shadow:inset 0 0 0 1px var(--ai)}
+.agent .act{font-weight:650;font-size:17px;margin:0 0 6px}
+.agent blockquote{margin:0 0 6px;padding:0 0 0 10px;border-left:3px solid var(--line);color:var(--fg);font-size:14px}
+.dcard .outcome{margin:0 0 4px;font-size:15px}
+tr.leadrow td{background:#f3f4fd}
+@media (max-width:820px){.agents{grid-template-columns:1fr}}
+td.why{overflow-wrap:anywhere}

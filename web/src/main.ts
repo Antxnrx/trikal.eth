@@ -1,7 +1,7 @@
-// The live page. No server: it reads the Hedera mirror node and the SaucerSwap API from the
-// browser, and recomputes every on-chain score with the same code the scorer uses.
+// The live page. No server: it reads the Hedera mirror node, SaucerSwap's API and trikal.eth from
+// the browser, and recomputes every on-chain score with the same code the scorer uses.
 import { Interface, sha256, toUtf8Bytes } from "ethers";
-import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals, REASONS, SCORE_UNIT, type DecisionMsg } from "../../agent/src/scoring.js";
+import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals, REASONS, SCORE_UNIT, STRATEGIES, type DecisionMsg, type OnchainProposal } from "../../agent/src/scoring.js";
 import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
 import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
@@ -13,6 +13,13 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.ch
 const bps = (x: number) => (x >= 0 ? "+" : "") + x.toFixed(2);
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ");
 const iface = new Interface(vaultAbi as any);
+const NAMES: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
+const SAY: Record<string, string> = { rule: "the rule", v1: "v1", v2: "v2" }; // inside a sentence
+const HOW: Record<string, string> = {
+  rule: "Re-centres when the price leaves its range. Width from recent volatility. No AI.",
+  v1: "An AI picks its own range width and tilt every window.",
+  v2: "An AI decides only when to re-centre. The rule decides the range.",
+};
 
 async function json(url: string) {
   const r = await fetch(url, { cache: "no-store" });
@@ -43,8 +50,13 @@ async function vaultLogs(mirror: string, vault: string) {
   return out;
 }
 
-const describe = (x: { act: string; lo: number | null; hi: number | null }, hw?: number | null) =>
-  x.act === "move" ? `moved to a ${hw ? `±${(+hw).toFixed(1)}% ` : ""}range` : "kept its range";
+/** "moved to a ±6.2% range", "waited", "kept its range" */
+function choice(a: any): string {
+  if (a.act !== "move") return a.id === "v2" ? "waited" : "kept its range";
+  // from the range actually chosen (after snapping to the pool's tick spacing), so all three compare
+  const hw = a.lo !== null && a.hi !== null ? (1.0001 ** ((a.hi - a.lo) / 2) - 1) * 100 : a.hw > 0 ? a.hw : null;
+  return `moved to a ${hw ? `±${(+hw).toFixed(1)}% ` : ""}range`;
+}
 
 async function main() {
   // Everything is found from the ENS name. data/site.json is only a fallback while records are unset.
@@ -56,7 +68,6 @@ async function main() {
   const cfg = {
     network: topicRec?.[1] ?? fallback.network ?? "testnet",
     vault: vaultRec?.[2] ?? fallback.vault ?? null,
-    vaultAccountId: vaultRec ? null : fallback.vaultAccountId,
     topicId: topicRec?.[2] ?? fallback.topicId ?? null,
     ens: rec["trikal.vault"] ? ENS.name : null,
   };
@@ -65,57 +76,57 @@ async function main() {
   const scan = HASHSCAN[net];
   const pre = await json("data/preregistration.json");
   const sim = { capitalUsd: 50, costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: 4 };
-  renderReplay(pre, await json("data/baselines.json"), await json("data/result.json").catch(() => null), await json("data/vault-replay.json").catch(() => null));
+  const result1 = await json("data/result.json").catch(() => null);
+  renderReplay(pre, await json("data/baselines.json"), result1, await json("data/vault-replay.json").catch(() => null));
+  const has = (f: string) => (fallback.files ?? []).includes(f);
+  renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, has("result-v2.json") ? await json("data/result-v2.json") : null);
+  const agentsMeta = has("agents.json") ? await json("data/agents.json") : {};
 
   if (!cfg.vault) {
-    $("where").textContent = "The vault is not deployed yet. The replay below is ready.";
-    for (const id of ["mode", "ai-sum", "rule-sum", "ndec", "nref"]) $(id).textContent = "–";
-    for (const t of ["dis", "ref"]) ($(t).querySelector("tbody td") as HTMLElement).textContent = "Starts when the vault is deployed.";
-    $("verify").textContent = "Nothing on-chain to check yet.";
+    $("where").textContent = "The vault is not deployed yet.";
     return;
   }
-  $("where").innerHTML = `Live on Hedera ${esc(net)}. Vault <a href="${scan}/contract/${esc(cfg.vault)}">${esc(cfg.vaultAccountId ?? cfg.vault)}</a>, decision log <a href="${scan}/topic/${esc(cfg.topicId)}">HCS ${esc(cfg.topicId)}</a>${cfg.ens ? `, identity <b>${esc(cfg.ens)}</b>` : ""}. Market data: SaucerSwap V2 USDC/HBAR, mainnet.`;
+  $("where").innerHTML = `Live on Hedera ${esc(net)}. Vault <a href="${scan}/contract/${esc(cfg.vault)}">${esc(cfg.vault.slice(0, 6))}…${esc(cfg.vault.slice(-4))}</a>, decision log <a href="${scan}/topic/${esc(cfg.topicId)}">HCS ${esc(cfg.topicId)}</a>${cfg.ens ? `, both found through <b>${esc(cfg.ens)}</b>` : ""}. Market data: SaucerSwap V2 USDC/HBAR, mainnet.`;
 
-  const [msgs, logs, modeR, sumsR, pol] = await Promise.all([
+  const [msgs, logs, leadR, sumsR, pol, nR] = await Promise.all([
     topicMessages({ mirror }, cfg.topicId),
     vaultLogs(mirror, cfg.vault),
-    call(mirror, cfg.vault, "mode"),
+    call(mirror, cfg.vault, "leader"),
     call(mirror, cfg.vault, "recentSums"),
     call(mirror, cfg.vault, "policy"),
+    call(mirror, cfg.vault, "strategyCount"),
   ]);
-  const mode = Number(modeR[0]) === 0 ? "AI" : "RULE";
-  $("mode").textContent = mode === "AI" ? "The AI" : "The rule";
-  $("mode").className = `big ${mode === "AI" ? "ai" : "rule"}`;
-  $("mode-why").textContent = mode === "AI" ? "The AI is not behind the rule over the recent windows." : "The AI fell behind the rule, so the vault now accepts only the rule's range.";
-  $("nwin").textContent = String(Number(pol.scoreWindows ?? pol[0]?.scoreWindows ?? 6));
-  $("ai-sum").textContent = bps(Number(sumsR[0]) / SCORE_UNIT);
-  $("rule-sum").textContent = bps(Number(sumsR[1]) / SCORE_UNIT);
-  const firstW = decisionsFrom(msgs)[0]?.w;
+  const lead = Number(leadR[0]);
+  const nStrat = Number(nR[0]);
+  const sums = (sumsR[0] as bigint[]).slice(0, nStrat).map((x) => Number(x) / SCORE_UNIT);
+  $("nwin").textContent = String(Number(pol.scoreWindows ?? 6));
 
   const decisions = decisionsFrom(msgs);
-  const proposeTx = new Map<number, string>();
-  const onchain = new Map<number, { reasonHash: string; lower: number; upper: number; ruleLower: number; ruleUpper: number; hold: boolean }>();
-  const refused: { id: number; reason: string; tx: string }[] = [];
-  const settled = new Map<number, { agent: number; rule: number; hash: string; tx: string }>();
-  for (const { ev, tx } of logs) {
-    if (ev.name === "Proposed") {
-      proposeTx.set(Number(ev.args.id), tx);
-      onchain.set(Number(ev.args.id), { reasonHash: ev.args.reasonHash, lower: Number(ev.args.lower), upper: Number(ev.args.upper), ruleLower: Number(ev.args.ruleLower), ruleUpper: Number(ev.args.ruleUpper), hold: ev.args.hold });
-    }
-    if (ev.name === "Rejected") refused.push({ id: Number(ev.args.id), reason: REASONS[Number(ev.args.reason)], tx });
-    if (ev.name === "Settled") settled.set(Number(ev.args.fromDecision), { agent: Number(ev.args.agentBps), rule: Number(ev.args.ruleBps), hash: ev.args.evidenceHash, tx });
-  }
   const logged = proposalsFrom(msgs);
   const byId = new Map(logged.map((d) => [d.id, d]));
+  const results = new Map<number, any>();
+  for (const m of msgs) if ((m.json?.type === "executed" || m.json?.type === "refused") && Number.isInteger(m.json.id)) results.set(m.json.id, m.json);
+  const proposeTx = new Map<number, string>();
+  const onchain = new Map<number, OnchainProposal>();
+  const refused: { id: number; reason: string; tx: string }[] = [];
+  const settled = new Map<number, { bps: number[]; hold: number; hash: string; tx: string }>();
+  const leaderChanges: { from: number; to: number; tx: string }[] = [];
+  for (const { ev, tx } of logs) {
+    if (ev.name === "Proposed") {
+      const id = Number(ev.args.id);
+      proposeTx.set(id, tx);
+      onchain.set(id, { reasonHash: ev.args.reasonHash, strategy: Number(ev.args.strategy), lower: Number(ev.args.lower), upper: Number(ev.args.upper), ruleLower: Number(ev.args.ruleLower), ruleUpper: Number(ev.args.ruleUpper), hold: ev.args.hold });
+    }
+    if (ev.name === "Rejected") refused.push({ id: Number(ev.args.id), reason: REASONS[Number(ev.args.reason)], tx });
+    if (ev.name === "Settled")
+      settled.set(Number(ev.args.fromDecision), { bps: (ev.args.bps as bigint[]).slice(0, nStrat).map(Number), hold: Number(ev.args.holdBps), hash: ev.args.evidenceHash, tx });
+    if (ev.name === "LeaderChanged") leaderChanges.push({ from: Number(ev.args.from), to: Number(ev.args.to), tx });
+  }
   const tests = logged.filter((d) => d.type === "test").length;
   const nextT = nextDecision();
-  $("ndec").textContent = String(proposeTx.size - tests);
-  $("nref").textContent = String(refused.length);
-  $("nref-note").textContent = refused.length
-    ? `Proposals that broke the owner's limits${tests ? `, including ${plural(tests, "deliberate test")}` : ""}. Recorded on-chain, never executed.`
-    : "None yet. Every proposal so far was inside the owner's limits.";
+  const firstW = decisions[0]?.w;
 
-  // recompute every score in the browser
+  // recompute every score in the browser, and check the log against the vault
   let scores: Awaited<ReturnType<typeof scoreWindows>> = [];
   try {
     if (decisions.length) {
@@ -125,7 +136,7 @@ async function main() {
     let bad = 0;
     for (const [id, s] of settled) {
       const r = scores.find((x) => x.id === id);
-      if (!r || r.evidenceHash !== s.hash || r.aiBps !== s.agent || r.ruleBps !== s.rule) bad++;
+      if (!r || r.evidenceHash !== s.hash || r.bps.some((b, j) => b !== s.bps[j]) || r.holdBps !== s.hold) bad++;
     }
     let chain = "genesis";
     let breaks = 0;
@@ -139,65 +150,122 @@ async function main() {
       `the ${plural(msgs.length, "message")} in the decision log form an unbroken hash chain`,
       onchain.size === 1 ? "the one proposal in the vault matches its log entry" : `all ${onchain.size} proposals in the vault match their log entries`,
       settled.size
-        ? settled.size === 1 ? "the one on-chain score matches the recomputation from market data" : `all ${settled.size} on-chain scores match the recomputation from market data`
+        ? `every strategy's score in ${settled.size === 1 ? "the one scored window" : `all ${settled.size} scored windows`} matches the recomputation from market data`
         : `there is no score to recompute yet${firstW ? `; the first is due after ${when(scoreDue(firstW))}` : ""}`,
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
-      : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scores differ from the recomputation`].filter(Boolean).join("; ")}.`;
+      : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
   } catch (e: any) {
     $("verify").className = "verify bad";
     $("verify").textContent = `Could not recompute: ${e.message}`;
   }
+  const scoreOf = (id: number) => settled.get(id)?.bps ?? null;
 
-  if (!settled.size) {
-    $("ai-sum").textContent = "–";
-    $("rule-sum").textContent = "–";
-    $("score-note").textContent = firstW
-      ? `No window scored yet. A window is scored after its 4 hours end; the first is due after ${when(scoreDue(firstW))}. Scores are returns in basis points, fees minus costs, on the real HBAR/USDC market.`
-      : "Scores start after the first decision.";
-  }
+  renderCard(decisions.at(-1), results, proposeTx, scoreOf, scan, nextT);
+  renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan);
 
-  // disagreements
-  const scoreById = new Map(scores.map((s) => [s.id, s]));
-  const rows = decisions.filter(disagree).reverse();
-  const won = rows.filter((d) => {
-    const s = scoreById.get(d.id);
-    return s && s.aiBps > s.ruleBps;
-  }).length;
-  const scoredDis = rows.filter((d) => scoreById.has(d.id)).length;
-  $("ndis").textContent = decisions.length
-    ? `${rows.length ? `${plural(rows.length, "window")} where they disagreed; of ${scoredDis} scored, the AI did better in ${won}` : "No disagreements so far"}. Next decision at ${when(nextT)}.`
-    : `First decision at ${when(nextT)}.`;
-  ($("dis").querySelector("tbody") as HTMLElement).innerHTML = rows.length
-    ? rows
+  // every decision
+  ($("all").querySelector("tbody") as HTMLElement).innerHTML = decisions.length
+    ? [...decisions]
+        .reverse()
         .map((d) => {
-          const s = scoreById.get(d.id);
-          const a = s ? s.aiBps / SCORE_UNIT : null;
-          const r = s ? s.ruleBps / SCORE_UNIT : null;
-          const cls = a === null || r === null ? "" : a > r ? "win" : a < r ? "lose" : "";
+          const r = results.get(d.id);
+          const out = d.tx?.hold ? "held the leader's range" : r ? (r.type === "executed" ? "moved" : `refused (${esc(r.reason)})`) : (byId.get(d.id)?.out ?? "");
+          const sc = scoreOf(d.id);
+          const best = sc ? Math.max(...sc) : null;
           const tx = proposeTx.get(d.id);
-          return `<tr><td class="num">${utc(d.w)}</td><td>${esc(describe(d.ai, (d.ai as any).hw))}</td><td>${esc(describe(d.rule, (d.rule as any).hw))}</td><td class="why">${esc(d.ai.why || (d.ai as any).err)}</td><td class="num ${cls}">${a === null ? "pending" : bps(a)}</td><td class="num">${r === null ? "pending" : bps(r)}</td><td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a>` : ""}</td></tr>`;
+          return `<tr><td class="num">${utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
+            .map((a: any) => `<td title="${esc(a.why)}">${esc(choice(a))}</td>`)
+            .join("")}<td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
+            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}</span>`).join(" / ") : `due after ${esc(when(scoreDue(d.w)).split(",")[0])}`
+          }</td></tr>`;
         })
         .join("")
-    : `<tr><td colspan="7" class="empty">None yet. In ${plural(decisions.length, "window")} so far the AI chose the same as the rule. Next decision at ${esc(when(nextT))}; every 4 hours after that.</td></tr>`;
+    : `<tr><td colspan="7" class="empty">First decision at ${esc(when(nextT))}.</td></tr>`;
 
+  // refusals
   ($("ref").querySelector("tbody") as HTMLElement).innerHTML = refused.length
-    ? refused
+    ? [...refused]
         .reverse()
         .map((r) => {
           const d = byId.get(r.id);
-          const what = d?.type === "test" ? String(d.what).replace(/^break test: /, "") : d ? `${d.mode === "rule" ? "rule's" : "AI's"} range ${d.tx.lo} to ${d.tx.hi} (ticks)` : "not in the log";
+          const what = d?.type === "test" ? String(d.what).replace(/^break test: /, "") : d ? `${NAMES[STRATEGIES[d.tx?.s ?? 0]]}'s range ${d.tx.lo} to ${d.tx.hi} (ticks)` : "not in the log";
           return `<tr><td>#${r.id}${d?.type === "test" ? ' <span class="tag">test</span>' : ""}</td><td class="why">${esc(what)}</td><td>${esc(r.reason)}</td><td><a class="proof" href="${scan}/transaction/${r.tx}">${r.tx.slice(0, 10)}…</a></td></tr>`;
         })
         .join("")
     : `<tr><td colspan="4" class="empty">Nothing refused yet. Every proposal so far was inside the owner's limits.</td></tr>`;
-  $("foot").textContent = `Prompt sha256 ${pre.promptSha256.slice(0, 16)}… · rule k=${pre.rule.k}, re-centre ${pre.rule.trigger} · updated ${new Date().toISOString().slice(0, 16)} UTC`;
+  $("foot").textContent = `Prompts: v1 ${pre.promptSha256.slice(0, 12)}…, v2 ${decisions.at(-1)?.prompts?.v2 ?? "…"} · rule k=${pre.rule.k}, re-centre ${pre.rule.trigger} · ${tests ? `${plural(tests, "labelled test")} in the log · ` : ""}updated ${new Date().toISOString().slice(0, 16)} UTC`;
+}
+
+function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, proposeTx: Map<number, string>, scoreOf: (id: number) => number[] | null, scan: string, nextT: number) {
+  const el = $("card");
+  if (!d) {
+    el.innerHTML = `<p class="lead">No decision yet. The first is at ${esc(when(nextT))}.</p>`;
+    return;
+  }
+  const i = d.in ?? {};
+  const pctS = (x: number | null | undefined) => (x === null || x === undefined ? "?" : `${x >= 0 ? "+" : ""}${x}%`);
+  const saw = [
+    `HBAR ${pctS(i.c4)} in 4 h and ${pctS(i.c24)} in 24 h`,
+    i.vol !== undefined ? `hourly volatility ${(+i.vol).toFixed(2)}%` : null,
+    i.vr !== undefined ? `volume ${i.vr}× its 24 h average` : null,
+    i.pos !== null && i.pos !== undefined ? `price ${i.pos}% of the way through v2's range` : null,
+    i.cost !== undefined ? `a move costs ${i.cost} bps` : null,
+    i.fM !== undefined ? `expected fees in the next 4 h: ${i.fM} bps if it moves, ${i.fW} bps if it waits` : null,
+  ].filter(Boolean);
+  const r = results.get(d.id);
+  const ptx = proposeTx.get(d.id);
+  const leaderName = SAY[STRATEGIES[d.lead]] ?? String(d.lead);
+  const vaultLine = d.tx?.hold
+    ? `The vault already held ${esc(leaderName)}'s range, so it recorded a hold${ptx ? ` (<a href="${scan}/transaction/${ptx}">#${d.id}</a>)` : ""}.`
+    : r?.type === "executed"
+      ? `The vault proposed ${esc(leaderName)}'s range${ptx ? ` (<a href="${scan}/transaction/${ptx}">#${d.id}</a>)` : ""}, waited the 60-second delay, re-checked the owner's limits and moved the liquidity (<a href="${scan}/transaction/${r.etx}">execution</a>).`
+      : r?.type === "refused"
+        ? `The vault refused to move: ${esc(r.reason)}${r.etx ? ` (<a href="${scan}/transaction/${r.etx}">proof</a>)` : ""}.`
+        : `The vault's proposal is <a href="${scan}/transaction/${ptx}">#${d.id}</a>.`;
+  const sc = scoreOf(d.id);
+  el.innerHTML =
+    `<p class="when">Window starting ${esc(when(d.w))}. The money followed <b>${esc(leaderName)}</b>.</p>` +
+    `<p class="saw"><span class="label">What the agents saw</span>${esc(saw.join(" · "))}</p>` +
+    `<div class="agents">${d.agents
+      .map((a: any, j: number) => {
+        const extra = a.id === "v2" && a.gain !== null && a.gain !== undefined ? `<p class="note">Its estimate: moving gains ${bps(+a.gain)} bps over waiting in the next 24 h.</p>` : "";
+        const fallbackSay = a.id === "v2" ? "so it did what the rule would do" : a.act === "move" ? "so it started on the rule's range" : "so it kept its range";
+        const bad = a.ok === false ? `<p class="note">Answer not usable (${esc(a.err)}), ${fallbackSay}.</p>` : "";
+        return `<div class="agent${j === d.lead ? " leader" : ""}"><p class="label">${esc(NAMES[a.id] ?? a.id)}${j === d.lead ? ' <span class="tag">manages the money</span>' : ""}</p><p class="act">${esc(choice(a))}</p>${
+          a.why ? `<blockquote>${esc(a.why)}</blockquote>` : ""
+        }${extra}${bad}${sc ? `<p class="note">Scored ${bps(sc[j] / SCORE_UNIT)} bps for this window.</p>` : ""}</div>`;
+      })
+      .join("")}</div>` +
+    `<p class="outcome">${vaultLine}</p>` +
+    `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due after ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
+}
+
+function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
+  const ids = STRATEGIES.slice(0, n);
+  const lost1 = result1 && result1.ci95[1] < 0;
+  $("board-lead").textContent =
+    `${SAY[ids[lead]][0].toUpperCase()}${SAY[ids[lead]].slice(1)} manages the money now. ` +
+    (scored
+      ? `Control has changed hands ${plural(changes.length, "time")}. An AI takes over only with a strictly better sum than the current leader.`
+      : "No window is scored yet, so the rule keeps the money: an AI takes over only by beating it on scored windows.");
+  ($("board").querySelector("tbody") as HTMLElement).innerHTML = ids
+    .map((id, j) => {
+      const m = meta?.[id] ?? {};
+      const ident = [
+        m.ens ? `<code>${esc(m.ens)}</code>` : null,
+        m.erc8004 ? `<a href="${scan}/contract/${esc(m.registry)}">ERC-8004 #${esc(m.erc8004)}</a> on Hedera` : null,
+      ].filter(Boolean);
+      const how = HOW[id] + (id === "v1" && lost1 ? " Lost test 1." : "");
+      return `<tr class="${j === lead ? "leadrow" : ""}"><td><b>${esc(NAMES[id])}</b>${j === lead ? ' <span class="tag">manages the money</span>' : ""}</td><td class="why">${esc(how)}</td><td class="num">${scored ? bps(sums[j]) : "–"}</td><td class="num">${scored}</td><td>${ident.join("<br>") || "–"}</td></tr>`;
+    })
+    .join("");
 }
 
 const HOUR = 3600;
-/** "19:00 UTC (00:30 your time)", or just UTC when the visitor is on UTC. */
+/** "19:00 UTC, 00:30 your time", or just UTC when the visitor is on UTC. */
 function when(t: number): string {
   const d = new Date(t * 1000);
   const utcHm = d.toISOString().slice(11, 16);
@@ -216,11 +284,6 @@ function nextDecision(now = Date.now() / 1000): number {
 /** A window starting at w is scorable once the hourly candle at w+4h closes; the scorer runs hourly. */
 const scoreDue = (w: number) => w + 5 * HOUR;
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-
-function disagree(d: DecisionMsg) {
-  if (d.ai.act !== d.rule.act) return true;
-  return d.ai.act === "move" && (d.ai.lo !== d.rule.lo || d.ai.hi !== d.rule.hi);
-}
 
 function renderIdentity(rec: Record<string, string>, gov: any) {
   const el = $("ens");
@@ -243,7 +306,7 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
   const ES = "https://sepolia.etherscan.io/tx/";
   const txs = gov?.txs ? Object.entries(gov.txs as Record<string, any>) : [];
   el.innerHTML =
-    `<p class="lead">The agent reads its limits from <b>${esc(ENS.name)}</b> (Sepolia, ENSv2) every window, and this page found the vault and the log from the same name. Each record has its own writer.</p>` +
+    `<p class="lead">The agents read their limits from <b>${esc(ENS.name)}</b> (Sepolia, ENSv2) every window, and this page found the vault and the log from the same name. Each record has its own writer.</p>` +
     `<div class="scroll"><table><thead><tr><th>Record</th><th>Value</th><th>Who may change it</th></tr></thead><tbody>${rows
       .map(([k, v, w]) => `<tr><td><code>${esc(k)}</code></td><td class="why">${esc(v)}</td><td>${esc(w)}</td></tr>`)
       .join("")}</tbody></table></div>` +
@@ -255,22 +318,49 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
       : "");
 }
 
+const COLS = ["strategy", "return bps", "fees $", "costs $", "moves", "time in range"];
+function table(id: string, rows: any[]) {
+  ($(id).querySelector("thead") as HTMLElement).innerHTML = `<tr>${COLS.map((c, i) => `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr>`;
+  ($(id).querySelector("tbody") as HTMLElement).innerHTML = rows.map((r: any) => `<tr>${COLS.map((c, i) => `<td class="${i ? "num" : ""}">${esc(r[c] ?? "")}</td>`).join("")}</tr>`).join("");
+}
+const verdict = (c: { ci95: number[] }) => (c.ci95[0] > 0 ? "better" : c.ci95[1] < 0 ? "worse" : "no clear difference");
+
 function renderReplay(pre: any, base: any[], result: any, vault: any) {
   $("rep-lead").textContent =
     `Before the AI ran, the rule's setting was picked as the best of ${pre.trainTable.length} on ${pre.trainSpan[0].slice(0, 10)} to ${pre.trainSpan[1].slice(0, 10)}, and the prompt's hash was committed. ` +
     `The AI and that rule are compared on ${pre.testSpan[0].slice(0, 10)} to ${pre.testSpan[1].slice(0, 10)}, which neither was tuned on. Simulated $${pre.simulator.capitalUsd} position on real hourly volume of the mainnet pool.`;
-  const table = result ? [...(vault ? [vault.table[0]] : []), ...result.table] : base;
-  const cols = ["strategy", "return bps", "fees $", "costs $", "moves", "time in range"];
-  ($("rep").querySelector("thead") as HTMLElement).innerHTML = `<tr>${cols.map((c, i) => `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr>`;
-  ($("rep").querySelector("tbody") as HTMLElement).innerHTML = table.map((r: any) => `<tr>${cols.map((c, i) => `<td class="${i ? "num" : ""}">${esc(r[c] ?? "")}</td>`).join("")}</tr>`).join("");
-  const lost = result && result.ci95[1] < 0;
-  const won = result && result.ci95[0] > 0;
+  table("rep", result ? [...(vault ? [vault.table[0]] : []), ...result.table] : base);
   $("rep-note").textContent = result
-    ? `${lost ? "The AI lost to the rule." : won ? "The AI beat the rule." : "No clear winner."} AI minus rule per 4-hour window: ${result.meanDiffBpsPerWindow} bps (95% interval ${result.ci95[0]} to ${result.ci95[1]}) over ${result.testWindows} windows. They disagreed ${result.disagreementsCount} times; the AI did better in ${result.aiWinsDisagreements}.` +
+    ? `${verdict(result) === "worse" ? "v1 lost to the rule." : verdict(result) === "better" ? "v1 beat the rule." : "No clear winner."} v1 minus rule per 4-hour window: ${result.meanDiffBpsPerWindow} bps (95% interval ${result.ci95[0]} to ${result.ci95[1]}) over ${result.testWindows} windows. They disagreed ${result.disagreementsCount} times; v1 did better in ${result.aiWinsDisagreements}.` +
       (vault
-        ? ` The vault, which hands the money to the rule whenever the AI trails over its last 6 scored windows, finished ${vault.vaultMinusRule.meanBpsPerWindow} bps per window behind the rule (95% interval ${vault.vaultMinusRule.ci95[0]} to ${vault.vaultMinusRule.ci95[1]}) and ${vault.vaultMinusAi.meanBpsPerWindow} ahead of the AI alone. The AI kept control for ${vault.windowsInAiMode} of ${vault.windows} windows. This vault replay was not registered in advance; its handover setting was.`
+        ? ` A vault that hands the money to the rule whenever v1 trails over its last 6 windows finished ${vault.vaultMinusRule.meanBpsPerWindow} bps per window behind the rule (95% interval ${vault.vaultMinusRule.ci95[0]} to ${vault.vaultMinusRule.ci95[1]}) and ${vault.vaultMinusAi.meanBpsPerWindow} ahead of v1 alone. That replay was not registered in advance; its handover setting was.`
         : "")
-    : "Full 90 days, no AI yet: HBAR fell about 49% over this span, so every liquidity strategy lost money against simply holding. Wider, lazier ranges lost least.";
+    : "No AI result yet.";
+}
+
+function renderReplay2(pre: any, r: any) {
+  if (!pre) {
+    $("rep2-lead").textContent = "Not registered yet.";
+    return;
+  }
+  $("rep2-lead").textContent =
+    `Registered ${pre.registeredAt.slice(0, 16).replace("T", " ")} UTC, before any model call: the v2 prompt's hash, the data file's hash, the win rule and the arena's handover rule. ` +
+    `Test span ${pre.testSpan[0].slice(0, 10)} to ${pre.testSpan[1].slice(0, 10)}: 90 days just before any data either version had seen. Same rule setting and simulator as test 1, not re-tuned. v2's design came from studying v1's losses in test 1, which is why it is tested here.`;
+  if (!r) {
+    $("rep2-note").textContent = "Running now. The result goes here, whatever it is.";
+    return;
+  }
+  $("rep2-wrap").hidden = false;
+  table("rep2", r.table);
+  const parts = [`v2 minus rule: ${r.v2MinusRule.meanBpsPerWindow} bps per window (95% interval ${r.v2MinusRule.ci95[0]} to ${r.v2MinusRule.ci95[1]}), ${verdict(r.v2MinusRule)}, over ${r.windows} windows.`];
+  if (typeof r.v1MinusRule === "object") parts.push(`v1 minus rule: ${r.v1MinusRule.meanBpsPerWindow} (${r.v1MinusRule.ci95[0]} to ${r.v1MinusRule.ci95[1]}), ${verdict(r.v1MinusRule)}.`);
+  if (typeof r.arena === "object")
+    parts.push(
+      `The arena (the vault follows the best recent record): ${r.arena.arenaMinusRule.meanBpsPerWindow} bps per window against the rule (${r.arena.arenaMinusRule.ci95[0]} to ${r.arena.arenaMinusRule.ci95[1]}), ${verdict(r.arena.arenaMinusRule)}; windows led: ${Object.entries(r.arena.windowsLedBy)
+        .map(([k, v]) => `${k} ${v}`)
+        .join(", ")}.`,
+    );
+  $("rep2-note").textContent = parts.join(" ");
 }
 
 main().catch((e) => {
