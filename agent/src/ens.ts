@@ -22,7 +22,6 @@ import {
   toHex,
   zeroAddress,
   parseEventLogs,
-  decodeErrorResult,
   type Address,
   type Hex,
   type PublicClient,
@@ -67,6 +66,8 @@ const resolverAbi = parseAbi([
   "function multicall(bytes[] calls) returns (bytes[])",
   "function grantSetterRoles(bytes setter, address account) returns (bool)",
   "function revokeRoles(uint256 resource, uint256 roleBitmap, address account) returns (bool)",
+  "function revokeRootRoles(uint256 roleBitmap, address account) returns (bool)",
+  "error EACRootResourceNotAllowed()",
   "function roles(uint256 resource, address account) view returns (uint256)",
   "error EACUnauthorizedAccountRoles(uint256 resource, uint256 roleBitmap, address account)",
   "error EACCannotGrantRoles(uint256 resource, uint256 roleBitmap, address account)",
@@ -207,13 +208,8 @@ const steps: Record<string, () => Promise<void>> = {
       await pub.simulateContract({ account: agent, address: state.resolver, abi: resolverAbi, functionName: "setText", args });
       why = "NOT REFUSED";
     } catch (e: any) {
-      const data = e?.cause?.data ?? e?.data;
-      try {
-        const d = decodeErrorResult({ abi: resolverAbi, data: (typeof data === "string" ? data : data?.data) as Hex });
-        why = `${d.errorName}(${(d.args ?? []).map(String).join(", ")})`;
-      } catch {
-        why = e.shortMessage ?? "reverted";
-      }
+      const r = e?.walk?.((x: any) => x?.data?.errorName) as any;
+      why = r?.data?.errorName ? `${r.data.errorName}(${(r.data.args ?? []).map(String).join(", ")})` : (e.shortMessage ?? "reverted");
     }
     const hash = await W(agent).writeContract({ address: state.resolver, abi: resolverAbi, functionName: "setText", args, gas: 200_000n } as any);
     const rc = await pub.waitForTransactionReceipt({ hash });
@@ -223,7 +219,7 @@ const steps: Record<string, () => Promise<void>> = {
   },
 
   async renounce() {
-    await send("owner-renounce", { address: state.resolver, abi: resolverAbi, functionName: "revokeRoles", args: [0n, ALL_ROLES, owner.address] });
+    await send("owner-renounce", { address: state.resolver, abi: resolverAbi, functionName: "revokeRootRoles", args: [ALL_ROLES, owner.address] });
   },
 
   async read() {

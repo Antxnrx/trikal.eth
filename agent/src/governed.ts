@@ -222,16 +222,15 @@ const steps: Record<string, (arg?: string) => Promise<void>> = {
     record(`allowed-score-${Object.keys(state.txs).filter((k) => k.startsWith("allowed")).length + 1}`, r.hash, `ALLOWED: scorer wrote trikal.score = "${v}" (${outcomes})`);
   },
 
-  // REJECTED 1: the agent signs a mandate change and the broadcaster submits it -> SignerNotAuthorized(agent)
+  // REJECTED 1: the agent asks the account to change its own mandate -> NoPermission(agent)
   async "reject-agent"() {
     const a = acct();
-    const data = encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [ens.dnsName, "trikal.mandate", '{"maxHalfWidthPct":50}'] });
-    const m = await sign(agent, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target: ens.resolver, opType: OP_TEXT, sel: SEL_TEXT, params: params(data), gas: 500_000n });
-    const gc = new GuardController(pub, W(bcast) as any, a, sepolia);
+    const data = encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [ens.dnsName, "trikal.mandate", '{"v":1,"maxHalfWidthPct":25}'] });
+    const gc = new GuardController(pub, W(agent) as any, a, sepolia);
     await mineRefusal(
       "rejected-agent-mandate",
-      () => gc.requestAndApproveExecution(m, { from: bcast.address, gas: 4_000_000n, simulationMode: "skip" } as any),
-      () => pub.simulateContract({ account: bcast, address: a, abi: (gc as any).abi, functionName: "requestAndApproveExecution", args: [m] }),
+      () => gc.executeWithTimeLock(ens.resolver, 0n, SEL_TEXT, params(data), 500_000n, OP_TEXT, { from: agent.address, gas: 3_000_000n, simulationMode: "skip" } as any),
+      () => pub.simulateContract({ account: agent, address: a, abi: (gc as any).abi, functionName: "executeWithTimeLock", args: [ens.resolver, 0n, SEL_TEXT, params(data), 500_000n, OP_TEXT] }),
     );
   },
 
