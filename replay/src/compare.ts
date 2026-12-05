@@ -76,8 +76,13 @@ async function test() {
   const pre = JSON.parse(readFileSync(PRE, "utf8"));
   if (pre.promptSha256 !== PROMPT_HASH) throw new Error("prompt changed since registration; register again and say so in the README");
   if (pre.dataSha256 !== dataHash) throw new Error("data file changed since registration");
-  const model = modelFromEnv();
-  if (!model) throw new Error("set ANTHROPIC_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY in .env");
+  // --offline: reuse the saved answers only (no key needed; any window without one is an error).
+  // This is how CI and anyone else reproduce result.json exactly.
+  const offline = process.argv.includes("--offline");
+  const model = offline
+    ? { name: process.env.TRIKAL_MODEL ?? "openai/gpt-oss-120b", complete: async () => { throw new Error("--offline: no saved answer for this window"); } }
+    : modelFromEnv();
+  if (!model) throw new Error("set GROQ_API_KEY or OPENROUTER_API_KEY in .env, or pass --offline to reuse the saved answers");
   const rp: RuleParams = pre.rule;
   const opts = { ...OPTS, startIndex: mid };
   const ai = aiStrategy({ model, s: S, rp, costs: OPTS.costs, capitalUsd: OPTS.capitalUsd, rho: OPTS.rho, cacheFile: cacheName(model.name) });

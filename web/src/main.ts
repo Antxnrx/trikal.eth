@@ -1,14 +1,13 @@
 // The live page. No server: it reads the Hedera mirror node and the SaucerSwap API from the
 // browser, and recomputes every on-chain score with the same code the scorer uses.
 import { Interface, sha256, toUtf8Bytes } from "ethers";
-import { topicMessages, decisionsFrom, scoreWindows, SCORE_UNIT, type DecisionMsg } from "../../agent/src/scoring.js";
+import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals, REASONS, SCORE_UNIT, type DecisionMsg } from "../../agent/src/scoring.js";
 import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
 import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
 
 const MIRRORS: Record<string, string> = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 const HASHSCAN: Record<string, string> = { testnet: "https://hashscan.io/testnet", mainnet: "https://hashscan.io/mainnet" };
-const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired"];
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const bps = (x: number) => (x >= 0 ? "+" : "") + x.toFixed(2);
@@ -91,18 +90,30 @@ async function main() {
   $("nwin").textContent = String(Number(pol.scoreWindows ?? pol[0]?.scoreWindows ?? 6));
   $("ai-sum").textContent = bps(Number(sumsR[0]) / SCORE_UNIT);
   $("rule-sum").textContent = bps(Number(sumsR[1]) / SCORE_UNIT);
+  const firstW = decisionsFrom(msgs)[0]?.w;
 
   const decisions = decisionsFrom(msgs);
   const proposeTx = new Map<number, string>();
+  const onchain = new Map<number, { reasonHash: string; lower: number; upper: number; ruleLower: number; ruleUpper: number; hold: boolean }>();
   const refused: { id: number; reason: string; tx: string }[] = [];
   const settled = new Map<number, { agent: number; rule: number; hash: string; tx: string }>();
   for (const { ev, tx } of logs) {
-    if (ev.name === "Proposed") proposeTx.set(Number(ev.args.id), tx);
+    if (ev.name === "Proposed") {
+      proposeTx.set(Number(ev.args.id), tx);
+      onchain.set(Number(ev.args.id), { reasonHash: ev.args.reasonHash, lower: Number(ev.args.lower), upper: Number(ev.args.upper), ruleLower: Number(ev.args.ruleLower), ruleUpper: Number(ev.args.ruleUpper), hold: ev.args.hold });
+    }
     if (ev.name === "Rejected") refused.push({ id: Number(ev.args.id), reason: REASONS[Number(ev.args.reason)], tx });
     if (ev.name === "Settled") settled.set(Number(ev.args.fromDecision), { agent: Number(ev.args.agentBps), rule: Number(ev.args.ruleBps), hash: ev.args.evidenceHash, tx });
   }
-  $("ndec").textContent = String(proposeTx.size);
+  const logged = proposalsFrom(msgs);
+  const byId = new Map(logged.map((d) => [d.id, d]));
+  const tests = logged.filter((d) => d.type === "test").length;
+  const nextT = nextDecision();
+  $("ndec").textContent = String(proposeTx.size - tests);
   $("nref").textContent = String(refused.length);
+  $("nref-note").textContent = refused.length
+    ? `Proposals that broke the owner's limits${tests ? `, including ${plural(tests, "deliberate test")}` : ""}. Recorded on-chain, never executed.`
+    : "None yet. Every proposal so far was inside the owner's limits.";
 
   // recompute every score in the browser
   let scores: Awaited<ReturnType<typeof scoreWindows>> = [];
@@ -122,14 +133,30 @@ async function main() {
       if (m.json?.prev !== chain) breaks++;
       chain = sha256(toUtf8Bytes(m.body)).slice(2);
     }
-    const ok = !bad && !breaks;
+    const chk = checkProposals(logged, onchain);
+    const ok = !bad && !breaks && !chk.problems.length;
+    const parts = [
+      `the ${plural(msgs.length, "message")} in the decision log form an unbroken hash chain`,
+      onchain.size === 1 ? "the one proposal in the vault matches its log entry" : `all ${onchain.size} proposals in the vault match their log entries`,
+      settled.size
+        ? settled.size === 1 ? "the one on-chain score matches the recomputation from market data" : `all ${settled.size} on-chain scores match the recomputation from market data`
+        : `there is no score to recompute yet${firstW ? `; the first is due after ${when(scoreDue(firstW))}` : ""}`,
+    ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify").textContent = ok
-      ? `Verified: ${settled.size} on-chain scores match the recomputation, and the ${msgs.length}-message log's hash chain is intact.`
-      : `Mismatch: ${bad} scores differ, ${breaks} breaks in the log's hash chain.`;
+      ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
+      : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scores differ from the recomputation`].filter(Boolean).join("; ")}.`;
   } catch (e: any) {
     $("verify").className = "verify bad";
     $("verify").textContent = `Could not recompute: ${e.message}`;
+  }
+
+  if (!settled.size) {
+    $("ai-sum").textContent = "–";
+    $("rule-sum").textContent = "–";
+    $("score-note").textContent = firstW
+      ? `No window scored yet. A window is scored after its 4 hours end; the first is due after ${when(scoreDue(firstW))}. Scores are returns in basis points, fees minus costs, on the real HBAR/USDC market.`
+      : "Scores start after the first decision.";
   }
 
   // disagreements
@@ -140,7 +167,9 @@ async function main() {
     return s && s.aiBps > s.ruleBps;
   }).length;
   const scoredDis = rows.filter((d) => scoreById.has(d.id)).length;
-  $("ndis").textContent = `${rows.length} disagreed with the rule. Of ${scoredDis} scored, the AI did better in ${won}.`;
+  $("ndis").textContent = decisions.length
+    ? `${rows.length ? `${plural(rows.length, "window")} where they disagreed; of ${scoredDis} scored, the AI did better in ${won}` : "No disagreements so far"}. Next decision at ${when(nextT)}.`
+    : `First decision at ${when(nextT)}.`;
   ($("dis").querySelector("tbody") as HTMLElement).innerHTML = rows.length
     ? rows
         .map((d) => {
@@ -152,16 +181,41 @@ async function main() {
           return `<tr><td class="num">${utc(d.w)}</td><td>${esc(describe(d.ai, (d.ai as any).hw))}</td><td>${esc(describe(d.rule, (d.rule as any).hw))}</td><td class="why">${esc(d.ai.why || (d.ai as any).err)}</td><td class="num ${cls}">${a === null ? "pending" : bps(a)}</td><td class="num">${r === null ? "pending" : bps(r)}</td><td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a>` : ""}</td></tr>`;
         })
         .join("")
-    : `<tr><td colspan="7" class="empty">No disagreements yet.</td></tr>`;
+    : `<tr><td colspan="7" class="empty">None yet. In ${plural(decisions.length, "window")} so far the AI chose the same as the rule. Next decision at ${esc(when(nextT))}; every 4 hours after that.</td></tr>`;
 
   ($("ref").querySelector("tbody") as HTMLElement).innerHTML = refused.length
     ? refused
         .reverse()
-        .map((r) => `<tr><td>#${r.id}</td><td>${esc(r.reason)}</td><td><a class="proof" href="${scan}/transaction/${r.tx}">${r.tx.slice(0, 10)}…</a></td></tr>`)
+        .map((r) => {
+          const d = byId.get(r.id);
+          const what = d?.type === "test" ? String(d.what).replace(/^break test: /, "") : d ? `${d.mode === "rule" ? "rule's" : "AI's"} range ${d.tx.lo} to ${d.tx.hi} (ticks)` : "not in the log";
+          return `<tr><td>#${r.id}${d?.type === "test" ? ' <span class="tag">test</span>' : ""}</td><td class="why">${esc(what)}</td><td>${esc(r.reason)}</td><td><a class="proof" href="${scan}/transaction/${r.tx}">${r.tx.slice(0, 10)}…</a></td></tr>`;
+        })
         .join("")
-    : `<tr><td colspan="3" class="empty">Nothing refused yet.</td></tr>`;
+    : `<tr><td colspan="4" class="empty">Nothing refused yet. Every proposal so far was inside the owner's limits.</td></tr>`;
   $("foot").textContent = `Prompt sha256 ${pre.promptSha256.slice(0, 16)}… · rule k=${pre.rule.k}, re-centre ${pre.rule.trigger} · updated ${new Date().toISOString().slice(0, 16)} UTC`;
 }
+
+const HOUR = 3600;
+/** "19:00 UTC (00:30 your time)", or just UTC when the visitor is on UTC. */
+function when(t: number): string {
+  const d = new Date(t * 1000);
+  const utcHm = d.toISOString().slice(11, 16);
+  const local = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const sameDay = new Date().toDateString() === d.toDateString();
+  const day = sameDay ? "" : ` ${d.toLocaleDateString([], { weekday: "short" })}`;
+  return d.getTimezoneOffset() === 0 ? `${utcHm} UTC${day}` : `${utcHm} UTC, ${local}${day} your time`;
+}
+/** The agent decides at UTC hours divisible by 4, five minutes past. */
+function nextDecision(now = Date.now() / 1000): number {
+  const block = 4 * HOUR;
+  let t = Math.floor(now / block) * block + 5 * 60;
+  if (t <= now) t += block;
+  return t;
+}
+/** A window starting at w is scorable once the hourly candle at w+4h closes; the scorer runs hourly. */
+const scoreDue = (w: number) => w + 5 * HOUR;
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
 function disagree(d: DecisionMsg) {
   if (d.ai.act !== d.rule.act) return true;

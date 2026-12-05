@@ -106,3 +106,50 @@ export async function scoreWindows(
 export function decisionsFrom(msgs: { seq: number; json: any }[]): DecisionMsg[] {
   return msgs.filter((m) => m.json?.type === "decision").map((m) => ({ ...m.json, seq: m.seq }));
 }
+
+// What the on-chain reasonHash commits to. The agent hashes exactly these fields, in this order,
+// before it proposes; the posted log message adds the decision id, the proposal tx and the outcome.
+export const DECISION_KEYS = ["type", "w", "mode", "mkt", "ai", "rule", "tx", "model", "prompt", "mand"] as const;
+export const TEST_KEYS = ["type", "what", "tx"] as const;
+
+/** Every log message that claims an on-chain proposal: real decisions and labelled break tests. */
+export function proposalsFrom(msgs: { seq: number; json: any }[]): any[] {
+  return msgs.filter((m) => (m.json?.type === "decision" || m.json?.type === "test") && Number.isInteger(m.json?.id) && m.json.id >= 0).map((m) => ({ ...m.json, seq: m.seq }));
+}
+
+/** The reasonHash a log message should match on-chain. */
+export function committedHash(msg: Record<string, unknown>): string {
+  const keys = msg.type === "test" ? TEST_KEYS : DECISION_KEYS;
+  const entry: Record<string, unknown> = {};
+  for (const k of keys) entry[k] = msg[k];
+  return hashJson(entry);
+}
+
+/** Compare logged proposals with the vault's Proposed events (id -> {reasonHash, ranges}). */
+export function checkProposals(
+  logged: any[],
+  onchain: Map<number, { reasonHash: string; lower: number; upper: number; ruleLower: number; ruleUpper: number; hold: boolean }>,
+): { matched: number; problems: string[] } {
+  const problems: string[] = [];
+  const seen = new Set<number>();
+  let matched = 0;
+  for (const d of logged) {
+    seen.add(d.id);
+    const p = onchain.get(d.id);
+    if (!p) {
+      problems.push(`#${d.id} is logged but not on-chain`);
+      continue;
+    }
+    const t = d.tx;
+    const hashOk = p.reasonHash.toLowerCase() === committedHash(d).toLowerCase();
+    const rangesOk = p.lower === t.lo && p.upper === t.hi && p.ruleLower === t.rlo && p.ruleUpper === t.rhi && p.hold === t.hold;
+    if (!hashOk) problems.push(`#${d.id}: logged entry does not hash to the on-chain reasonHash`);
+    if (!rangesOk) problems.push(`#${d.id}: logged ranges differ from on-chain`);
+    if (hashOk && rangesOk) matched++;
+  }
+  for (const id of onchain.keys()) if (!seen.has(id)) problems.push(`#${id} is on-chain but missing from the log`);
+  return { matched, problems };
+}
+
+/** The vault's refusal reason codes (TrikalVault.R_*), by number. */
+export const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired"];

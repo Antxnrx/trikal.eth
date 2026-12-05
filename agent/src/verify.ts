@@ -1,7 +1,8 @@
 // Anyone can run this. It needs no keys: it reads the HCS log (mirror node), the vault (JSON-RPC)
 // and the market candles (SaucerSwap API), and checks:
 //   1. the log's hash chain is unbroken
-//   2. every logged decision hashes to the reasonHash stored on-chain, with the same ranges
+//   2. every proposal in the vault has a log entry that hashes to its reasonHash, with the same
+//      ranges, and every logged proposal exists in the vault (decisions and labelled break tests)
 //   3. every on-chain score equals the score recomputed from public data
 // Run: npm run verify            (TRIKAL_NETWORK=testnet|mainnet)
 import { readFileSync } from "node:fs";
@@ -9,13 +10,12 @@ import { net } from "./config.js";
 import { provider, vault } from "./hedera.js";
 import { sha256 } from "./hcs.js";
 import { recentCandles } from "./market.js";
-import { topicMessages, decisionsFrom, scoreWindows } from "./scoring.js";
+import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals } from "./scoring.js";
 
 const n = net();
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
 const pre = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"));
 const SIM = { capitalUsd: Number(process.env.TRIKAL_CAPITAL_USD ?? 50), costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: Number(process.env.TRIKAL_WINDOW_HOURS ?? 4) };
-const ENTRY_KEYS = ["type", "w", "mode", "mkt", "ai", "rule", "tx", "model", "prompt", "mand"];
 let failures = 0;
 const fail = (s: string) => (failures++, console.log(`  FAIL ${s}`));
 
@@ -31,22 +31,20 @@ for (const m of msgs) {
 }
 console.log(`1. hash chain: ${failures ? "BROKEN" : "intact"}`);
 
-// 2. decisions vs chain
+// 2. proposals: log vs vault, both directions
 const v = vault(provider(n), dep.vault);
 const decisions = decisionsFrom(msgs);
-const f2 = failures;
-for (const d of decisions) {
-  if (d.id < 0) continue;
-  const entry: Record<string, unknown> = {};
-  for (const k of ENTRY_KEYS) entry[k] = (d as any)[k];
-  const h = "0x" + sha256(JSON.stringify(entry));
-  const onchain = await v.decision(d.id);
-  if (onchain.reasonHash !== h) fail(`decision #${d.id}: log hash ${h.slice(0, 12)} != on-chain ${onchain.reasonHash.slice(0, 12)}`);
-  const t = (d as any).tx;
-  if (Number(onchain.lower) !== t.lo || Number(onchain.upper) !== t.hi || Number(onchain.ruleLower) !== t.rlo || Number(onchain.ruleUpper) !== t.rhi || onchain.hold !== t.hold)
-    fail(`decision #${d.id}: logged ranges differ from on-chain`);
+const logged = proposalsFrom(msgs);
+const total = Number(await v.decisionCount());
+const onchain = new Map<number, any>();
+for (let id = 0; id < total; id++) {
+  const d = await v.decision(id);
+  onchain.set(id, { reasonHash: d.reasonHash, lower: Number(d.lower), upper: Number(d.upper), ruleLower: Number(d.ruleLower), ruleUpper: Number(d.ruleUpper), hold: d.hold });
 }
-console.log(`2. ${decisions.length} logged decisions match the vault: ${failures === f2 ? "yes" : "NO"}`);
+const chk = checkProposals(logged, onchain);
+for (const p of chk.problems) fail(p);
+const tests = logged.filter((d) => d.type === "test").length;
+console.log(`2. ${total} proposals in the vault, ${chk.matched} matched to the log (${logged.length - tests} decisions, ${tests} labelled tests): ${chk.problems.length ? "NO" : "yes"}`);
 
 // 3. scores
 const f3 = failures;

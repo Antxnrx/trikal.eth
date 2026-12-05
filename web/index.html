@@ -25,7 +25,7 @@
     <div class="card">
       <p class="label">Last <span id="nwin">6</span> scored windows (4 h each)</p>
       <p class="duel"><span class="ai">AI <b id="ai-sum">…</b></span><span class="rule">Rule <b id="rule-sum">…</b></span></p>
-      <p class="note">Return in basis points of the position, fees minus costs, on the real HBAR/USDC market.</p>
+      <p class="note" id="score-note">Return in basis points of the position, fees minus costs, on the real HBAR/USDC market.</p>
     </div>
     <div class="card">
       <p class="label">Decisions on-chain</p>
@@ -35,7 +35,7 @@
     <div class="card">
       <p class="label">Refused by the vault</p>
       <p class="big" id="nref">…</p>
-      <p class="note">Proposals that broke the owner's limits. Recorded, never executed.</p>
+      <p class="note" id="nref-note">Proposals that broke the owner's limits. Recorded, never executed.</p>
     </div>
   </section>
 
@@ -50,10 +50,10 @@
 
   <section aria-labelledby="ref-h">
     <h2 id="ref-h">What the vault refused</h2>
-    <p class="lead">The AI proposes. The contract decides. These are on-chain refusals with the rule that blocked them.</p>
+    <p class="lead">The AI proposes. The contract decides. A refused proposal is stored on-chain with the limit it broke, and never executed. Rows marked "test" are deliberate attempts to break a limit.</p>
     <div class="scroll"><table id="ref">
-      <thead><tr><th>Decision</th><th>Reason</th><th>Proof</th></tr></thead>
-      <tbody><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+      <thead><tr><th>Proposal</th><th>What was proposed</th><th>Why the vault refused</th><th>Proof</th></tr></thead>
+      <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
     </table></div>
   </section>
 

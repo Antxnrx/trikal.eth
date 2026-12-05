@@ -17,6 +17,7 @@ import { wallet, vault, poolTick, mintFeeTinybar, txLink } from "./hedera.js";
 import { post, sha256 } from "./hcs.js";
 import { feeEstimate } from "../../replay/src/ai.js";
 import { readMandate } from "./ensread.js";
+import { REASONS } from "./scoring.js";
 
 const n = net();
 const WINDOW_H = Number(process.env.TRIKAL_WINDOW_HOURS ?? 4);
@@ -52,7 +53,6 @@ async function gasFor(estimate: () => Promise<bigint>, fallback: bigint): Promis
   }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired"];
 
 export async function runWindow() {
   const model = modelFromEnv();

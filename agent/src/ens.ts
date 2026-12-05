@@ -39,12 +39,14 @@ const pk = (n: string) => {
   if (!v) throw new Error(`missing ${n} in .env`);
   return privateKeyToAccount(v as Hex);
 };
-const owner = pk("OWNER_PRIVATE_KEY");
-const agent = pk("AGENT_PRIVATE_KEY");
+// `read` needs no keys (CI and anyone else can run it); every other step signs.
+const keyless = process.argv[2] === "read";
+const owner = keyless ? (null as unknown as PrivateKeyAccount) : pk("OWNER_PRIVATE_KEY");
+const agent = keyless ? (null as unknown as PrivateKeyAccount) : pk("AGENT_PRIVATE_KEY");
 const pub = createPublicClient({ chain: sepolia, transport: http(RPC) }) as PublicClient;
 const W = (a: PrivateKeyAccount) => createWalletClient({ account: a, chain: sepolia, transport: http(RPC) });
 const link = (h: string) => `https://sepolia.etherscan.io/tx/${h}`;
-const SITE = process.env.TRIKAL_SITE_URL ?? "https://github.com/Antxnrx/trikal.eth";
+const SITE = process.env.TRIKAL_SITE_URL ?? "https://trikal.aexiz.in";
 const REPO_RAW = "https://raw.githubusercontent.com/Antxnrx/trikal.eth/main";
 
 const registrarAbi = parseAbi([

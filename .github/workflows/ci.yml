@@ -1,0 +1,94 @@
+# CI for trikal. Five checks, none needs a secret:
+#   contracts  - Foundry build and tests (unit + fuzz)
+#   app        - typecheck, TypeScript unit tests, website build
+#   reproduce  - re-runs the pre-registered replay from the saved model answers and fails if the
+#                result differs by a single byte from replay/data/result.json or vault-replay.json
+#   live       - checks the live deployment from public data: decision-log hash chain, every vault
+#                proposal against the log, every on-chain score recomputed; reads trikal.eth on Sepolia
+#   secrets    - gitleaks over the full history
+# "live" also runs every 6 hours, so a broken chain or a wrong score turns the badge red.
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge --version
+      - run: forge build --sizes
+        working-directory: contracts
+      - run: forge test -vv
+        working-directory: contracts
+
+  app:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: forge build
+        working-directory: contracts
+      - run: npm run typecheck
+      - run: npm run test:ts
+      - run: node web/build.mjs
+      - name: Site has no unfilled placeholders
+        run: "! grep -rn 'TODO\\|undefined\\|NaN' web/dist/index.html"
+
+  reproduce:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Pre-registered test, from the saved answers (checks prompt and data hashes first)
+        run: npx tsx replay/src/compare.ts --test --offline
+      - name: Vault handover replay
+        run: npx tsx replay/src/vault.ts
+      - name: Results identical to the committed files
+        run: git diff --exit-code replay/data/result.json replay/data/vault-replay.json
+
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: forge build
+        working-directory: contracts
+      - name: Verify the live Hedera testnet deployment from public data
+        run: npm run verify
+        env: { TRIKAL_NETWORK: testnet }
+      - name: Read trikal.eth on Sepolia through the Universal Resolver
+        run: npx tsx agent/src/ens.ts read
+
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks over the full history
+        run: docker run --rm -v "$PWD":/repo:ro zricethezav/gitleaks:latest git /repo --redact --no-banner

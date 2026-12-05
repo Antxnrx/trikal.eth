@@ -28,30 +28,37 @@ export async function createTopic(memo: string): Promise<string> {
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** Last message's hash (from the mirror node), so a restarted agent continues the chain. */
-export async function lastHash(topicId: string, n: Net = net()): Promise<string> {
+/** Last message's hash and sequence number (from the mirror node), so a restarted agent continues the chain. */
+export async function lastMessage(topicId: string, n: Net = net()): Promise<{ hash: string; seq: number }> {
   const r = await fetch(`${n.mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=1`);
-  if (!r.ok) return "genesis";
+  if (!r.ok) throw new Error(`mirror node ${r.status} reading topic ${topicId}`);
   const j = await r.json();
   const m = j.messages?.[0];
-  if (!m) return "genesis";
-  return sha256(Buffer.from(m.message, "base64").toString("utf8"));
+  if (!m) return { hash: "genesis", seq: 0 };
+  return { hash: sha256(Buffer.from(m.message, "base64").toString("utf8")), seq: Number(m.sequence_number) };
 }
+export const lastHash = async (topicId: string, n: Net = net()) => (await lastMessage(topicId, n)).hash;
 
 export interface LogEntry {
-  type: "genesis" | "decision" | "executed" | "refused" | "held" | "score" | "mode" | "error";
+  type: "genesis" | "decision" | "executed" | "refused" | "held" | "score" | "mode" | "error" | "test";
   [k: string]: unknown;
 }
 
-const lastPosted = new Map<string, string>(); // the mirror node lags a few seconds behind consensus
+// What this process posted last. The mirror node lags a few seconds behind consensus, so right after
+// our own post it may not show it yet; but another writer (a break test, a restarted agent) may have
+// posted since. Use whichever is newer, by sequence number.
+const lastPosted = new Map<string, { hash: string; seq: number }>();
 
 export async function post(topicId: string, entry: LogEntry): Promise<{ seq: number; body: string }> {
-  const prev = lastPosted.get(topicId) ?? (await lastHash(topicId));
+  const mine = lastPosted.get(topicId);
+  const mirror = await lastMessage(topicId);
+  const prev = mine && mine.seq >= mirror.seq ? mine.hash : mirror.hash;
   const body = JSON.stringify({ v: 1, prev, at: new Date().toISOString(), ...entry });
   if (Buffer.byteLength(body) > 1024) throw new Error(`HCS message too long (${Buffer.byteLength(body)} bytes)`);
   const c = await client();
   const tx = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(body).execute(c);
   const rc = await tx.getReceipt(c);
-  lastPosted.set(topicId, sha256(body));
-  return { seq: Number(rc.topicSequenceNumber), body };
+  const seq = Number(rc.topicSequenceNumber);
+  lastPosted.set(topicId, { hash: sha256(body), seq });
+  return { seq, body };
 }
