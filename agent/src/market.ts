@@ -16,15 +16,17 @@ async function get(url: string): Promise<any> {
 }
 
 export async function recentCandles(hours = 24 * 8, nowSec = Date.now() / 1000): Promise<Candle[]> {
-  const end = Math.floor(nowSec / 3600) * 3600; // start of the current (incomplete) hour
+  // SaucerSwap stamps each hourly candle with the END of its hour (timestampSeconds; the start is
+  // startTimestampSeconds). A candle stamped at or before the start of the current hour is complete.
+  const end = Math.floor(nowSec / 3600) * 3600;
   const rows: any[] = [];
   for (let a = end - hours * 3600; a < end; a += 7 * 86400) {
-    const b = Math.min(end, a + 7 * 86400);
+    const b = Math.min(end + 1, a + 7 * 86400);
     rows.push(...(await get(`${MARKET_API}/v2/pools/conversionRates/${MARKET_POOL_ID}?from=${a}&to=${b}&interval=HOUR`)));
   }
   const seen = new Set<number>();
   return rows
-    .filter((r) => r.timestampSeconds < end && (seen.has(r.timestampSeconds) ? false : (seen.add(r.timestampSeconds), true)))
+    .filter((r) => r.timestampSeconds <= end && (seen.has(r.timestampSeconds) ? false : (seen.add(r.timestampSeconds), true)))
     .sort((x, y) => x.timestampSeconds - y.timestampSeconds)
     .map((r) => ({ t: r.timestampSeconds, p: r.close, volumeUsd: Number(r.volumeUsd), tvlUsd: Number(r.tvlUsd) }));
 }

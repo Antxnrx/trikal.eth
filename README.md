@@ -207,7 +207,8 @@ npm run verify                                    # hash chain, every proposal v
 - **Test 2 is not finished** (see above): the free model quota ran out mid-run.
 - **Testnet only.** The testnet pool does not track the market, so the agents decide on real mainnet data and the vault applies the leader's range at the same offsets around the testnet pool's own price.
 - **Scores are simulated.** Real fees on the testnet pool would be noise, so each window is scored by replaying each strategy's logged choices through the same simulator as the tests. The simulator estimates fees from pool-wide volume and measured concentration; it does not see individual swaps.
-- **The live leader reacts one window later than in the replay.** A window can be scored only after its last hourly candle closes, about an hour after the next decision.
+- **The live leader can react one window later than in the replay.** A window is scored once its last hourly candle closes, which is usually just after the next decision has been made.
+- **The arena's first decision used market data one hour old.** The live agent dropped the newest complete hour (SaucerSwap stamps an hourly candle with the end of its hour); fixed before the second decision.
 - **The scorer is trusted to post.** Anyone can recompute and check its numbers, but only its key posts them on-chain.
 - **The roster is fixed at deploy** (three strategies; the owner can open a fourth seat with `admitStrategy`). Admission is not yet routed through the Bloxchain time lock.
 - **If the model's daily quota runs out,** v1 keeps its range and v2 does what the rule would do; both are logged as "model call failed".

@@ -151,7 +151,7 @@ async function main() {
       onchain.size === 1 ? "the one proposal in the vault matches its log entry" : `all ${onchain.size} proposals in the vault match their log entries`,
       settled.size
         ? `every strategy's score in ${settled.size === 1 ? "the one scored window" : `all ${settled.size} scored windows`} matches the recomputation from market data`
-        : `there is no score to recompute yet${firstW ? `; the first is due after ${when(scoreDue(firstW))}` : ""}`,
+        : `there is no score to recompute yet${firstW ? `; the first is due by ${when(scoreDue(firstW))}` : ""}`,
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify").textContent = ok
@@ -176,10 +176,10 @@ async function main() {
           const sc = scoreOf(d.id);
           const best = sc ? Math.max(...sc) : null;
           const tx = proposeTx.get(d.id);
-          return `<tr><td class="num">${utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
+          return `<tr><td class="num">${d.at ? utc(Date.parse(d.at) / 1000) : utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
             .map((a: any) => `<td title="${esc(a.why)}">${esc(choice(a))}</td>`)
             .join("")}<td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
-            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}</span>`).join(" / ") : `due after ${esc(when(scoreDue(d.w)).split(",")[0])}`
+            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}</span>`).join(" / ") : `due by ${esc(when(scoreDue(d.w)).split(",")[0])}`
           }</td></tr>`;
         })
         .join("")
@@ -227,7 +227,7 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
         : `The vault's proposal is <a href="${scan}/transaction/${ptx}">#${d.id}</a>.`;
   const sc = scoreOf(d.id);
   el.innerHTML =
-    `<p class="when">Window starting ${esc(when(d.w))}. The money followed <b>${esc(leaderName)}</b>.</p>` +
+    `<p class="when">Decided ${d.at ? esc(when(Date.parse(d.at) / 1000)) : ""}, on market data up to ${esc(when(d.w).split(",")[0])}. The money followed <b>${esc(leaderName)}</b>.</p>` +
     `<p class="saw"><span class="label">What the agents saw</span>${esc(saw.join(" · "))}</p>` +
     `<div class="agents">${d.agents
       .map((a: any, j: number) => {
@@ -240,7 +240,7 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
       })
       .join("")}</div>` +
     `<p class="outcome">${vaultLine}</p>` +
-    `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due after ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
+    `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due by ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
 }
 
 function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
@@ -281,7 +281,7 @@ function nextDecision(now = Date.now() / 1000): number {
   if (t <= now) t += block;
   return t;
 }
-/** A window starting at w is scorable once the hourly candle at w+4h closes; the scorer runs hourly. */
+/** A window with data up to w is scored over the next 4 hourly candles, complete at w+4h; the scorer runs hourly. */
 const scoreDue = (w: number) => w + 5 * HOUR;
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
