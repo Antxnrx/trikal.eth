@@ -43,6 +43,14 @@ const save = (s: State) => {
   mkdirSync(".trikal", { recursive: true });
   writeFileSync(STATE, JSON.stringify(s, null, 1));
 };
+/** Hedera charges for at least 80% of the gas limit, so use the estimate plus 20% instead of a fixed ceiling. */
+async function gasFor(estimate: () => Promise<bigint>, fallback: bigint): Promise<bigint> {
+  try {
+    return ((await estimate()) * 12n) / 10n;
+  } catch {
+    return fallback;
+  }
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired"];
 
@@ -135,7 +143,8 @@ export async function runWindow() {
   };
   const reasonHash = "0x" + sha256(JSON.stringify(entry));
 
-  const ptx = await v.propose(entry.tx.lo, entry.tx.hi, entry.tx.rlo, entry.tx.rhi, entry.tx.hold, reasonHash, { gasLimit: 600_000 });
+  const pargs = [entry.tx.lo, entry.tx.hi, entry.tx.rlo, entry.tx.rhi, entry.tx.hold, reasonHash] as const;
+  const ptx = await v.propose(...pargs, { gasLimit: await gasFor(() => v.propose.estimateGas(...pargs), 600_000n) });
   const prc = await ptx.wait();
   let id = -1;
   let outcome = "pending";
@@ -154,7 +163,7 @@ export async function runWindow() {
   if (outcome === "pending") {
     await sleep((pol.minDelay + 4) * 1000);
     const fee = await mintFeeTinybar(n);
-    const etx = await v.execute(id, 0, 0, fee, { gasLimit: 3_000_000 });
+    const etx = await v.execute(id, 0, 0, fee, { gasLimit: await gasFor(() => v.execute.estimateGas(id, 0, 0, fee), 3_000_000n) });
     const erc = await etx.wait();
     let res: Record<string, unknown> = { type: "refused" };
     for (const log of erc!.logs) {
