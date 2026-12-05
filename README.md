@@ -2,7 +2,7 @@
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** trikal lets an AI and a simple rule compete for it. The contract keeps score, and when the AI trails, the contract gives the money to the rule.
 
-[Live page](https://antxnrx.github.io/trikal.eth/) · demo video: TODO(live) · [vault on HashScan](https://hashscan.io/testnet/contract/0x6696004bb694789973a5316aed3A37f8197A68BD) · [decision log](https://hashscan.io/testnet/topic/0.0.11747455) · [trikal.eth governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
+[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [vault on HashScan](https://hashscan.io/testnet/contract/0x6696004bb694789973a5316aed3A37f8197A68BD) · [decision log](https://hashscan.io/testnet/topic/0.0.11747455) · [trikal.eth governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
 ---
 
@@ -78,7 +78,7 @@ The vault replay was not registered in advance. Its one setting, 6 windows, was 
 
 ### Live run on Hedera testnet
 
-Running since 2026-12-05. The agent decides every 4 hours (UTC 00, 04, 08, …) and the scorer settles each window after it ends. The first decision ([proposal](https://hashscan.io/testnet/transaction/0xb1691b87e358f46888006cbbc0a8af6ae56d0b3f91a2138f7174d641cc50db9f), [execution](https://hashscan.io/testnet/transaction/0x1b38c1f788c0acd2b165e02dd85579e59c66e6d62e344ed1ade1e70b04b8ace6)) opened the vault's first position. Live counts are on the [live page](https://antxnrx.github.io/trikal.eth/), read from the chain, not from this file. TODO(live): final counts at submission.
+Running since 2026-12-05. The agent decides every 4 hours (UTC 00, 04, 08, …) and the scorer settles each window after it ends. The first decision ([proposal](https://hashscan.io/testnet/transaction/0xb1691b87e358f46888006cbbc0a8af6ae56d0b3f91a2138f7174d641cc50db9f), [execution](https://hashscan.io/testnet/transaction/0x1b38c1f788c0acd2b165e02dd85579e59c66e6d62e344ed1ade1e70b04b8ace6)) opened the vault's first position. Live counts are on the [live page](https://trikal.aexiz.in/), read from the chain, not from this file. TODO(live): final counts at submission.
 
 ### Break tests
 
@@ -162,7 +162,7 @@ npm run verify            # hash chain, decisions vs vault, every score recomput
 
 | Resource | Where |
 |---|---|
-| Live page | https://antxnrx.github.io/trikal.eth/ |
+| Live page | https://trikal.aexiz.in/ |
 | Demo video | TODO(live) |
 | Pre-registration | [`replay/data/preregistration.json`](replay/data/preregistration.json), commit `f1e09e0` |
 | Replay data (sha256 `0781d3db…`) | [`replay/data/pool9-hourly.json`](replay/data/pool9-hourly.json) |
