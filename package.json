@@ -25,9 +25,12 @@
     "build:contracts": "cd contracts && forge build"
   },
   "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
     "@hashgraph/sdk": "^2.81.0",
     "dotenv": "^18.0.10",
-    "ethers": "^6.17.0"
+    "ethers": "^6.17.0",
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
