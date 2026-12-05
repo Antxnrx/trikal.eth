@@ -452,7 +452,7 @@ function renderReplay2(pre: any, r: any) {
     `Registered ${pre.registeredAt.slice(0, 16).replace("T", " ")} UTC, before any model call: the v2 prompt's hash, the data file's hash, the win rule and the arena's handover rule. ` +
     `Test span ${pre.testSpan[0].slice(0, 10)} to ${pre.testSpan[1].slice(0, 10)}: 90 days just before any data either version had seen. Same rule setting and simulator as test 1, not re-tuned. v2's design came from studying v1's losses in test 1, which is why it is tested here.`;
   if (!r) {
-    $("rep2-note").textContent = "Running now. The result goes here, whatever it is.";
+    $("rep2-note").textContent = "Not finished yet. The first run stopped when the free model quota ran out; it resumes from the saved answers on a second host of the same model. The result goes here, whatever it is.";
     return;
   }
   $("rep2-wrap").hidden = false;
