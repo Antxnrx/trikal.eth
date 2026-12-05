@@ -2,7 +2,8 @@
 // on-chain with settle(). The vault flips to RULE mode when the model's recent windows sum
 // below the rule's, and back when they do not.
 // Run: npm run score
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { net } from "./config.js";
 import { wallet, vault, txLink } from "./hedera.js";
 import { recentCandles } from "./market.js";
@@ -23,6 +24,7 @@ export async function runScore() {
   const count = Number(await v.scoreCount());
   const lastTo = count ? Number((await v.score(count - 1)).toDecision) : -1;
   mkdirSync(`evidence/${n.name}`, { recursive: true });
+  let settledAny = false;
   for (const s of scores) {
     if (s.id <= lastTo) continue;
     writeFileSync(`evidence/${n.name}/${s.id}.json`, JSON.stringify(s.evidence));
@@ -33,7 +35,21 @@ export async function runScore() {
       const ev = v.interface.parseLog(log);
       if (ev?.name === "ModeChanged") flip = ` -> mode now ${Number(ev.args.mode) === 0 ? "AI" : "RULE"} (AI ${Number(ev.args.agentSum) / SCORE_UNIT} vs rule ${Number(ev.args.ruleSum) / SCORE_UNIT} bps over recent windows)`;
     }
+    settledAny = true;
     console.log(`settled decision #${s.id}: AI ${(s.aiBps / SCORE_UNIT).toFixed(2)} bps, rule ${(s.ruleBps / SCORE_UNIT).toFixed(2)} bps, hold ${(s.holdBps / SCORE_UNIT).toFixed(2)} bps${flip}  ${txLink(rc!.hash)}`);
+  }
+
+  // mirror the result into trikal.score on ENS, through the governed account (scorer signs, broadcaster submits)
+  if (settledAny && existsSync("deployments/governed.json") && !process.argv.includes("--no-ens")) {
+    const [a, r] = await v.recentSums();
+    const mode = Number(await v.mode()) === 0 ? "AI" : "RULE";
+    const fmt = (x: bigint) => `${Number(x) >= 0 ? "+" : ""}${(Number(x) / SCORE_UNIT).toFixed(2)}bps`;
+    const text = `mode=${mode} ai=${fmt(a)} rule=${fmt(r)} windows=${Number(await v.scoreCount())} vault=${n.name}:${dep.vault} at=${new Date().toISOString().slice(0, 16)}Z`;
+    try {
+      execFileSync("npx", ["tsx", "agent/src/governed.ts", "score", text], { stdio: "inherit" });
+    } catch (e: any) {
+      console.error(`ENS score update failed: ${e.message}`);
+    }
   }
 }
 
