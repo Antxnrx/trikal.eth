@@ -82,6 +82,10 @@ async function main() {
   const has = (f: string) => (fallback.files ?? []).includes(f);
   renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, has("result-v2.json") ? await json("data/result-v2.json") : null);
   const agentsMeta = has("agents.json") ? await json("data/agents.json") : {};
+  if (has("replay-windows.json") && !replayStarted) {
+    replayStarted = true;
+    renderReplayWindows(await json("data/replay-windows.json"));
+  }
 
   if (!cfg.vault) {
     $("where").textContent = "The vault is not deployed yet.";
@@ -335,6 +339,69 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
       : "");
 }
 
+// ---------------------------------------------------------------- replay of real disagreements
+
+const USD = (tick: number) => 1 / (1.0001 ** tick / 100); // mainnet pool 9: dec1 - dec0 = 2
+function parseChoice(x: string): { act: "move" | "keep"; lo?: number; hi?: number } {
+  const m = /^move (-?\d+)\.\.(-?\d+)$/.exec(x);
+  return m ? { act: "move", lo: +m[1], hi: +m[2] } : { act: "keep" };
+}
+const said = (c: { act: string; lo?: number; hi?: number }) => (c.act === "move" ? `moved to a ±${((1.0001 ** ((c.hi! - c.lo!) / 2) - 1) * 100).toFixed(1)}% range` : "kept its range");
+
+function renderReplayWindows(data: { model: string; total: number; aiWins: number; windows: any[] }) {
+  const ws = data.windows;
+  let k = ws.length - 1; // start on the most recent one, not a chosen one
+  $("rw-lead").textContent = `Real windows from test 1, where v1 (${data.model}) and the rule chose differently: ${ws.length} of ${data.total}. v1 did better in ${data.aiWins} of them. Same simulated $50 position as the test; each result is that strategy's return over the next 4 hours.`;
+  const show = () => {
+    const w = ws[k];
+    const ai = parseChoice(w.ai);
+    const rule = parseChoice(w.rule);
+    const diff = w.aiBps - w.ruleBps;
+    const verdict = Math.abs(diff) < 0.05 ? "Same result for both." : diff > 0 ? `v1 did better, by ${diff.toFixed(1)} bps.` : `The rule did better, by ${(-diff).toFixed(1)} bps.`;
+    $("rw").innerHTML =
+      `<div class="rw-top"><p class="when">Window starting ${esc(new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " "))} UTC · ${k + 1} of ${ws.length}</p>` +
+      `<div class="rw-nav"><button type="button" id="rw-prev"${k === 0 ? " disabled" : ""}>‹ Earlier</button><button type="button" id="rw-next"${k === ws.length - 1 ? " disabled" : ""}>Later ›</button></div></div>` +
+      `<div class="agents two"><div class="agent"><p class="label">Rule</p><p class="act">${esc(said(rule))}</p><p class="rw-bps ${w.ruleBps >= w.aiBps ? "win" : ""}">${bps(w.ruleBps)} bps in the next 4 h</p></div>` +
+      `<div class="agent"><p class="label">v1</p><p class="act">${esc(said(ai))}</p><blockquote>${esc(w.why)}</blockquote><p class="rw-bps ${w.aiBps > w.ruleBps ? "win" : ""}">${bps(w.aiBps)} bps in the next 4 h</p></div></div>` +
+      `<svg class="rw-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window, with the range each side moved to"></svg>` +
+      `<p class="outcome">${esc(verdict)}</p>`;
+    drawWindow($("rw").querySelector("svg") as unknown as SVGSVGElement, w, ai, rule);
+    ($("rw-prev") as HTMLButtonElement).onclick = () => (k = Math.max(0, k - 1), show());
+    ($("rw-next") as HTMLButtonElement).onclick = () => (k = Math.min(ws.length - 1, k + 1), show());
+  };
+  show();
+}
+
+function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
+  const p: [number, number][] = w.path;
+  if (p.length < 2) return;
+  const W = 1000, H = 170, L = 8, R = 96, T = 12, B = 24;
+  const bands = [ai, rule].filter((c) => c.act === "move").map((c) => [USD(c.hi), USD(c.lo)]);
+  let lo = Math.min(...p.map((x) => x[1]));
+  let hi = Math.max(...p.map((x) => x[1]));
+  for (const [a, b] of bands) (lo = Math.min(lo, Math.max(a, lo * 0.9))), (hi = Math.max(hi, Math.min(b, hi * 1.1)));
+  const pad = (hi - lo) * 0.08;
+  lo -= pad;
+  hi += pad;
+  const x = (t: number) => L + ((t - p[0][0]) / (p.at(-1)![0] - p[0][0])) * (W - L - R);
+  const y = (v: number) => Math.max(T, Math.min(H - B, T + (1 - (v - lo) / (hi - lo)) * (H - T - B)));
+  const el: string[] = [];
+  el.push(`<rect x="${x(w.t)}" y="${T}" width="${W - R - x(w.t)}" height="${H - T - B}" class="rw-scored"/>`);
+  el.push(`<text x="${W - R - 4}" y="${T + 13}" class="mk-axis" text-anchor="end">the 4 scored hours</text>`);
+  [ai, rule].forEach((c, j) => {
+    if (c.act !== "move") return;
+    // a higher tick is a higher pool price, which is a LOWER HBAR price in USD
+    const top = y(USD(c.lo)), bot = y(USD(c.hi));
+    el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" fill="${j === 0 ? "#3b4bd8" : "#b25e00"}" fill-opacity="0.13" stroke="${j === 0 ? "#3b4bd8" : "#b25e00"}" stroke-opacity=".6" stroke-dasharray="3 3"/>`);
+    el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? bot - 5 : top + 13}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
+  });
+  el.push(`<line x1="${x(w.t)}" x2="${x(w.t)}" y1="${T}" y2="${H - B}" class="mk-dec"/>`);
+  el.push(`<path d="${p.map((q, i) => `${i ? "L" : "M"}${x(q[0]).toFixed(1)},${y(q[1]).toFixed(1)}`).join("")}" class="mk-line"/>`);
+  el.push(`<text x="${x(w.t)}" y="${H - 6}" class="mk-axis" text-anchor="middle">decision</text>`);
+  el.push(`<text x="${W - R + 6}" y="${y(p.at(-1)![1]) + 4}" class="mk-axis">$${p.at(-1)![1].toFixed(4)}</text>`);
+  svg.innerHTML = el.join("");
+}
+
 const COLS = ["strategy", "return bps", "fees $", "costs $", "moves", "time in range"];
 function table(id: string, rows: any[]) {
   ($(id).querySelector("thead") as HTMLElement).innerHTML = `<tr>${COLS.map((c, i) => `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr>`;
@@ -381,6 +448,7 @@ function renderReplay2(pre: any, r: any) {
 }
 
 let lastSeen: number | null = null;
+let replayStarted = false;
 startMarket($("market"), () => nextDecision());
 main().catch((e) => {
   $("where").textContent = `Could not load live state: ${e.message}`;

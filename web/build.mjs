@@ -29,6 +29,19 @@ if (existsSync("web/agents")) {
 for (const f of ["preregistration.json", "baselines.json", "result.json", "vault-replay.json", "preregistration-v2.json", "result-v2.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
 const dep = existsSync(`deployments/${net}.json`) ? JSON.parse(readFileSync(`deployments/${net}.json`, "utf8")) : {};
 const ens = existsSync("deployments/ens.json") ? JSON.parse(readFileSync("deployments/ens.json", "utf8")) : {};
+// test 1's disagreements, each with the hourly price path around it (8 h before, the 4 scored hours after)
+if (existsSync("replay/data/result.json") && existsSync("replay/data/pool9-hourly.json")) {
+  const r = JSON.parse(readFileSync("replay/data/result.json", "utf8"));
+  const candles = JSON.parse(readFileSync("replay/data/pool9-hourly.json", "utf8")).candles;
+  const at = new Map(candles.map((c, i) => [c.t, i]));
+  const windows = r.disagreements.map((d) => {
+    const t = Date.parse(d.t) / 1000;
+    const i = at.get(t);
+    const path = i === undefined ? [] : candles.slice(Math.max(0, i - 8), i + 5).map((c) => [c.t, +(1 / c.p).toFixed(6)]);
+    return { t, ai: d.ai, rule: d.rule, why: d.why, aiBps: d.aiWindowBps, ruleBps: d.ruleWindowBps, path };
+  });
+  writeFileSync(`${out}/data/replay-windows.json`, JSON.stringify({ model: r.model, total: r.testWindows, aiWins: r.aiWinsDisagreements, windows }));
+}
 const files = (await import("node:fs")).readdirSync(`${out}/data`);
 writeFileSync(`${out}/data/site.json`, JSON.stringify({ network: net, vault: dep.vault ?? null, vaultAccountId: dep.vaultAccountId ?? null, topicId: dep.topicId ?? null, ens: ens.name ?? null, files }));
 console.log(`built ${out} for ${net}`);
