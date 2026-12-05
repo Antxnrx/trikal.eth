@@ -103,6 +103,10 @@ const fmt = (x: number) => `$${x.toFixed(5)}`;
 const timeLabel = (t: number) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function draw() {
+  if (points.length < 2) {
+    (root.querySelector(".mk-status") as HTMLElement).textContent = "SaucerSwap returned no recent prices; retrying every minute.";
+    return;
+  }
   const last = points.at(-1)!;
   const first = points[0];
   const chg = (last.usd / first.usd - 1) * 100;

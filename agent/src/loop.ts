@@ -8,7 +8,7 @@
 //   5. log every strategy's choice, its reason and the outcome to the HCS topic (hash chained)
 // Run: npm run agent            (loop)     npm run agent:once     (one window, now)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
-import { net, defaultPolicy } from "./config.js";
+import { net } from "./config.js";
 import { MAINNET_USDC_HBAR as M, priceToTick, snap } from "./lp.js";
 import { ruleDecide, type Range, type RuleParams } from "./rule.js";
 import { buildFeatures } from "./features.js";
@@ -70,7 +70,10 @@ export async function runWindow() {
   if (m) {
     LIM = { minHalfPct: m.minHalfWidthPct / 100, maxHalfPct: m.maxHalfWidthPct / 100 };
     mandateTag = sha256(JSON.stringify(m)).slice(0, 8);
-  } else mandateTag = "unreadable-default";
+  } else {
+    LIM = { minHalfPct: RP.minHalfPct, maxHalfPct: RP.maxHalfPct }; // the label must match the limits used
+    mandateTag = "unreadable-default";
+  }
   const st = load();
   const candles = await recentCandles(24 * 8);
   const i = candles.length - 1;
@@ -116,7 +119,7 @@ export async function runWindow() {
   const lead = Number(await v.leader());
   const leadId = STRATEGIES[lead];
   const want = next[leadId].range!;
-  const pol = defaultPolicy(n.spec);
+  const pol = await v.policy(); // the vault's own policy, not a local copy: the owner can change it
   const mkt = Math.round(priceToTick(c.p, M));
   const tTick = await poolTick(n);
   // map to the pool the vault trades in: the same offsets from the price, so the price sits at the
@@ -126,7 +129,7 @@ export async function runWindow() {
     const sp = n.spec.tickSpacing;
     let lower = snap(tTick + (r.lower - mkt), sp, "floor");
     let upper = snap(tTick + (r.upper - mkt), sp, "ceil");
-    while (upper - lower < pol.minWidth) (lower -= sp), (upper += sp); // the testnet pool's spacing is coarser
+    while (upper - lower < Number(pol.minWidth)) (lower -= sp), (upper += sp); // the testnet pool's spacing is coarser
     return { lower, upper };
   };
   const ruleNow = toPool(next.rule.range!);
@@ -175,9 +178,13 @@ export async function runWindow() {
   console.log(`[${new Date().toISOString()}] decision #${id} lead=${leadId} ${say} -> ${outcome}${reason ? ` (${REASONS[reason]})` : ""}  ${txLink(prc!.hash)}`);
   const hcs = await post(dep.topicId, { ...entry, id, rh: reasonHash, ptx: prc!.hash, out: outcome, why_refused: reason ? REASONS[reason] : null });
   appendFileSync(LOCAL_LOG, JSON.stringify({ entry, id, reasonHash, proposeTx: prc!.hash, outcome, reason, inputs: { v1: f1, v2: f2 }, raw: { v1: d1.raw, v2: d2?.raw ?? null }, hcsSeq: hcs.seq }) + "\n");
+  // the decision is on-chain and logged: the shadows now match the log, whatever happens next
+  st.agents = next;
+  st.lastWindow = c.t;
+  save(st);
 
   if (outcome === "pending") {
-    await sleep((pol.minDelay + 4) * 1000);
+    await sleep((Number(pol.minDelay) + 4) * 1000);
     const fee = await mintFeeTinybar(n);
     const etx = await v.execute(id, 0, 0, fee, { gasLimit: await gasFor(() => v.execute.estimateGas(id, 0, 0, fee), 3_000_000n) });
     const erc = await etx.wait();
@@ -191,12 +198,11 @@ export async function runWindow() {
     }
     console.log(`  execute #${id}: ${res.type}${res.reason ? ` (${res.reason})` : ""}  ${txLink(erc!.hash)}`);
     await post(dep.topicId, { ...(res as any), id, etx: erc!.hash });
-    if (res.type === "executed") st.vault = { s: lead, lower: want.lower, upper: want.upper };
+    if (res.type === "executed") {
+      st.vault = { s: lead, lower: want.lower, upper: want.upper };
+      save(st);
+    }
   }
-
-  st.agents = next;
-  st.lastWindow = c.t;
-  save(st);
 }
 
 async function main() {

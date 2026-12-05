@@ -15,7 +15,8 @@ import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposa
 const n = net();
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
 const pre = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"));
-const SIM = { capitalUsd: Number(process.env.TRIKAL_CAPITAL_USD ?? 50), costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: Number(process.env.TRIKAL_WINDOW_HOURS ?? 4) };
+// fixed, and the same in score.ts and the web page
+const SIM = { capitalUsd: 50, costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: 4 };
 let failures = 0;
 const fail = (s: string) => (failures++, console.log(`  FAIL ${s}`));
 

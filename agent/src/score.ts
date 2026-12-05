@@ -12,7 +12,8 @@ import { topicMessages, decisionsFrom, scoreWindows, SCORE_UNIT, STRATEGIES } fr
 const n = net();
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
 const pre = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"));
-const SIM = { capitalUsd: Number(process.env.TRIKAL_CAPITAL_USD ?? 50), costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: Number(process.env.TRIKAL_WINDOW_HOURS ?? 4) };
+// fixed, and the same in verify.ts and the web page, so the scorer and every checker agree
+const SIM = { capitalUsd: 50, costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: 4 };
 
 export async function runScore() {
   const decisions = decisionsFrom(await topicMessages(n, dep.topicId));
