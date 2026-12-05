@@ -56,6 +56,8 @@ export function aiStrategy(opts: {
           feeBpsPerDayInRangeEstimate: feeEstimate(candles, i, s, rule.lower, rule.upper, opts.capitalUsd, opts.rho),
         });
         const d = await decide(opts.model, f, candles[i].p, s, { minHalfPct: rp.minHalfPct, maxHalfPct: rp.maxHalfPct }, !!current);
+        // an API failure is not a decision: stop here; the cache lets the run resume from this window
+        if (d.problem?.startsWith("model call failed")) throw new Error(`window ${i}: ${d.problem}`);
         row = { i, t: candles[i].t, decision: d, rule: { action: rule.action, lower: rule.lower, upper: rule.upper }, features: f };
         appendFileSync(opts.cacheFile, JSON.stringify(row) + "\n");
         cache.set(i, row);

@@ -1,0 +1,27 @@
+{
+ "txs": {
+  "fund-broadcaster": {
+   "hash": "0x845fbde3517ffd74e1c30a013de08a7a575cac3b74a599c6996bb31df72cb045",
+   "note": "owner sent 0.004 ETH to the broadcaster",
+   "at": "2026-12-05T14:23:51.968Z"
+  },
+  "fund-agent": {
+   "hash": "0x94ac5daa6ea9bf2e7fbcdceaf392d786336b139d52c6603e2c92ceffd16b6501",
+   "note": "owner sent 0.004 ETH to the agent",
+   "at": "2026-12-05T14:24:02.167Z"
+  },
+  "mint": {
+   "hash": "0x93825c5f56ce4a93c2b80512d2fd60640dbb200b55cb4242c107ff6dfbc417cb",
+   "note": "governed account 0xDAfe72439F79EF746DE79f0088df83E85b25AFd2 (1-day time lock)",
+   "at": "2026-12-05T14:24:29.024Z"
+  }
+ },
+ "account": "0xDAfe72439F79EF746DE79f0088df83E85b25AFd2",
+ "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+ "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
+ "broadcaster": "0x1fE3e24B21632af87D9b43231796A522F5C6D088",
+ "recovery": "0xA792a54ED13E45D80867A9AA379b82C6394FDef1",
+ "scorer": "0x1EC5e00D3FC52Ab75fe8042Ddfb0E3db4d30287E",
+ "agent": "0x97EbC99122855184E974F007e535181263140512",
+ "timeLockSec": 86400
+}

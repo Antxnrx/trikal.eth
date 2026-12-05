@@ -111,31 +111,43 @@ export function modelFromEnv(env = process.env): ModelClient | null {
       },
     };
   }
-  const oa = env.GROQ_API_KEY
-    ? { key: env.GROQ_API_KEY, url: "https://api.groq.com/openai/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
+  const groqKeys = [env.GROQ_API_KEY, env.GROQ_API_KEY_2].filter(Boolean) as string[];
+  const oa = groqKeys.length
+    ? { keys: groqKeys, url: "https://api.groq.com/openai/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
     : env.OPENROUTER_API_KEY
-      ? { key: env.OPENROUTER_API_KEY, url: "https://openrouter.ai/api/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
+      ? { keys: [env.OPENROUTER_API_KEY], url: "https://openrouter.ai/api/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
       : null;
   if (!oa) return null;
+  let k = 0;
   return {
     name: oa.model,
     async complete(system, user) {
-      const r = await fetch(oa.url, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${oa.key}` },
-        body: JSON.stringify({
-          model: oa.model,
-          temperature: 0,
-          max_tokens: 1200,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-      });
-      if (!r.ok) throw new Error(`${oa.url} ${r.status}: ${(await r.text()).slice(0, 200)}`);
-      const j: any = await r.json();
-      return j.choices?.[0]?.message?.content ?? "";
+      let last = "";
+      // rotate keys on rate limits; wait and retry on transient errors
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const r = await fetch(oa.url, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${oa.keys[k % oa.keys.length]}` },
+          body: JSON.stringify({
+            model: oa.model,
+            temperature: 0,
+            max_tokens: 1500,
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+          }),
+        });
+        if (r.ok) {
+          const j: any = await r.json();
+          return j.choices?.[0]?.message?.content ?? "";
+        }
+        last = `${r.status}: ${(await r.text()).slice(0, 200)}`;
+        if (r.status === 429) k++;
+        if (r.status !== 429 && r.status < 500) break;
+        await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
+      }
+      throw new Error(`${oa.url} ${last}`);
     },
   };
 }

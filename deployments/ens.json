@@ -1,0 +1,11 @@
+{
+ "name": "trikal.eth",
+ "txs": {
+  "resolver": "0xd2fc9c5ad39467c5b2a59b757c1ee9245c52a3b8e1e242dd747253781ace227b",
+  "usdc-mint": "0x25e43b7bf76fcee4ed5fdf941e374cf416a6fc019a42fb17465b816e23d47bb0",
+  "usdc-approve": "0x083c5eecf66456d4fd1e12953bbce97b0f3be290e273cda67f83dcc92c8d8c29"
+ },
+ "dnsName": "0x067472696b616c0365746800",
+ "node": "0xac4733c860b3bb1f8d359dc20a16ae69c635cc81b34bdc462ca6b1a0421acaf1",
+ "resolver": "0x59c4aB0677AFFF0d1ea724ADf49c2a49b9C72236"
+}
