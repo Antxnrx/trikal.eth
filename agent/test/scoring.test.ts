@@ -10,13 +10,14 @@ const t0 = 1_764_900_000 - (1_764_900_000 % 3600);
 const candles: Candle[] = Array.from({ length: 30 }, (_, k) => ({ t: t0 + k * 3600, p: 23.5 * 1.004 ** k, volumeUsd: 80_000, tvlUsd: 3_800_000 }));
 const narrow = rangeAround(23.5, 0.01, S);
 const wide = rangeAround(23.5, 0.08, S);
-const dec = (k: number, id: number, ai: any, rule: any): DecisionMsg => ({ seq: id + 2, type: "decision", w: candles[k].t, id, mode: "ai", ai, rule });
+// strategy 0 is the rule, strategy 1 an AI
+const dec = (k: number, id: number, ai: any, rule: any): DecisionMsg => ({ seq: id + 2, type: "decision", w: candles[k].t, id, lead: 0, agents: [{ id: "rule", why: "", ...rule }, { id: "v1", ...ai }] });
 
 test("identical choices score identically", async () => {
   const same = { act: "move", lo: wide.lower, hi: wide.upper, why: "x" };
   const s = await scoreWindows([dec(0, 0, same, same)], candles, SIM);
   assert.ok(s.length >= 1);
-  assert.equal(s[0].aiBps, s[0].ruleBps);
+  assert.equal(s[0].bps[1], s[0].bps[0]);
 });
 
 test("a range the price leaves scores worse than one it stays in, and evidence hashes differ", async () => {
@@ -26,7 +27,7 @@ test("a range the price leaves scores worse than one it stays in, and evidence h
     SIM,
   );
   assert.equal(s.length, 2);
-  assert.ok(s[1].aiBps !== s[1].ruleBps);
+  assert.ok(s[1].bps[1] !== s[1].bps[0]);
   assert.notEqual(s[0].evidenceHash, s[1].evidenceHash);
 });
 

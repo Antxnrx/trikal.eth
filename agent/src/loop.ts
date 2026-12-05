@@ -1,23 +1,26 @@
-// The live agent. Every window (default 4 h, at UTC hours divisible by the window):
+// The live arena. Every window (default 4 h, at UTC hours divisible by the window):
 //   1. read the last 8 days of the real market (mainnet pool 9), complete hours only
-//   2. the rule decides (its own shadow position), the model decides (its own shadow position)
-//   3. the vault's mode says whose choice it follows: AI mode -> the model's, RULE mode -> the rule's
-//   4. propose on-chain with the rule's range beside it, wait the vault's delay, execute
-//   5. log the decision and the outcome to the HCS topic (hash chained)
+//   2. each strategy decides for its own shadow position: the rule; v1 (the model picks a range);
+//      v2 (the rule picks the range, the model picks when to move)
+//   3. read the leader from the vault (the strategy with the best recent record; the rule first)
+//   4. the vault holds the leader's range: propose a move when the leader moved or the leader
+//      changed, otherwise record a hold; wait the vault's delay; execute
+//   5. log every strategy's choice, its reason and the outcome to the HCS topic (hash chained)
 // Run: npm run agent            (loop)     npm run agent:once     (one window, now)
 import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
-import { ethers } from "ethers";
 import { net, defaultPolicy } from "./config.js";
-import { MAINNET_USDC_HBAR as M, priceToTick, rangeAround, tickToPrice } from "./lp.js";
+import { MAINNET_USDC_HBAR as M, priceToTick, snap } from "./lp.js";
 import { ruleDecide, type Range, type RuleParams } from "./rule.js";
 import { buildFeatures } from "./features.js";
-import { decide, modelFromEnv, toRange, PROMPT_HASH } from "./brain.js";
+import { decide, modelFromEnv, PROMPT_HASH } from "./brain.js";
+import { decideTiming, TIMING_PROMPT_HASH } from "./timing.js";
 import { recentCandles } from "./market.js";
 import { wallet, vault, poolTick, mintFeeTinybar, txLink } from "./hedera.js";
 import { post, sha256 } from "./hcs.js";
 import { feeEstimate } from "../../replay/src/ai.js";
+import { timingFeatures, timingTarget } from "../../replay/src/timing.js";
 import { readMandate } from "./ensread.js";
-import { REASONS } from "./scoring.js";
+import { REASONS, STRATEGIES } from "./scoring.js";
 
 const n = net();
 const WINDOW_H = Number(process.env.TRIKAL_WINDOW_HOURS ?? 4);
@@ -27,19 +30,23 @@ const pre = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"))
 const RP: RuleParams = pre.rule;
 const RHO: number = pre.simulator.rho;
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
-const STATE = `.trikal/state-${n.name}.json`;
-const LOCAL_LOG = `.trikal/decisions-${n.name}.jsonl`;
+const STATE = `.trikal/arena-state-${n.name}.json`;
+const LOCAL_LOG = `.trikal/arena-decisions-${n.name}.jsonl`;
 let LIM = { minHalfPct: RP.minHalfPct, maxHalfPct: RP.maxHalfPct };
 let mandateTag = "default";
 
+interface Shadow {
+  range: Range | null; // in mainnet ticks
+  movedAt: number | null; // candle time of the last move
+}
 interface State {
-  ai: Range | null; // the model's own shadow position, in mainnet ticks
-  aiMovedAt: number | null;
-  rule: Range | null; // the rule's shadow position, in mainnet ticks
+  agents: Record<(typeof STRATEGIES)[number], Shadow>;
+  vault: { s: number; lower: number; upper: number } | null; // the shadow range the vault last took on
   lastWindow: number | null;
 }
 
-const load = (): State => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { ai: null, aiMovedAt: null, rule: null, lastWindow: null });
+const empty = (): State => ({ agents: { rule: { range: null, movedAt: null }, v1: { range: null, movedAt: null }, v2: { range: null, movedAt: null } }, vault: null, lastWindow: null });
+const load = (): State => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : empty());
 const save = (s: State) => {
   mkdirSync(".trikal", { recursive: true });
   writeFileSync(STATE, JSON.stringify(s, null, 1));
@@ -53,10 +60,11 @@ async function gasFor(estimate: () => Promise<bigint>, fallback: bigint): Promis
   }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const same = (a: Range | null, b: Range | null) => !!a && !!b && a.lower === b.lower && a.upper === b.upper;
 
 export async function runWindow() {
   const model = modelFromEnv();
-  if (!model) throw new Error("set ANTHROPIC_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY in .env");
+  if (!model) throw new Error("set GROQ_API_KEY (or OPENROUTER_API_KEY) in .env");
   // limits come from the trikal.eth mandate record (Sepolia ENSv2); the vault enforces its own copy on-chain
   const m = await readMandate();
   if (m) {
@@ -71,80 +79,87 @@ export async function runWindow() {
     console.log(`window ${new Date(c.t * 1000).toISOString()} already decided`);
     return;
   }
-
-  // the rule and the model each decide for their own shadow position (as in the replay)
   const closes = candles.slice(-25).map((x) => x.p);
-  const rule = ruleDecide(closes, st.rule, M, RP);
-  const f = buildFeatures({
-    candles,
-    i,
-    s: M,
-    current: st.ai,
-    hoursSinceMove: st.aiMovedAt ? Math.round((c.t - st.aiMovedAt) / 3600) : -1,
-    rule: ruleDecide(closes, st.ai, M, RP), // what the rule would do from the model's position
-    moveCostBps: ((COSTS.mintFeeUsd + COSTS.gasUsd) / CAPITAL_USD) * 1e4,
-    feeBpsPerDayInRangeEstimate: feeEstimate(candles, i, M, rule.lower, rule.upper, CAPITAL_USD, RHO),
-  });
-  const d = await decide(model, f, c.p, M, LIM, !!st.ai);
-  let aiMove: Range | null = d.action === "move" ? { lower: d.lower!, upper: d.upper! } : null;
-  if (!st.ai && !aiMove) aiMove = { lower: rule.lower, upper: rule.upper }; // first window, invalid answer: start on the rule's range (logged)
+  const hoursSince = (sh: Shadow) => (sh.movedAt ? Math.round((c.t - sh.movedAt) / 3600) : -1);
 
-  // whose choice does the vault follow?
+  // 1. the rule, for its own shadow
+  const rule = ruleDecide(closes, st.agents.rule.range, M, RP);
+
+  // 2. v1: the model picks a range (the first, pre-registered design; it lost its first test)
+  const v1Rule = ruleDecide(closes, st.agents.v1.range, M, RP);
+  const f1 = buildFeatures({
+    candles, i, s: M, current: st.agents.v1.range, hoursSinceMove: hoursSince(st.agents.v1), rule: v1Rule,
+    moveCostBps: ((COSTS.mintFeeUsd + COSTS.gasUsd) / CAPITAL_USD) * 1e4,
+    feeBpsPerDayInRangeEstimate: feeEstimate(candles, i, M, v1Rule.lower, v1Rule.upper, CAPITAL_USD, RHO),
+  });
+  const d1 = await decide(model, f1, c.p, M, LIM, !!st.agents.v1.range);
+  let v1Move: Range | null = d1.action === "move" ? { lower: d1.lower!, upper: d1.upper! } : null;
+  if (!st.agents.v1.range && !v1Move) v1Move = { lower: v1Rule.lower, upper: v1Rule.upper }; // first window, unusable answer: start on the rule's range
+
+  // 3. v2: the rule picks the range, the model picks when
+  const v2Rule = ruleDecide(closes, st.agents.v2.range, M, RP);
+  const target = timingTarget(v2Rule, c.p, M);
+  const f2 = timingFeatures({ candles, i, s: M, cur: st.agents.v2.range, hoursSinceMove: hoursSince(st.agents.v2), rule: v2Rule, target, costs: COSTS, capitalUsd: CAPITAL_USD, rho: RHO });
+  const d2 = st.agents.v2.range ? await decideTiming(model, f2, v2Rule.action === "move") : null;
+  const v2Move: Range | null = !st.agents.v2.range || d2?.action === "move" ? target : null;
+
+  // shadows after this window's decisions (they are what gets scored)
+  const next: State["agents"] = {
+    rule: rule.action === "move" ? { range: { lower: rule.lower, upper: rule.upper }, movedAt: c.t } : st.agents.rule,
+    v1: v1Move ? { range: v1Move, movedAt: c.t } : st.agents.v1,
+    v2: v2Move ? { range: v2Move, movedAt: c.t } : st.agents.v2,
+  };
+
+  // 4. the vault holds the leader's range
   const agentW = wallet("AGENT_PRIVATE_KEY");
   const v = vault(agentW, dep.vault);
-  const mode = Number(await v.mode()); // 0 AI, 1 RULE
-  const follow = mode === 0 ? "ai" : "rule";
-
-  // map to the pool the vault trades in. On mainnet these are the same ticks. On testnet the pool
-  // does not track the market, so the same width and skew are applied around its own price.
-  const tTick = await poolTick(n);
-  let target: Range | null; // null = hold
-  let ruleTarget: Range;
-  if (n.name === "mainnet") {
-    ruleTarget = rule.action === "move" ? { lower: rule.lower, upper: rule.upper } : (st.rule ?? { lower: rule.lower, upper: rule.upper });
-    target = follow === "ai" ? aiMove : rule.action === "move" ? ruleTarget : null;
-  } else {
-    const pT = tickToPrice(tTick, n.spec);
-    const rt = rangeAround(pT, rule.halfPct, n.spec);
-    ruleTarget = rt;
-    if (follow === "ai") {
-      if (!aiMove) target = null;
-      else if (d.answer && d.action === "move") {
-        const r = toRange(d.answer, pT, n.spec, LIM);
-        target = "problem" in r ? rt : r;
-      } else target = rt;
-    } else target = rule.action === "move" ? rt : null;
-  }
-  // a vault with no position cannot hold
-  if (!target && (await v.positionSN()) === 0n) target = ruleTarget;
-
+  const lead = Number(await v.leader());
+  const leadId = STRATEGIES[lead];
+  const want = next[leadId].range!;
   const pol = defaultPolicy(n.spec);
+  const mkt = Math.round(priceToTick(c.p, M));
+  const tTick = await poolTick(n);
+  // map to the pool the vault trades in: the same offsets from the price, so the price sits at the
+  // same place in the range (on mainnet these are the market's own ticks)
+  const toPool = (r: Range): Range => {
+    if (n.name === "mainnet") return r;
+    const sp = n.spec.tickSpacing;
+    let lower = snap(tTick + (r.lower - mkt), sp, "floor");
+    let upper = snap(tTick + (r.upper - mkt), sp, "ceil");
+    while (upper - lower < pol.minWidth) (lower -= sp), (upper += sp); // the testnet pool's spacing is coarser
+    return { lower, upper };
+  };
+  const ruleNow = toPool(next.rule.range!);
+  const vaultHasPosition = (await v.positionSN()) !== 0n;
+  const changed = !st.vault || st.vault.s !== lead || st.vault.lower !== want.lower || st.vault.upper !== want.upper;
+  const move = !vaultHasPosition || changed;
+  const poolRange = toPool(want);
+  const tx = move
+    ? { s: lead, hold: false, lo: lead === 0 ? ruleNow.lower : poolRange.lower, hi: lead === 0 ? ruleNow.upper : poolRange.upper, rlo: ruleNow.lower, rhi: ruleNow.upper, tick: tTick }
+    : { s: lead, hold: true, lo: 0, hi: 0, rlo: ruleNow.lower, rhi: ruleNow.upper, tick: tTick };
+
+  const pct = (x: number) => Math.round(x * 100) / 100;
   const entry = {
     type: "decision" as const,
     w: c.t,
-    mode: follow,
-    mkt: Math.round(priceToTick(c.p, M)),
-    ai: {
-      act: aiMove ? "move" : "keep",
-      lo: aiMove?.lower ?? null,
-      hi: aiMove?.upper ?? null,
-      hw: d.answer?.halfWidthPct ?? null,
-      sk: d.answer?.skewPct ?? null,
-      same: d.answer?.sameAsRule ?? null,
-      why: (d.answer?.why ?? "").slice(0, 240),
-      ok: d.valid,
-      err: d.problem ?? null,
-    },
-    rule: { act: rule.action, lo: rule.lower, hi: rule.upper, hw: +(rule.halfPct * 100).toFixed(2) },
-    tx: { hold: !target, lo: target?.lower ?? 0, hi: target?.upper ?? 0, rlo: ruleTarget.lower, rhi: ruleTarget.upper, tick: tTick },
-    model: d.model,
-    prompt: PROMPT_HASH.slice(0, 16),
+    lead,
+    mkt,
+    // what the AI agents saw, in short (the full inputs are in the agent's local log)
+    in: { c4: f2.hbarChange4hPct, c24: f2.hbarChange24hPct, vol: f2.vol1hPct24h, vr: f2.volumeLast4hVs24hAvg, pos: f2.current?.pricePositionPct ?? null, cost: f2.moveCostBps, fM: f2.feeBps4hIfMove, fW: f2.feeBps4hIfWait },
+    agents: [
+      { id: "rule", act: rule.action, lo: rule.action === "move" ? rule.lower : null, hi: rule.action === "move" ? rule.upper : null, hw: pct(rule.halfPct * 100), why: rule.why },
+      { id: "v1", act: v1Move ? "move" : "keep", lo: v1Move?.lower ?? null, hi: v1Move?.upper ?? null, hw: d1.answer?.halfWidthPct ?? null, sk: d1.answer?.skewPct ?? null, why: (d1.answer?.why ?? "").slice(0, 240), ok: d1.valid, err: d1.problem ?? null },
+      { id: "v2", act: v2Move ? "move" : "keep", lo: v2Move?.lower ?? null, hi: v2Move?.upper ?? null, gain: d2?.answer?.gainBps ?? null, why: d2 ? (d2.answer?.why ?? "").slice(0, 240) : "first window: start on the rule's range", ok: d2 ? d2.valid : true, err: d2?.problem ?? null },
+    ],
+    tx,
+    model: model.name,
+    prompts: { v1: PROMPT_HASH.slice(0, 16), v2: TIMING_PROMPT_HASH.slice(0, 16) },
     mand: mandateTag,
   };
   const reasonHash = "0x" + sha256(JSON.stringify(entry));
 
-  const pargs = [entry.tx.lo, entry.tx.hi, entry.tx.rlo, entry.tx.rhi, entry.tx.hold, reasonHash] as const;
-  const ptx = await v.propose(...pargs, { gasLimit: await gasFor(() => v.propose.estimateGas(...pargs), 600_000n) });
+  const pargs = [tx.s, tx.lo, tx.hi, tx.rlo, tx.rhi, tx.hold, reasonHash] as const;
+  const ptx = await v.propose(...pargs, { gasLimit: await gasFor(() => v.propose.estimateGas(...pargs), 700_000n) });
   const prc = await ptx.wait();
   let id = -1;
   let outcome = "pending";
@@ -156,9 +171,10 @@ export async function runWindow() {
     if (ev.name === "Held") outcome = "held";
     if (ev.name === "Rejected") (outcome = "refused"), (reason = Number(ev.args.reason));
   }
-  console.log(`[${new Date().toISOString()}] decision #${id} mode=${follow} ai=${entry.ai.act} rule=${entry.rule.act} -> ${outcome}${reason ? ` (${REASONS[reason]})` : ""}  ${txLink(prc!.hash)}`);
+  const say = entry.agents.map((a) => `${a.id}=${a.act}`).join(" ");
+  console.log(`[${new Date().toISOString()}] decision #${id} lead=${leadId} ${say} -> ${outcome}${reason ? ` (${REASONS[reason]})` : ""}  ${txLink(prc!.hash)}`);
   const hcs = await post(dep.topicId, { ...entry, id, rh: reasonHash, ptx: prc!.hash, out: outcome, why_refused: reason ? REASONS[reason] : null });
-  appendFileSync(LOCAL_LOG, JSON.stringify({ entry, id, reasonHash, proposeTx: prc!.hash, outcome, reason, features: f, raw: d.raw, hcsSeq: hcs.seq }) + "\n");
+  appendFileSync(LOCAL_LOG, JSON.stringify({ entry, id, reasonHash, proposeTx: prc!.hash, outcome, reason, inputs: { v1: f1, v2: f2 }, raw: { v1: d1.raw, v2: d2?.raw ?? null }, hcsSeq: hcs.seq }) + "\n");
 
   if (outcome === "pending") {
     await sleep((pol.minDelay + 4) * 1000);
@@ -175,11 +191,10 @@ export async function runWindow() {
     }
     console.log(`  execute #${id}: ${res.type}${res.reason ? ` (${res.reason})` : ""}  ${txLink(erc!.hash)}`);
     await post(dep.topicId, { ...(res as any), id, etx: erc!.hash });
+    if (res.type === "executed") st.vault = { s: lead, lower: want.lower, upper: want.upper };
   }
 
-  // shadow positions move whether or not the vault followed them; they are what gets scored
-  if (aiMove) (st.ai = aiMove), (st.aiMovedAt = c.t);
-  if (rule.action === "move") st.rule = { lower: rule.lower, upper: rule.upper };
+  st.agents = next;
   st.lastWindow = c.t;
   save(st);
 }

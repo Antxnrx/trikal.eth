@@ -3,14 +3,14 @@
 //   1. the log's hash chain is unbroken
 //   2. every proposal in the vault has a log entry that hashes to its reasonHash, with the same
 //      ranges, and every logged proposal exists in the vault (decisions and labelled break tests)
-//   3. every on-chain score equals the score recomputed from public data
+//   3. every on-chain score (every strategy's) equals the score recomputed from public data
 // Run: npm run verify            (TRIKAL_NETWORK=testnet|mainnet)
 import { readFileSync } from "node:fs";
 import { net } from "./config.js";
 import { provider, vault } from "./hedera.js";
 import { sha256 } from "./hcs.js";
 import { recentCandles } from "./market.js";
-import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals } from "./scoring.js";
+import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals, STRATEGIES } from "./scoring.js";
 
 const n = net();
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
@@ -39,7 +39,7 @@ const total = Number(await v.decisionCount());
 const onchain = new Map<number, any>();
 for (let id = 0; id < total; id++) {
   const d = await v.decision(id);
-  onchain.set(id, { reasonHash: d.reasonHash, lower: Number(d.lower), upper: Number(d.upper), ruleLower: Number(d.ruleLower), ruleUpper: Number(d.ruleUpper), hold: d.hold });
+  onchain.set(id, { reasonHash: d.reasonHash, strategy: Number(d.strategy), lower: Number(d.lower), upper: Number(d.upper), ruleLower: Number(d.ruleLower), ruleUpper: Number(d.ruleUpper), hold: d.hold });
 }
 const chk = checkProposals(logged, onchain);
 for (const p of chk.problems) fail(p);
@@ -56,11 +56,14 @@ if (decisions.length) {
     const s = await v.score(k);
     const r = mine.get(Number(s.fromDecision));
     if (!r) fail(`score ${k}: no recomputed window for decision #${s.fromDecision}`);
-    else if (r.evidenceHash !== s.evidenceHash || BigInt(r.aiBps) !== s.agentBps || BigInt(r.ruleBps) !== s.ruleBps)
-      fail(`score ${k} (decision #${s.fromDecision}): on-chain AI ${s.agentBps} rule ${s.ruleBps}, recomputed AI ${r.aiBps} rule ${r.ruleBps}`);
+    else {
+      const onc = r.bps.map((_, j) => Number(s.bps[j]));
+      if (r.evidenceHash !== s.evidenceHash || onc.some((x, j) => x !== r.bps[j]) || Number(s.holdBps) !== r.holdBps)
+        fail(`score ${k} (decision #${s.fromDecision}): on-chain ${onc.join("/")}, recomputed ${r.bps.join("/")}`);
+    }
   }
 }
 console.log(`3. ${count} on-chain scores recomputed from public data: ${failures === f3 ? "match" : "MISMATCH"}`);
-const [a, r] = await v.recentSums();
-console.log(`mode now: ${Number(await v.mode()) === 0 ? "AI" : "RULE"} (recent AI ${Number(a) / 100} bps vs rule ${Number(r) / 100} bps)`);
+const sums: bigint[] = await v.recentSums();
+console.log(`the money follows: ${STRATEGIES[Number(await v.leader())]} (recent sums ${STRATEGIES.map((id, j) => `${id} ${Number(sums[j]) / 100}`).join(", ")} bps)`);
 process.exit(failures ? 1 : 0);

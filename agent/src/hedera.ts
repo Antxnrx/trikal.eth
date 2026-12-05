@@ -13,7 +13,7 @@ export function wallet(keyEnv: string, n: Net = net()) {
 }
 
 export function vaultArtifact(): { abi: any[]; bytecode: string } {
-  const j = JSON.parse(readFileSync(new URL("../../contracts/out/TrikalVault.sol/TrikalVault.json", import.meta.url), "utf8"));
+  const j = JSON.parse(readFileSync(new URL("../../contracts/out/TrikalArena.sol/TrikalArena.json", import.meta.url), "utf8"));
   return { abi: j.abi, bytecode: j.bytecode.object };
 }
 

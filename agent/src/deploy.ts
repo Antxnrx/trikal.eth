@@ -1,5 +1,5 @@
-// Deploys TrikalVault to the network in TRIKAL_NETWORK, associates its tokens and the LP NFT,
-// and creates the HCS decision topic. Writes deployments/<network>.json.
+// Deploys TrikalArena (three strategies: rule, v1, v2) to the network in TRIKAL_NETWORK, associates
+// its tokens and the LP NFT, and creates the HCS decision topic. Writes deployments/<network>.json.
 // Run: npm run deploy:vault        (needs OWNER_PRIVATE_KEY, AGENT_PRIVATE_KEY, SCORER_PRIVATE_KEY)
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { ethers } from "ethers";
@@ -7,6 +7,8 @@ import { net, need, defaultPolicy } from "./config.js";
 import { wallet, vaultArtifact, txLink, accountId } from "./hedera.js";
 import { createTopic, post } from "./hcs.js";
 import { PROMPT_HASH } from "./brain.js";
+import { TIMING_PROMPT_HASH } from "./timing.js";
+import { STRATEGIES } from "./scoring.js";
 
 const n = net();
 const owner = wallet("OWNER_PRIVATE_KEY");
@@ -24,11 +26,11 @@ if (!vaultAddr || process.argv.includes("--new")) {
   const { abi, bytecode } = vaultArtifact();
   const policy = defaultPolicy(n.spec);
   const f = new ethers.ContractFactory(abi, bytecode, owner);
-  const c = await f.deploy(n.npm, n.pool, n.usdc.evm, n.whbar.evm, n.fee, n.spec.tickSpacing, agent, scorer, policy, { gasLimit: 4_000_000 });
+  const c = await f.deploy(n.npm, n.pool, n.usdc.evm, n.whbar.evm, n.fee, n.spec.tickSpacing, agent, scorer, policy, STRATEGIES.length, { gasLimit: 5_000_000 });
   const rc = await c.deploymentTransaction()!.wait();
   vaultAddr = await c.getAddress();
   console.log(`vault ${vaultAddr}  ${txLink(rc!.hash)}`);
-  Object.assign(prev, { vault: vaultAddr, deployTx: rc!.hash, policy, deployedAt: new Date().toISOString() });
+  Object.assign(prev, { kind: "TrikalArena", strategies: STRATEGIES, vault: vaultAddr, deployTx: rc!.hash, policy, deployedAt: new Date().toISOString() });
   delete prev.associateTx;
   writeFileSync(out, JSON.stringify(prev, null, 1)); // saved before the next step, so a failure never loses the vault
 }
@@ -42,8 +44,8 @@ if (!prev.associateTx) {
 }
 prev.vaultAccountId = prev.vaultAccountId ?? (await accountId(vaultAddr));
 if (!prev.topicId) {
-  prev.topicId = await createTopic(`trikal decisions ${n.name} vault ${vaultAddr}`);
-  const g = await post(prev.topicId, { type: "genesis", vault: vaultAddr, network: n.name, promptSha256: PROMPT_HASH, agent, scorer });
+  prev.topicId = await createTopic(`trikal arena ${n.name} vault ${vaultAddr}`);
+  const g = await post(prev.topicId, { type: "genesis", kind: "TrikalArena", vault: vaultAddr, network: n.name, strategies: STRATEGIES, prompts: { v1: PROMPT_HASH, v2: TIMING_PROMPT_HASH }, firstLeader: "rule", agent, scorer });
   console.log(`HCS topic ${prev.topicId} (genesis seq ${g.seq})`);
 }
 Object.assign(prev, { network: n.name, chainId: n.chainId, owner: owner.address, agent, scorer, pool: n.pool, npm: n.npm });

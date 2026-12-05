@@ -1,13 +1,13 @@
-// The scorer. Recomputes every completed window from public data and posts the ones not yet
-// on-chain with settle(). The vault flips to RULE mode when the model's recent windows sum
-// below the rule's, and back when they do not.
+// The scorer. Recomputes every completed window from public data and posts every strategy's result
+// for the ones not yet on-chain with settle(). The arena then hands the money to the strategy with
+// the best sum over the recent windows (ties keep the leader; the rule leads first).
 // Run: npm run score
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { net } from "./config.js";
 import { wallet, vault, txLink } from "./hedera.js";
 import { recentCandles } from "./market.js";
-import { topicMessages, decisionsFrom, scoreWindows, SCORE_UNIT } from "./scoring.js";
+import { topicMessages, decisionsFrom, scoreWindows, SCORE_UNIT, STRATEGIES } from "./scoring.js";
 
 const n = net();
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
@@ -28,23 +28,24 @@ export async function runScore() {
   for (const s of scores) {
     if (s.id <= lastTo) continue;
     writeFileSync(`evidence/${n.name}/${s.id}.json`, JSON.stringify(s.evidence));
-    const tx = await v.settle(s.id, s.id, s.aiBps, s.ruleBps, s.holdBps, s.evidenceHash, { gasLimit: 400_000 });
+    const tx = await v.settle(s.id, s.id, s.bps, s.holdBps, s.evidenceHash, { gasLimit: 500_000 });
     const rc = await tx.wait();
     let flip = "";
     for (const log of rc!.logs) {
       const ev = v.interface.parseLog(log);
-      if (ev?.name === "ModeChanged") flip = ` -> mode now ${Number(ev.args.mode) === 0 ? "AI" : "RULE"} (AI ${Number(ev.args.agentSum) / SCORE_UNIT} vs rule ${Number(ev.args.ruleSum) / SCORE_UNIT} bps over recent windows)`;
+      if (ev?.name === "LeaderChanged")
+        flip = ` -> the money now follows ${STRATEGIES[Number(ev.args.to)]} (recent sums ${ev.args.sums.slice(0, s.bps.length).map((x: bigint, j: number) => `${STRATEGIES[j]} ${Number(x) / SCORE_UNIT}`).join(", ")} bps)`;
     }
     settledAny = true;
-    console.log(`settled decision #${s.id}: AI ${(s.aiBps / SCORE_UNIT).toFixed(2)} bps, rule ${(s.ruleBps / SCORE_UNIT).toFixed(2)} bps, hold ${(s.holdBps / SCORE_UNIT).toFixed(2)} bps${flip}  ${txLink(rc!.hash)}`);
+    console.log(`settled decision #${s.id}: ${s.bps.map((b, j) => `${STRATEGIES[j]} ${(b / SCORE_UNIT).toFixed(2)}`).join(", ")} bps; hold ${(s.holdBps / SCORE_UNIT).toFixed(2)} bps${flip}  ${txLink(rc!.hash)}`);
   }
 
   // mirror the result into trikal.score on ENS, through the governed account (scorer signs, broadcaster submits)
   if (settledAny && existsSync("deployments/governed.json") && !process.argv.includes("--no-ens")) {
-    const [a, r] = await v.recentSums();
-    const mode = Number(await v.mode()) === 0 ? "AI" : "RULE";
+    const sums: bigint[] = await v.recentSums();
+    const leader = STRATEGIES[Number(await v.leader())];
     const fmt = (x: bigint) => `${Number(x) >= 0 ? "+" : ""}${(Number(x) / SCORE_UNIT).toFixed(2)}bps`;
-    const text = `mode=${mode} ai=${fmt(a)} rule=${fmt(r)} windows=${Number(await v.scoreCount())} vault=${n.name}:${dep.vault} at=${new Date().toISOString().slice(0, 16)}Z`;
+    const text = `leader=${leader} ${STRATEGIES.map((id, j) => `${id}=${fmt(sums[j])}`).join(" ")} windows=${Number(await v.scoreCount())} vault=${n.name}:${dep.vault} at=${new Date().toISOString().slice(0, 16)}Z`;
     try {
       execFileSync("npx", ["tsx", "agent/src/governed.ts", "score", text], { stdio: "inherit" });
     } catch (e: any) {

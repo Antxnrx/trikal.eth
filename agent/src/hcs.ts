@@ -5,6 +5,7 @@ import { Client, PrivateKey, TopicCreateTransaction, TopicMessageSubmitTransacti
 import { ethers } from "ethers";
 import { net, need, type Net } from "./config.js";
 import { accountId } from "./hedera.js";
+import { reassemble } from "./scoring.js";
 
 let cached: Client | null = null;
 export async function client(n: Net = net()): Promise<Client> {
@@ -28,14 +29,15 @@ export async function createTopic(memo: string): Promise<string> {
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** Last message's hash and sequence number (from the mirror node), so a restarted agent continues the chain. */
+/** Last whole message's hash and sequence number (from the mirror node), so a restarted agent continues the chain. */
 export async function lastMessage(topicId: string, n: Net = net()): Promise<{ hash: string; seq: number }> {
-  const r = await fetch(`${n.mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=1`);
+  const r = await fetch(`${n.mirror}/api/v1/topics/${topicId}/messages?order=desc&limit=25`);
   if (!r.ok) throw new Error(`mirror node ${r.status} reading topic ${topicId}`);
   const j = await r.json();
-  const m = j.messages?.[0];
+  const whole = reassemble([...(j.messages ?? [])].reverse()); // a chunked message is only whole once all chunks are in
+  const m = whole.at(-1);
   if (!m) return { hash: "genesis", seq: 0 };
-  return { hash: sha256(Buffer.from(m.message, "base64").toString("utf8")), seq: Number(m.sequence_number) };
+  return { hash: sha256(m.body), seq: m.seq };
 }
 export const lastHash = async (topicId: string, n: Net = net()) => (await lastMessage(topicId, n)).hash;
 
@@ -54,11 +56,12 @@ export async function post(topicId: string, entry: LogEntry): Promise<{ seq: num
   const mirror = await lastMessage(topicId);
   const prev = mine && mine.seq >= mirror.seq ? mine.hash : mirror.hash;
   const body = JSON.stringify({ v: 1, prev, at: new Date().toISOString(), ...entry });
-  if (Buffer.byteLength(body) > 1024) throw new Error(`HCS message too long (${Buffer.byteLength(body)} bytes)`);
+  // up to 4 HCS chunks of 1024 bytes; readers put them back together (scoring.ts reassemble)
+  if (Buffer.byteLength(body) > 4000) throw new Error(`HCS message too long (${Buffer.byteLength(body)} bytes)`);
   const c = await client();
-  const tx = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(body).execute(c);
-  const rc = await tx.getReceipt(c);
-  const seq = Number(rc.topicSequenceNumber);
+  const txs = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(body).setMaxChunks(4).executeAll(c);
+  let seq = 0;
+  for (const tx of txs) seq = Math.max(seq, Number((await tx.getReceipt(c)).topicSequenceNumber));
   lastPosted.set(topicId, { hash: sha256(body), seq });
   return { seq, body };
 }

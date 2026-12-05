@@ -1,16 +1,12 @@
 {
- "vault": "0x6696004bb694789973a5316aed3A37f8197A68BD",
- "deployTx": "0x4b39393e7cd6c5bbc09ee93d189e50d29c87fb3b158186c7a175316b7aa8c808",
- "associateTx": "0x337556741a9a757140f696a4ad48b665623464773ed56aa125427c0bf67a0171",
- "vaultAccountId": "0.0.11747450",
- "topicId": "0.0.11747455",
- "network": "testnet",
- "chainId": 296,
- "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
- "agent": "0x97EbC99122855184E974F007e535181263140512",
- "scorer": "0x1EC5e00D3FC52Ab75fe8042Ddfb0E3db4d30287E",
- "pool": "0x914b98992d7ed602d1f5d9084ece8160fc0e741a",
- "npm": "0x000000000000000000000000000000000013f618",
+ "kind": "TrikalArena",
+ "strategies": [
+  "rule",
+  "v1",
+  "v2"
+ ],
+ "vault": "0xeE78E068262F75736894C147F3a0940194eB7ee6",
+ "deployTx": "0xed9dd1183a9e5b7dc93953a59126dca75f7458864d57ec2a8803b35cd7335c10",
  "policy": {
   "minWidth": 120,
   "maxWidth": 2100,
@@ -21,5 +17,16 @@
   "maxMovesPerDay": 6,
   "maxMintFee": 300000000,
   "scoreWindows": 6
- }
+ },
+ "deployedAt": "2026-12-05T16:22:06.548Z",
+ "associateTx": "0x2a37b6c37f1d303c009a14376932dde702740325f57319851ca726688b3b4a3d",
+ "vaultAccountId": "0.0.11748383",
+ "topicId": "0.0.11748387",
+ "network": "testnet",
+ "chainId": 296,
+ "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
+ "agent": "0x97EbC99122855184E974F007e535181263140512",
+ "scorer": "0x1EC5e00D3FC52Ab75fe8042Ddfb0E3db4d30287E",
+ "pool": "0x914b98992d7ed602d1f5d9084ece8160fc0e741a",
+ "npm": "0x000000000000000000000000000000000013f618"
 }

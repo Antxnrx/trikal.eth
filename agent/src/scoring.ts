@@ -1,52 +1,89 @@
-// One scoring function, used by the scorer (which posts the result on-chain) and by verify.ts
-// (which anyone can run to recompute it). Inputs are public: the HCS decision log and the
-// SaucerSwap hourly candles of mainnet pool 9. The model's and the rule's logged choices are each
-// replayed through the same simulator as the replay, over the same real hours.
+// One scoring function, used by the scorer (which posts the result on-chain), by verify.ts and by
+// the web page (which anyone can use to recompute it). Inputs are public: the HCS decision log and
+// the SaucerSwap hourly candles of mainnet pool 9. Each strategy's logged choices (the rule, v1, v2)
+// are replayed through the same simulator as the replay, over the same real hours.
 import { sha256, toUtf8Bytes } from "ethers";
 import { MAINNET_USDC_HBAR as M } from "./lp.js";
 import { simulate, holdValue, type Candle, type Strategy } from "./sim.js";
 
 /** Works in Node and in the browser (the web page runs this same file). */
 export const hashJson = (x: unknown) => sha256(toUtf8Bytes(JSON.stringify(x)));
-const b64utf8 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)));
+const b64bytes = (b64: string) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+
+/** The strategies in the arena, by index (index 0 is the rule, as in TrikalArena). */
+export const STRATEGIES = ["rule", "v1", "v2"] as const;
+
+export interface AgentChoice {
+  id: string;
+  act: "move" | "keep";
+  lo: number | null;
+  hi: number | null;
+  why: string;
+  [k: string]: unknown;
+}
 
 export interface DecisionMsg {
   seq: number;
   type: "decision";
-  w: number;
-  id: number;
-  mode: "ai" | "rule";
-  ai: { act: "move" | "keep"; lo: number | null; hi: number | null; why: string };
-  rule: { act: "move" | "keep"; lo: number; hi: number };
+  w: number; // window start (candle time, s)
+  id: number; // on-chain decision id
+  lead: number; // the strategy the vault followed
+  agents: AgentChoice[]; // index = strategy
   [k: string]: any;
 }
 
 export interface WindowScore {
   id: number; // on-chain decision id for the window
-  w: number; // window start (candle time, s)
-  aiBps: number;
-  ruleBps: number;
+  w: number;
+  bps: number[]; // per strategy, in SCORE_UNIT (hundredths of a bp)
   holdBps: number;
   evidenceHash: string;
   evidence: unknown;
 }
 
+/**
+ * Every message of a topic, oldest first. A message longer than one HCS chunk (1024 bytes) is sent
+ * in chunks; they are put back together here, and the message takes the sequence number of its
+ * last chunk.
+ */
 export async function topicMessages(n: { mirror: string }, topicId: string): Promise<{ seq: number; body: string; json: any }[]> {
-  const out: { seq: number; body: string; json: any }[] = [];
+  const raw: any[] = [];
   let url: string | null = `${n.mirror}/api/v1/topics/${topicId}/messages?order=asc&limit=100`;
   while (url) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`mirror ${r.status} for ${url}`);
     const j: any = await r.json();
-    for (const m of j.messages ?? []) {
-      const body = b64utf8(m.message);
-      let json: any = null;
-      try {
-        json = JSON.parse(body);
-      } catch {}
-      out.push({ seq: m.sequence_number, body, json });
-    }
+    raw.push(...(j.messages ?? []));
     url = j.links?.next ? `${n.mirror}${j.links.next}` : null;
+  }
+  return reassemble(raw);
+}
+
+/** Join chunked HCS messages (mirror-node format) into whole messages. */
+export function reassemble(raw: any[]): { seq: number; body: string; json: any }[] {
+  const out: { seq: number; body: string; json: any }[] = [];
+  const open = new Map<string, { parts: Uint8Array[]; total: number }>();
+  for (const m of raw) {
+    const ci = m.chunk_info;
+    let bytes: Uint8Array | null = b64bytes(m.message);
+    if (ci && ci.total > 1) {
+      const key = JSON.stringify(ci.initial_transaction_id);
+      const g = open.get(key) ?? { parts: [], total: ci.total };
+      g.parts[ci.number - 1] = bytes;
+      open.set(key, g);
+      if (g.parts.filter(Boolean).length < g.total) continue;
+      open.delete(key);
+      const len = g.parts.reduce((s, p) => s + p.length, 0);
+      bytes = new Uint8Array(len);
+      let o = 0;
+      for (const p of g.parts) bytes.set(p, o), (o += p.length);
+    }
+    const body = new TextDecoder().decode(bytes);
+    let json: any = null;
+    try {
+      json = JSON.parse(body);
+    } catch {}
+    out.push({ seq: Number(m.sequence_number), body, json });
   }
   return out;
 }
@@ -62,39 +99,39 @@ export async function scoreWindows(
   const byT = new Map(decisions.map((d) => [d.w, d]));
   const startIndex = candles.findIndex((c) => c.t === decisions[0].w);
   if (startIndex < 0) throw new Error("candles do not reach back to the first decision");
-  const follow = (pick: (d: DecisionMsg) => { act: string; lo: number | null; hi: number | null }): Strategy => ({
-    name: "logged",
+  const n = decisions[0].agents.length;
+  const follow = (j: number): Strategy => ({
+    name: `strategy ${j}`,
     decide: ({ i, candles }) => {
       const d = byT.get(candles[i].t);
-      if (!d) return { action: "keep" };
-      const x = pick(d);
-      return x.act === "move" && x.lo !== null && x.hi !== null ? { action: "move", lower: x.lo, upper: x.hi } : { action: "keep" };
+      const x = d?.agents[j];
+      return x && x.act === "move" && x.lo !== null && x.hi !== null ? { action: "move", lower: x.lo, upper: x.hi } : { action: "keep" };
     },
   });
   const opts = { s: M, ...sim, startIndex };
-  const a = await simulate(follow((d) => d.ai), candles, opts);
-  const r = await simulate(follow((d) => d.rule), candles, opts);
+  const runs: Awaited<ReturnType<typeof simulate>>[] = [];
+  for (let j = 0; j < n; j++) runs.push(await simulate(follow(j), candles, opts));
   const out: WindowScore[] = [];
-  a.windows.forEach((wa, k) => {
-    const wr = r.windows[k];
-    const d = byT.get(candles[wa.i0].t);
+  runs[0].windows.forEach((w0, k) => {
+    const d = byT.get(candles[w0.i0].t);
     if (!d || d.id < 0) return; // no decision in this window (agent was down): not scored
     const bps = (x: { startValue: number; endValue: number }) => ((x.endValue - x.startValue) / x.startValue) * 1e4;
-    const holdBps = (holdValue(candles, wa.i0, wa.i1, sim.capitalUsd) / sim.capitalUsd - 1) * 1e4;
+    const holdBps = (holdValue(candles, w0.i0, w0.i1, sim.capitalUsd) / sim.capitalUsd - 1) * 1e4;
     const evidence = {
       decisionId: d.id,
       hcsSeq: d.seq,
-      window: [candles[wa.i0].t, candles[wa.i1].t],
-      candles: candles.slice(wa.i0, wa.i1 + 1).map((c) => [c.t, c.p, c.volumeUsd, c.tvlUsd]),
-      ai: { range: wa.range, moved: wa.moved, fees: wa.fees, costs: wa.costs, start: wa.startValue, end: wa.endValue },
-      rule: { range: wr.range, moved: wr.moved, fees: wr.fees, costs: wr.costs, start: wr.startValue, end: wr.endValue },
+      window: [candles[w0.i0].t, candles[w0.i1].t],
+      candles: candles.slice(w0.i0, w0.i1 + 1).map((c) => [c.t, c.p, c.volumeUsd, c.tvlUsd]),
+      strategies: runs.map((r, j) => {
+        const w = r.windows[k];
+        return { id: STRATEGIES[j] ?? `s${j}`, range: w.range, moved: w.moved, fees: w.fees, costs: w.costs, start: w.startValue, end: w.endValue };
+      }),
       sim,
     };
     out.push({
       id: d.id,
       w: d.w,
-      aiBps: Math.round(bps(wa) * SCORE_UNIT),
-      ruleBps: Math.round(bps(wr) * SCORE_UNIT),
+      bps: runs.map((r) => Math.round(bps(r.windows[k]) * SCORE_UNIT)),
       holdBps: Math.round(holdBps * SCORE_UNIT),
       evidenceHash: hashJson(evidence),
       evidence,
@@ -104,12 +141,12 @@ export async function scoreWindows(
 }
 
 export function decisionsFrom(msgs: { seq: number; json: any }[]): DecisionMsg[] {
-  return msgs.filter((m) => m.json?.type === "decision").map((m) => ({ ...m.json, seq: m.seq }));
+  return msgs.filter((m) => m.json?.type === "decision" && Array.isArray(m.json.agents)).map((m) => ({ ...m.json, seq: m.seq }));
 }
 
 // What the on-chain reasonHash commits to. The agent hashes exactly these fields, in this order,
 // before it proposes; the posted log message adds the decision id, the proposal tx and the outcome.
-export const DECISION_KEYS = ["type", "w", "mode", "mkt", "ai", "rule", "tx", "model", "prompt", "mand"] as const;
+export const DECISION_KEYS = ["type", "w", "lead", "mkt", "in", "agents", "tx", "model", "prompts", "mand"] as const;
 export const TEST_KEYS = ["type", "what", "tx"] as const;
 
 /** Every log message that claims an on-chain proposal: real decisions and labelled break tests. */
@@ -117,19 +154,29 @@ export function proposalsFrom(msgs: { seq: number; json: any }[]): any[] {
   return msgs.filter((m) => (m.json?.type === "decision" || m.json?.type === "test") && Number.isInteger(m.json?.id) && m.json.id >= 0).map((m) => ({ ...m.json, seq: m.seq }));
 }
 
-/** The reasonHash a log message should match on-chain. */
-export function committedHash(msg: Record<string, unknown>): string {
+/** The entry the agent hashed (the fields the on-chain reasonHash commits to). */
+export function committedEntry(msg: Record<string, unknown>): Record<string, unknown> {
   const keys = msg.type === "test" ? TEST_KEYS : DECISION_KEYS;
   const entry: Record<string, unknown> = {};
   for (const k of keys) entry[k] = msg[k];
-  return hashJson(entry);
+  return entry;
 }
 
-/** Compare logged proposals with the vault's Proposed events (id -> {reasonHash, ranges}). */
-export function checkProposals(
-  logged: any[],
-  onchain: Map<number, { reasonHash: string; lower: number; upper: number; ruleLower: number; ruleUpper: number; hold: boolean }>,
-): { matched: number; problems: string[] } {
+/** The reasonHash a log message should match on-chain. */
+export const committedHash = (msg: Record<string, unknown>) => hashJson(committedEntry(msg));
+
+export interface OnchainProposal {
+  reasonHash: string;
+  strategy: number;
+  lower: number;
+  upper: number;
+  ruleLower: number;
+  ruleUpper: number;
+  hold: boolean;
+}
+
+/** Compare logged proposals with the vault's Proposed events (id -> proposal), both directions. */
+export function checkProposals(logged: any[], onchain: Map<number, OnchainProposal>): { matched: number; problems: string[] } {
   const problems: string[] = [];
   const seen = new Set<number>();
   let matched = 0;
@@ -142,14 +189,14 @@ export function checkProposals(
     }
     const t = d.tx;
     const hashOk = p.reasonHash.toLowerCase() === committedHash(d).toLowerCase();
-    const rangesOk = p.lower === t.lo && p.upper === t.hi && p.ruleLower === t.rlo && p.ruleUpper === t.rhi && p.hold === t.hold;
+    const rangesOk = p.lower === t.lo && p.upper === t.hi && p.ruleLower === t.rlo && p.ruleUpper === t.rhi && p.hold === t.hold && p.strategy === (t.s ?? 0);
     if (!hashOk) problems.push(`#${d.id}: logged entry does not hash to the on-chain reasonHash`);
-    if (!rangesOk) problems.push(`#${d.id}: logged ranges differ from on-chain`);
+    if (!rangesOk) problems.push(`#${d.id}: logged strategy or ranges differ from on-chain`);
     if (hashOk && rangesOk) matched++;
   }
   for (const id of onchain.keys()) if (!seen.has(id)) problems.push(`#${id} is on-chain but missing from the log`);
   return { matched, problems };
 }
 
-/** The vault's refusal reason codes (TrikalVault.R_*), by number. */
-export const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired"];
+/** The vault's refusal reason codes (TrikalArena.R_*), by number. */
+export const REASONS = ["none", "paused", "bad range", "too narrow", "too wide", "price near edge", "cooldown", "daily cap", "rule mode", "expired", "not the leader"];
