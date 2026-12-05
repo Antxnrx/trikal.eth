@@ -91,6 +91,7 @@ export function toRange(a: ModelAnswer, p: number, s: PoolSpec, lim: Limits): { 
 
 export interface ModelClient {
   name: string;
+  host?: string; // which provider served the answers
   complete(system: string, user: string): Promise<string>;
 }
 
@@ -111,16 +112,26 @@ export function modelFromEnv(env = process.env): ModelClient | null {
       },
     };
   }
+  // Every provider below serves the same open-weights model, gpt-oss-120b. The first one with a key is
+  // used. `name` stays the registered model name, so saved answers and registrations line up; the
+  // host that served each answer is recorded in the replay's result file.
+  const model = env.TRIKAL_MODEL ?? "openai/gpt-oss-120b";
   const groqKeys = [env.GROQ_API_KEY, env.GROQ_API_KEY_2].filter(Boolean) as string[];
-  const oa = groqKeys.length
-    ? { keys: groqKeys, url: "https://api.groq.com/openai/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
-    : env.OPENROUTER_API_KEY
-      ? { keys: [env.OPENROUTER_API_KEY], url: "https://openrouter.ai/api/v1/chat/completions", model: env.TRIKAL_MODEL ?? "openai/gpt-oss-120b" }
+  const providers = [
+    { key: env.CEREBRAS_API_KEY, host: "cerebras", url: "https://api.cerebras.ai/v1/chat/completions", apiModel: model.replace(/^openai\//, "") },
+    { key: env.OPENROUTER_API_KEY, host: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", apiModel: model },
+  ];
+  const first = providers.find((p) => p.key && env.TRIKAL_PROVIDER !== "groq");
+  const oa = first
+    ? { keys: [first.key!], url: first.url, model: first.apiModel, host: first.host }
+    : groqKeys.length
+      ? { keys: groqKeys, url: "https://api.groq.com/openai/v1/chat/completions", model, host: "groq" }
       : null;
   if (!oa) return null;
   let k = 0;
   return {
-    name: oa.model,
+    name: model,
+    host: oa.host,
     async complete(system, user) {
       let last = "";
       // rotate keys on rate limits; wait and retry on transient errors

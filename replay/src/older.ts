@@ -177,6 +177,7 @@ async function test() {
   const result = {
     registration: PRE,
     model: MODEL,
+    servedBy: offline ? "saved answers (offline re-run)" : model.host ?? "unknown",
     testSpan: pre.testSpan,
     windows: bV2.length,
     v2MinusRule: cmp(bV2, bRule),
