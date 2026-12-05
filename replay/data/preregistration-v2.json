@@ -1,0 +1,54 @@
+{
+ "registeredAt": "2026-12-05T16:15:18.298Z",
+ "purpose": "Second pre-registered test, on data no version was built or tuned on.",
+ "dataFile": "replay/data/pool9-hourly-older.json",
+ "dataSha256": "0873e29d43bba2200a18de9b27d713ab2d62e3d7d9e405476ee02c7a62a4546e",
+ "dataSource": "https://api.saucerswap.finance/v2/pools/conversionRates/9?interval=HOUR",
+ "testSpan": [
+  "2026-06-08T13:00:00.000Z",
+  "2026-09-06T12:00:00.000Z"
+ ],
+ "rule": {
+  "k": 6,
+  "windowHours": 4,
+  "minHalfPct": 0.005,
+  "maxHalfPct": 0.1,
+  "trigger": "out-of-range"
+ },
+ "ruleNote": "The same rule and setting as the first registration (chosen on 2026-09-06..10-22); not re-tuned.",
+ "simulator": {
+  "capitalUsd": 50,
+  "costs": {
+   "mintFeeUsd": 0.05,
+   "gasUsd": 0.1
+  },
+  "rho": 5.1143752703113226,
+  "windowHours": 4,
+  "startIndex": 168,
+  "rhoNote": "the first registration's measured value, kept fixed"
+ },
+ "model": "openai/gpt-oss-120b",
+ "prompts": {
+  "v1Sha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8",
+  "v2Sha256": "612d613b8fabd6e971d5b25571b2232f2e611280c40f0d89d8f32ff3f8c3a3b1"
+ },
+ "v2Design": "The rule decides the range; the model decides only whether to re-centre now (move) or wait. Unusable answers fall back to the rule's choice.",
+ "primary": {
+  "metric": "mean per-window return difference (v2 - rule), bps of window start value, bootstrap 95% CI over windows (2000 resamples, seed 7)",
+  "win": "v2 beats the rule if the whole 95% interval is above 0; loses if the whole interval is below 0; otherwise no clear difference"
+ },
+ "secondary": [
+  "v1 - rule on the same windows, same metric (does the first result repeat?)",
+  "arena - rule and arena - best single agent, same metric"
+ ],
+ "arena": {
+  "agents": [
+   "rule",
+   "v1",
+   "v2"
+  ],
+  "leader": "argmax over agents of the sum of each agent's own window returns (its shadow position) over the last 6 completed windows; ties keep the current leader; the first leader is the rule",
+  "vault": "the vault holds the leader's current range: it moves when the leader moves, and once on a change of leader if the ranges differ"
+ },
+ "order": "v2 runs first; v1 runs after, if the model quota allows. The arena result is computed only if both complete."
+}

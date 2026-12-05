@@ -138,12 +138,12 @@ export function modelFromEnv(env = process.env): ModelClient | null {
             ],
           }),
         });
+        k++; // alternate keys on every call: each key has its own tokens-per-minute budget
         if (r.ok) {
           const j: any = await r.json();
           return j.choices?.[0]?.message?.content ?? "";
         }
         last = `${r.status}: ${(await r.text()).slice(0, 200)}`;
-        if (r.status === 429) k++;
         if (r.status !== 429 && r.status < 500) break;
         await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
       }
