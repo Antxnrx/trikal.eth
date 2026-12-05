@@ -15,10 +15,21 @@ Every number shown publicly must come from this file or from live data.
 | Pre-registered AI test (second half) | AI minus rule -12.86 bps/4h window, 95% CI -18.78..-7.47, 267 windows; AI better in 34/104 disagreements; 3 invalid | replay/data/result.json | 2026-12-05 |
 | Returns, second half | AI -57.6%, rule -40.0%, vault -42.3%, hold -24.7%; moves 45 / 16 / 21 | replay/data/result.json, replay/data/vault-replay.json | 2026-12-05 |
 | Vault handover replay (not pre-registered) | vault minus rule -1.36 (CI -6.77..2.61); vault minus AI +11.50 (CI 4.83..17.76); AI in control 82/267 windows | replay/data/vault-replay.json | 2026-12-05 |
+| Test 1 breakdown | v1 waited while rule moved: better in 32/60, +92.7 bps total; v1 picked its own range: better in 2/44 | replay/data/result.json disagreements (analysis 2026-12-05) | 2026-12-05 |
+| Test 2 registration | commit 5c6c5d9, span 2026-06-08..2026-09-06, data sha256 0873e29d…, v2 prompt 612d613b… | replay/data/preregistration-v2.json | 2026-12-05 |
+| Test 2 status | stopped after 42 v2 answers: Groq free tier 200,000 tokens/day per account exhausted (Used 199826) | Groq 429 error text | 2026-12-05 |
+| Arena vault (Hedera testnet) | 0xeE78E068262F75736894C147F3a0940194eB7ee6, topic 0.0.11748387, rule leads first | deployments/testnet.json | 2026-12-05 |
+| Arena break tests | not the leader 0xad23…, too wide 0x3f89…, too narrow 0xe8af… | HashScan | 2026-12-05 |
+| Agent identities | ERC-8004 on Hedera testnet #371 rule, #372 v1, #373 v2; rule/v1/v2.trikal.eth linked (ENSIP-25) | deployments/agents.json; ens.ts read | 2026-12-05 |
+| ERC-8004 on Hedera testnet | IdentityRegistry 0x8004A818… = contract 0.0.7919997, code present | eth_getCode via hashio | 2026-12-05 |
+| HTS association cost | ~705k gas per token from a contract (3 tokens ran out under 2M) | tx 0xdd6278ff… actions | 2026-12-05 |
+| Testnet pool price | 40 HBAR swapped for 70.403234 USDC | fund.ts output | 2026-12-05 |
+| Alpha Arena (Nof1) | Season 1 Oct-Nov 2025, six models x $10,000, more than half in the red; costs/over-trading blamed | Decrypt, Forklog (secondary press) | 2026-12-05 |
 
 ## Never claim
 - "profitable", "beats holding" (it did not over the replay span)
-- that the AI beats the rule (the pre-registered test says it lost)
+- that the AI beats the rule (test 1 says v1 lost; test 2 not finished)
+- any test 2 result before result-v2.json exists
 - that the vault beats the rule (CI includes zero)
 - that the vault replay was pre-registered (only its setting was fixed in advance)
 - "audited", "production-ready"
