@@ -17,7 +17,7 @@ const NAMES: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
 const SAY: Record<string, string> = { rule: "the rule", v1: "v1", v2: "v2" }; // inside a sentence
 const HOW: Record<string, string> = {
   rule: "Re-centres when the price leaves its range. Width from recent volatility. No AI.",
-  v1: "An AI picks its own range width and tilt every window.",
+  v1: "An AI picks its own range every window: how wide, and where to centre it.",
   v2: "An AI decides only when to re-centre. The rule decides the range.",
 };
 
@@ -259,7 +259,7 @@ function renderBoard(lead: number, sums: number[], n: number, scored: number, ch
         m.ens ? `<code>${esc(m.ens)}</code>` : null,
         m.erc8004 ? `<a href="${scan}/contract/${esc(m.registry)}">ERC-8004 #${esc(m.erc8004)}</a> on Hedera` : null,
       ].filter(Boolean);
-      const how = HOW[id] + (id === "v1" && lost1 ? " Lost test 1." : "");
+      const how = HOW[id] + (id === "v1" && lost1 ? " It lost to the rule in test 1 (below)." : "");
       return `<tr class="${j === lead ? "leadrow" : ""}"><td><b>${esc(NAMES[id])}</b>${j === lead ? ' <span class="tag">manages the money</span>' : ""}</td><td class="why">${esc(how)}</td><td class="num">${scored ? bps(sums[j]) : "–"}</td><td class="num">${scored}</td><td>${ident.join("<br>") || "–"}</td></tr>`;
     })
     .join("");

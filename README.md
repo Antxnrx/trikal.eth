@@ -4,7 +4,7 @@
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has the best recent record.
 
-[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6) · [decision log](https://hashscan.io/testnet/topic/0.0.11748387) · agents: `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth` · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
+[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11748387) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
 ---
 
@@ -116,7 +116,7 @@ The contract tests cover every other refusal: off tick spacing, price at the edg
 1. The agent reads the last 8 days of the real USDC/HBAR market (mainnet pool 9) from SaucerSwap's API.
 2. Three strategies decide, each for its own position ("shadow"):
    - **the rule** re-centres when the price leaves its range, with a width set by recent volatility;
-   - **v1**, an LLM, picks its own range width and tilt;
+   - **v1**, an LLM, picks its own range: how wide, and where to centre it;
    - **v2**, an LLM, decides only whether to re-centre now on the rule's range, or wait.
    Answers are strict JSON with a reason. Code checks them; an unusable answer falls back to a safe choice and is recorded as such.
 3. The vault holds **the leader's** range. The agent proposes on-chain for the leader, waits 60 seconds, then executes. The contract re-checks the owner's limits and the leader at execution.
