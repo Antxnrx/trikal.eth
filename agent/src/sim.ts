@@ -30,7 +30,8 @@ export interface Ctx {
   current: Position | null;
 }
 
-export type Choice = { action: "move"; lower: number; upper: number } | { action: "keep" };
+// "exit" closes the position and holds the tokens it returns (the arena's sit-out); it pays gas only
+export type Choice = { action: "move"; lower: number; upper: number } | { action: "keep" } | { action: "exit" };
 
 export interface Strategy {
   name: string;
@@ -69,6 +70,7 @@ export async function simulate(
   const { s, costs, rho, windowHours } = opts;
   let pos: Position | null = null;
   let idleUsd = opts.capitalUsd; // value not in a position (in USDC terms, at current price)
+  let idleHbar = 0; // HBAR held after an exit (0 unless a strategy exits)
   const windows: WindowResult[] = [];
   let totalFees = 0;
   let totalCosts = 0;
@@ -78,7 +80,7 @@ export async function simulate(
 
   for (let i0 = opts.startIndex; i0 + windowHours < candles.length; i0 += windowHours) {
     const p0 = candles[i0].p;
-    const startValue = (pos ? valueUsd(pos, p0, s) : 0) + idleUsd;
+    const startValue = (pos ? valueUsd(pos, p0, s) : 0) + idleUsd + idleHbar / p0;
     let costsW = 0;
     let moved = false;
 
@@ -95,6 +97,15 @@ export async function simulate(
       const L2 = liquidityFor(Math.max(0, v - costsW), p0, choice.lower, choice.upper, s);
       pos = { lower: choice.lower, upper: choice.upper, L: L2 };
       idleUsd = 0;
+      idleHbar = 0;
+      moved = true;
+      moves++;
+    } else if (choice.action === "exit" && pos) {
+      const a = amounts(pos, p0, s);
+      costsW = costs.gasUsd;
+      idleUsd += a.usdc - costsW;
+      idleHbar += a.hbar;
+      pos = null;
       moved = true;
       moves++;
     }
@@ -112,7 +123,7 @@ export async function simulate(
     const p1 = candles[i0 + windowHours].p;
     // fees are kept as idle USDC until the next move reinvests them
     idleUsd += feesW;
-    const endValue = (pos ? valueUsd(pos, p1, s) : 0) + idleUsd;
+    const endValue = (pos ? valueUsd(pos, p1, s) : 0) + idleUsd + idleHbar / p1;
 
     totalFees += feesW;
     totalCosts += costsW;

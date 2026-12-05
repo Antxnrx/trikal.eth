@@ -1,0 +1,44 @@
+{
+ "registeredAt": "2026-12-05T21:48:10.549Z",
+ "purpose": "Fourth registered test: the arena with hold as a fourth competitor and the sticky handover, chosen on test 2's span, tested on 90 days before test 3's data.",
+ "dataFile": "replay/data/pool9-hourly-earliest.json",
+ "dataSha256": "e61e16b302054c645e20de3ebb24b5ec866743ee50486805c19dc34eba4e92d2",
+ "testSpan": [
+  "2025-11-26T13:00:00.000Z",
+  "2026-02-24T12:00:00.000Z"
+ ],
+ "rule": {
+  "k": 6,
+  "windowHours": 4,
+  "minHalfPct": 0.005,
+  "maxHalfPct": 0.1,
+  "trigger": "out-of-range"
+ },
+ "model": "openai/gpt-oss-120b",
+ "prompts": {
+  "v1Sha256": "df324fd427efad8e71d33d76a9d742bff108b9996a04594da323d540e53e6de8",
+  "v2Sha256": "612d613b8fabd6e971d5b25571b2232f2e611280c40f0d89d8f32ff3f8c3a3b1"
+ },
+ "competitors": [
+  "rule",
+  "v1",
+  "v2",
+  "hold (record: a 50/50 mix bought at each window's start)"
+ ],
+ "handover": {
+  "N": 12,
+  "M": 60,
+  "P": 3,
+  "description": "a challenger takes the money only when its sum over the last 12 windows beats the leader's by more than 60 bps, for 3 scored windows in a row; the rule leads first; while hold leads, the vault exits and sits in the tokens it gets back"
+ },
+ "tunedOn": "test 2's span (2026-06-08..2026-09-06) with its saved answers; this span was not used",
+ "primary": {
+  "metric": "mean per-window return difference (arena - rule), bps, bootstrap 95% CI over windows (2000 resamples, seed 7)",
+  "deploy": "the arena with hold goes live unless the whole 95% interval against the rule is below zero"
+ },
+ "secondary": [
+  "arena - hold",
+  "v2 - rule (fourth look)",
+  "v1 - rule"
+ ]
+}

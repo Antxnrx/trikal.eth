@@ -22,12 +22,12 @@ import "dotenv/config";
 
 const MODEL = process.env.TRIKAL_MODEL ?? "openai/gpt-oss-120b";
 const m8 = MODEL.replace(/[^a-z0-9.-]/gi, "_");
-const PRE1 = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"));
-const START = 168;
-const OPTS = { s: S, costs: PRE1.simulator.costs, rho: PRE1.simulator.rho, capitalUsd: PRE1.simulator.capitalUsd, windowHours: PRE1.simulator.windowHours, startIndex: START };
+export const PRE1 = JSON.parse(readFileSync("replay/data/preregistration.json", "utf8"));
+export const START = 168;
+export const OPTS = { s: S, costs: PRE1.simulator.costs, rho: PRE1.simulator.rho, capitalUsd: PRE1.simulator.capitalUsd, windowHours: PRE1.simulator.windowHours, startIndex: START };
 const PRE = "replay/data/preregistration-v3.json";
 const OUT = "replay/data/result-v3.json";
-const SPAN = {
+export const SPAN = {
   // test 2's span and saved answers: used only to tune N, M, P
   tune: { data: "replay/data/pool9-hourly-older.json", v1: `replay/data/ai-${m8}-${PROMPT_HASH.slice(0, 8)}-older.jsonl`, v2: `replay/data/v2-${m8}-${TIMING_PROMPT_HASH.slice(0, 8)}-older.jsonl` },
   // the new, untouched span
@@ -40,7 +40,7 @@ export interface Handover {
   P: number; // scored windows in a row the challenger must hold that lead
 }
 
-const bps = (w: { startValue: number; endValue: number }) => ((w.endValue - w.startValue) / w.startValue) * 1e4;
+export const bps = (w: { startValue: number; endValue: number }) => ((w.endValue - w.startValue) / w.startValue) * 1e4;
 
 /** Who leads at each window, from the windows before it only. Mirrors TrikalArena.settle. */
 export function leaders(records: number[][], h: Handover): number[] {
@@ -67,7 +67,7 @@ export function leaders(records: number[][], h: Handover): number[] {
 }
 
 /** Wrap a strategy to record the range it holds after each window. */
-function recorded(st: Strategy) {
+export function recorded(st: Strategy) {
   const range = new Map<number, { lower: number; upper: number }>();
   let cur: { lower: number; upper: number } | null = null;
   return {
@@ -84,7 +84,7 @@ function recorded(st: Strategy) {
   };
 }
 
-async function shadows(data: string, files: { v1: string; v2: string }, model: ModelClient) {
+export async function shadows(data: string, files: { v1: string; v2: string }, model: ModelClient) {
   const candles: Candle[] = JSON.parse(readFileSync(data, "utf8")).candles;
   const rule = recorded(ruleStrategy(S, PRE1.rule));
   const v1 = recorded(aiStrategy({ model, s: S, rp: PRE1.rule, costs: OPTS.costs, capitalUsd: OPTS.capitalUsd, rho: OPTS.rho, cacheFile: files.v1 }));
@@ -115,7 +115,7 @@ async function arena(candles: Candle[], agents: { range: Map<number, { lower: nu
   return simulate(vault, candles, OPTS);
 }
 
-function ci(d: number[], n = 2000, seed = 7): [number, number] {
+export function ci(d: number[], n = 2000, seed = 7): [number, number] {
   let x = seed;
   const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
   const m: number[] = [];
@@ -127,14 +127,14 @@ function ci(d: number[], n = 2000, seed = 7): [number, number] {
   m.sort((a, b) => a - b);
   return [m[Math.floor(0.025 * n)], m[Math.floor(0.975 * n)]];
 }
-function cmp(a: number[], b: number[]) {
+export function cmp(a: number[], b: number[]) {
   const d = a.map((v, j) => v - b[j]);
   const mean = d.reduce((s, v) => s + v, 0) / d.length;
   const [lo, hi] = ci(d);
   return { meanBpsPerWindow: +mean.toFixed(2), ci95: [+lo.toFixed(2), +hi.toFixed(2)], verdict: lo > 0 ? "better" : hi < 0 ? "worse" : "no clear difference", windows: d.length };
 }
 
-const offlineModel = (): ModelClient => ({ name: MODEL, complete: async () => { throw new Error("--offline: no saved answer for this window"); } });
+export const offlineModel = (): ModelClient => ({ name: MODEL, complete: async () => { throw new Error("--offline: no saved answer for this window"); } });
 
 async function tune() {
   const { candles, agents } = await shadows(SPAN.tune.data, SPAN.tune, offlineModel());
@@ -217,7 +217,9 @@ async function test() {
 }
 
 const a = process.argv;
-if (a.includes("--tune")) await tune();
+if (import.meta.url !== `file://${process.argv[1]}`) {
+  // imported by test4.ts: no command line
+} else if (a.includes("--tune")) await tune();
 else if (a.includes("--register")) register(Number(a[a.indexOf("--register") + 1]), Number(a[a.indexOf("--register") + 2]), Number(a[a.indexOf("--register") + 3]));
 else if (a.includes("--test")) await test();
 else console.log("usage: --tune | --register N M P | --test [--offline]");
