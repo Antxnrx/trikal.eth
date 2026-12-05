@@ -213,6 +213,40 @@ const steps: Record<string, (arg?: string) => Promise<void>> = {
     }
   },
 
+  // whitelist each agent name's score writer for setScore (function and roles already registered)
+  async "add-writers"() {
+    const writers: Record<string, Address> = ens.agentWriters ?? {};
+    const todo = Object.entries(writers).filter(([id]) => !state.txs[`guard-writer-${id}`]);
+    if (!todo.length) return console.log("all agent writers already whitelisted");
+    const a = acct();
+    const guard = todo.map(([, w]) => ({ actionType: GuardConfigActionType.ADD_TARGET_TO_WHITELIST, data: encodeAddTargetToWhitelist(pub, GCD, SEL_SCORE, w) }));
+    const g = await sign(owner, { handler: GC.GUARD_CONFIG_BATCH_META_SELECTOR, target: a, opType: GC_OP.CONTROLLER_CONFIG_BATCH, sel: GC.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR, params: guardConfigBatchExecutionParams(pub, GCD, guard), gas: BATCH_GAS });
+    const r = await new GuardController(pub, W(bcast) as any, a, sepolia).guardConfigBatchRequestAndApprove(g, { from: bcast.address, gas: BATCH_GAS });
+    await inner(r.hash);
+    for (const [id] of todo) state.txs[`guard-writer-${id}`] = { hash: r.hash, note: `whitelisted the score writer for ${id}.trikal.eth (setScore only)` };
+    save();
+    console.log(`guard: whitelisted ${todo.map(([id]) => id).join(", ")}  https://sepolia.etherscan.io/tx/${r.hash}`);
+  },
+
+  // the scorer writes one agent's score into <id>.trikal.eth (one signature, through the governed account)
+  async "score-agent"(arg = "") {
+    const [id, ...rest] = arg.split(" ");
+    const target: Address | undefined = ens.agentWriters?.[id];
+    if (!target) throw new Error(`no score writer for ${id}`);
+    const v = rest.join(" ");
+    const a = acct();
+    const m = await sign(scorer, { handler: GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, target, opType: OP_SCORE, sel: SEL_SCORE, params: params(encodeFunctionData({ abi: writerAbi, functionName: "setScore", args: [v] })), gas: 500_000n });
+    const r = await new GuardController(pub, W(bcast) as any, a, sepolia).requestAndApproveExecution(m, { from: bcast.address, gas: 4_000_000n });
+    const outcomes = await inner(r.hash);
+    // keep the first one as a labelled example; later updates go to a short log
+    if (!state.txs[`allowed-score-${id}`]) record(`allowed-score-${id}`, r.hash, `ALLOWED: scorer wrote ${id}.trikal.eth trikal.score = "${v}" (${outcomes})`);
+    else {
+      state.scoreLog = [...(state.scoreLog ?? []), { id, hash: r.hash, value: v, at: new Date().toISOString() }].slice(-60);
+      save();
+      console.log(`${id}.trikal.eth trikal.score = "${v}" (${outcomes})  https://sepolia.etherscan.io/tx/${r.hash}`);
+    }
+  },
+
   async score(text = "") {
     const v = text || `ai=? rule=? mode=? at ${new Date().toISOString()}`;
     const a = acct();

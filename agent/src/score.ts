@@ -51,6 +51,18 @@ export async function runScore() {
     } catch (e: any) {
       console.error(`ENS score update failed: ${e.message}`);
     }
+    // each agent's own name carries its own record: rule/v1/v2.trikal.eth, trikal.score
+    const ens = existsSync("deployments/ens.json") ? JSON.parse(readFileSync("deployments/ens.json", "utf8")) : {};
+    const windows = Number(await v.scoreCount());
+    for (const [j, id] of STRATEGIES.entries()) {
+      if (!ens.agentWriters?.[id]) continue;
+      const own = `score=${fmt(sums[j])} over the last ${Math.min(windows, 6)} windows; ${leader === id ? "manages the money" : `${leader} manages the money`}; windows=${windows} at=${new Date().toISOString().slice(0, 16)}Z`;
+      try {
+        execFileSync("npx", ["tsx", "agent/src/governed.ts", "score-agent", `${id} ${own}`], { stdio: "inherit" });
+      } catch (e: any) {
+        console.error(`ENS score update for ${id} failed: ${e.message}`);
+      }
+    }
   }
 }
 

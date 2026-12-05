@@ -134,11 +134,12 @@ The contract tests cover every other refusal: off tick spacing, price at the edg
 - The live page finds the vault and the log from the same name. The name is the only value it has built in.
 - `rule.trikal.eth`, `v1.trikal.eth` and `v2.trikal.eth` are resolver-only subnames. Each links (ENSIP-25) to the agent's ERC-8004 identity on Hedera testnet: #371, #372 and #373 ([registrations](https://hashscan.io/testnet/transaction/0x8b2306c37ce322cd14141b1ca23f38aab1e0ec713730e14c02afdbf792cb25ce)), with a public registration file at `trikal.aexiz.in/agents/<id>.json`.
 - ENSv2 per-record roles: `trikal.score` can be written only by the score writer, and `trikal.mandate` only by the governed account.
+- Each agent name carries its own live `trikal.score`, written after every window by that name's own score writer, which only the governed account can call (for example [v2.trikal.eth](https://sepolia.etherscan.io/tx/0x79fb2959a2614f8b9400f39308ad9242b84c069474b9a24795dab967798ee4d1)).
 - Also set: ENSIP-26 `agent-context` and `agent-endpoint[web]`; ENSIP-28 `accounts[296]` and `accounts[11155111]` with the agent's signed consent; ENSIP-31 `payment-preference`.
 
 **Bloxchain: who may change what.** See [`agent/src/governed.ts`](agent/src/governed.ts) and [`FEEDBACK.md`](FEEDBACK.md).
 - A governed account (official BasicFactory, 1-day time lock) holds the write rights.
-- The scorer role may call one function on one contract, [`TrikalScoreWriter`](contracts/src/TrikalScoreWriter.sol), with one signature submitted by the broadcaster.
+- The scorer role may call one function, `setScore`, on four whitelisted [`TrikalScoreWriter`](contracts/src/TrikalScoreWriter.sol) contracts (one for `trikal.eth`, one per agent name), with one signature submitted by the broadcaster. Each writer can write only its own name's `trikal.score`.
 - The agent role is granted nothing.
 - The owner may change the mandate only through the time lock: request, wait, then approve or cancel.
 

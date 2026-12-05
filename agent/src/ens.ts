@@ -225,6 +225,28 @@ const steps: Record<string, () => Promise<void>> = {
     await send(`records-${Date.now()}`, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [ownerRecords()] });
   },
 
+  // each agent name gets its own score writer: a contract that can write only <id>.trikal.eth's
+  // trikal.score, callable only by the governed account (then whitelisted there: governed.ts add-writers)
+  async "agent-writers"() {
+    const gov = JSON.parse(readFileSync("deployments/governed.json", "utf8"));
+    const agents = JSON.parse(readFileSync("deployments/agents.json", "utf8"));
+    const art = JSON.parse(readFileSync("contracts/out/TrikalScoreWriter.sol/TrikalScoreWriter.json", "utf8"));
+    state.agentWriters ??= {};
+    for (const [id, a] of Object.entries<any>(agents)) {
+      const name = dns(a.ens);
+      if (!state.agentWriters[id]) {
+        const hash = await W(owner).deployContract({ abi: art.abi, bytecode: art.bytecode.object, args: [gov.account, state.resolver, name] } as any);
+        const rc = await pub.waitForTransactionReceipt({ hash });
+        state.agentWriters[id] = rc.contractAddress;
+        state.txs[`writer-${id}`] = hash;
+        save();
+        console.log(`${a.ens} score writer ${rc.contractAddress}: ${link(hash)}`);
+      }
+      const setter = encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [name, "trikal.score", ""] });
+      if (!state.txs[`grant-score-${id}`]) await send(`grant-score-${id}`, { address: state.resolver, abi: resolverAbi, functionName: "grantSetterRoles", args: [setter, state.agentWriters[id]] });
+    }
+  },
+
   // each strategy's ENS name (resolver-only subnames of trikal.eth), from deployments/agents.json
   async agents() {
     await send(`agents-${Date.now()}`, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [agentRecords()] });
@@ -257,8 +279,8 @@ const steps: Record<string, () => Promise<void>> = {
     for (const [k, v] of Object.entries(r)) console.log(`${k.padEnd(28)} ${String(v).replace(/\n/g, " ").slice(0, 110)}`);
     const agents = existsSync("deployments/agents.json") ? JSON.parse(readFileSync("deployments/agents.json", "utf8")) : {};
     for (const a of Object.values<any>(agents)) {
-      const ar = await readRecords(pub, a.ens, ["description", "trikal.strategy", `agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`]);
-      console.log(`${a.ens.padEnd(28)} strategy ${ar["trikal.strategy"] || "?"}, ERC-8004 #${a.erc8004} on Hedera: ${ar[`agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`] === "1" ? "linked" : "NOT linked"}`);
+      const ar = await readRecords(pub, a.ens, ["description", "trikal.strategy", "trikal.score", `agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`]);
+      console.log(`${a.ens.padEnd(28)} strategy ${ar["trikal.strategy"] || "?"}, ERC-8004 #${a.erc8004} on Hedera: ${ar[`agent-registration[${interop(a.chainId, a.registry)}][${a.erc8004}]`] === "1" ? "linked" : "NOT linked"}; score: ${ar["trikal.score"] || "not written yet"}`);
     }
   },
 };

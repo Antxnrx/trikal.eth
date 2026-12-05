@@ -59,6 +59,33 @@
    "hash": "0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04",
    "note": "owner requested a mandate change; pending until 2026-12-06T14:31:12.000Z (txId 5)",
    "at": "2026-12-05T14:31:33.706Z"
+  },
+  "guard-writer-rule": {
+   "hash": "0xcf40da11ca1850d40024efdd64540528054659d28eae0b194a7165607028cf7e",
+   "note": "whitelisted the score writer for rule.trikal.eth (setScore only)"
+  },
+  "guard-writer-v1": {
+   "hash": "0xcf40da11ca1850d40024efdd64540528054659d28eae0b194a7165607028cf7e",
+   "note": "whitelisted the score writer for v1.trikal.eth (setScore only)"
+  },
+  "guard-writer-v2": {
+   "hash": "0xcf40da11ca1850d40024efdd64540528054659d28eae0b194a7165607028cf7e",
+   "note": "whitelisted the score writer for v2.trikal.eth (setScore only)"
+  },
+  "allowed-score-rule": {
+   "hash": "0xb2b762f369457b11e8f217616c436cbb09de9c0bf2cff22cd23866fb24d0c076",
+   "note": "ALLOWED: scorer wrote rule.trikal.eth trikal.score = \"score=none yet (no window scored); manages the money; windows=0 at=2026-12-05T17:14Z\" (COMPLETED)",
+   "at": "2026-12-05T17:14:37.740Z"
+  },
+  "allowed-score-v1": {
+   "hash": "0xf43b438507910d8e5f9524589e7d6a1289b7d62d0c89fdbd5bc1ec1b481f1cb5",
+   "note": "ALLOWED: scorer wrote v1.trikal.eth trikal.score = \"score=none yet (no window scored); rule manages the money; windows=0 at=2026-12-05T17:14Z\" (COMPLETED)",
+   "at": "2026-12-05T17:14:56.698Z"
+  },
+  "allowed-score-v2": {
+   "hash": "0x79fb2959a2614f8b9400f39308ad9242b84c069474b9a24795dab967798ee4d1",
+   "note": "ALLOWED: scorer wrote v2.trikal.eth trikal.score = \"score=none yet (no window scored); rule manages the money; windows=0 at=2026-12-05T17:14Z\" (COMPLETED)",
+   "at": "2026-12-05T17:15:14.442Z"
   }
  },
  "account": "0xDAfe72439F79EF746DE79f0088df83E85b25AFd2",

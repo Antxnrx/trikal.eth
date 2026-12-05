@@ -82,6 +82,7 @@ async function main() {
   const has = (f: string) => (fallback.files ?? []).includes(f);
   renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, has("result-v2.json") ? await json("data/result-v2.json") : null);
   const agentsMeta = has("agents.json") ? await json("data/agents.json") : {};
+  renderAgentNames(agentsMeta).catch(() => {});
   if (has("replay-windows.json") && !replayStarted) {
     replayStarted = true;
     renderReplayWindows(await json("data/replay-windows.json"));
@@ -401,6 +402,25 @@ function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
   el.push(`<text x="${x(w.t)}" y="${H - 6}" class="mk-axis" text-anchor="middle">decision</text>`);
   el.push(`<text x="${W - R + 6}" y="${y(p.at(-1)![1]) + 4}" class="mk-axis">$${p.at(-1)![1].toFixed(4)}</text>`);
   svg.innerHTML = el.join("");
+}
+
+/** Each agent's own ENS name, read live through the Universal Resolver. */
+async function renderAgentNames(meta: Record<string, any>) {
+  const ids = Object.keys(meta);
+  if (!ids.length) return;
+  const pub = sepoliaClient();
+  const recs = await Promise.all(ids.map((id) => readRecords(pub, meta[id].ens, ["trikal.score", "trikal.strategy"]).catch(() => ({}) as Record<string, string>)));
+  let box = document.getElementById("agent-names");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "agent-names";
+    $("ens").after(box);
+  }
+  box.innerHTML =
+    `<h3>One name per agent</h3><p class="lead">Each agent is a resolver-only subname of ${esc(ENS.name)}, linked (ENSIP-25) to its ERC-8004 identity on Hedera testnet. Its score record is written after every window by its own score writer, which only the governed account can call, for the scorer.</p>` +
+    `<div class="scroll"><table><thead><tr><th>Name</th><th>ERC-8004 on Hedera</th><th>trikal.score (live from ENS)</th></tr></thead><tbody>${ids
+      .map((id, j) => `<tr><td><code>${esc(meta[id].ens)}</code></td><td>#${esc(meta[id].erc8004)}</td><td class="why">${esc(recs[j]["trikal.score"] || "not written yet")}</td></tr>`)
+      .join("")}</tbody></table></div>`;
 }
 
 const COLS = ["strategy", "return bps", "fees $", "costs $", "moves", "time in range"];
