@@ -1,5 +1,17 @@
 node_modules/
 dist/
 .env
-.trikal-state.json
+.env.*
+!.env.example
+.secrets/
 *.log
+.playwright-mcp/
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+# private working notes
+/AGENTS.md
+/PROGRESS.md
+/LEARNINGS.md
+/notes/
+.DS_Store

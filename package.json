@@ -1,18 +1,33 @@
 {
-  "name": "trikal-eth",
+  "name": "trikal",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
+  "description": "An AI liquidity manager on Hedera that has to beat a simple rule to keep control of the money.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "demo": "node --env-file=.env --import tsx/esm src/demo.ts",
-    "loop": "node --env-file=.env --import tsx/esm src/loop.ts"
+    "test": "node --import tsx --test 'agent/test/*.test.ts' 'replay/test/*.test.ts' && cd contracts && forge test",
+    "test:ts": "node --import tsx --test 'agent/test/*.test.ts' 'replay/test/*.test.ts'",
+    "replay:fetch": "tsx replay/src/fetch.ts",
+    "replay": "tsx replay/src/run.ts",
+    "agent": "tsx agent/src/loop.ts",
+    "agent:once": "tsx agent/src/loop.ts --once",
+    "score": "tsx agent/src/score.ts",
+    "verify": "tsx agent/src/verify.ts",
+    "deploy:vault": "tsx agent/src/deploy.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hashgraph/sdk": "^2.52.0",
-    "openai": "^7.69.0"
+    "@hashgraph/sdk": "^2.81.0",
+    "dotenv": "^18.0.10",
+    "ethers": "^6.17.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.19.0",
-    "typescript": "^5.7.0"
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }
