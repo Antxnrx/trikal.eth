@@ -4,7 +4,7 @@
 import { MAINNET_USDC_HBAR as M, tickToPrice } from "../../agent/src/lp.js";
 
 const API = "https://api.saucerswap.finance/v2/pools/conversionRates/9";
-const COLORS: Record<string, string> = { rule: "#b25e00", v1: "#3b4bd8", v2: "#00957a" }; // validated: dataviz validate_palette, light surface
+const COLORS: Record<string, string> = { rule: "#E09217", v1: "#A46FF3", v2: "#26C5AE" }; // dark-surface palette matching CSS --rule/--v1/--v2
 const LABEL: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
 // The chart's coordinates match its rendered width, so text stays at its CSS size on any screen.
 let W = 960;

@@ -186,6 +186,19 @@ async function main() {
   });
   setArena(rangesFrom(decisions), STRATEGIES[lead], markers);
   renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan);
+  renderArenaCards(lead, sums, nStrat, settled.size, agentsMeta);
+
+  // Hero pills — dynamic update
+  const pillLeader = document.getElementById("pill-leader");
+  const pillRefused = document.getElementById("pill-refused");
+  const pillWindows = document.getElementById("pill-windows");
+  if (pillLeader) {
+    const leadId = STRATEGIES[lead];
+    pillLeader.textContent = NAMES[leadId] ?? "—";
+    pillLeader.className = `pill-num ${leadId}`;
+  }
+  if (pillRefused) pillRefused.textContent = String(refused.length);
+  if (pillWindows) pillWindows.textContent = String(decisions.length);
 
   // every decision
   ($("all").querySelector("tbody") as HTMLElement).innerHTML = decisions.length
@@ -263,6 +276,33 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
       .join("")}</div>` +
     `<p class="outcome">${vaultLine}</p>` +
     `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due by ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
+}
+
+function renderArenaCards(lead: number, sums: number[], n: number, scored: number, meta: any) {
+  const el = document.getElementById("arena-cards");
+  if (!el) return;
+  const ids = STRATEGIES.slice(0, n);
+  const maxAbs = Math.max(Math.abs(Math.min(...sums)), Math.abs(Math.max(...sums)), 10);
+  el.innerHTML = ids.map((id, j) => {
+    const m = meta?.[id] ?? {};
+    const isLead = j === lead;
+    const sum = sums[j] ?? 0;
+    const fillPct = Math.min(94, Math.max(6, 50 + (sum / maxAbs) * 44));
+    const scoreText = scored ? bps(sum) + " bps" : "—";
+    return `<div class="arena-card strategy-${id}${isLead ? " arena-lead" : ""}">
+      <div class="arena-top">
+        <span class="arena-diamond"></span>
+        <strong class="arena-name">${esc(NAMES[id])}</strong>
+        ${isLead ? '<span class="arena-crown">leads</span>' : ""}
+      </div>
+      <p class="arena-desc">${esc(HOW[id])}</p>
+      <div class="arena-bar-wrap">
+        <div class="arena-bar-track"><div class="arena-bar-fill" style="width:${fillPct}%"></div></div>
+        <span class="arena-score">${esc(scoreText)}</span>
+      </div>
+      ${m.ens ? `<p class="arena-ens">${esc(m.ens)}</p>` : ""}
+    </div>`;
+  }).join("");
 }
 
 function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
@@ -394,7 +434,7 @@ function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
     if (c.act !== "move") return;
     // a higher tick is a higher pool price, which is a LOWER HBAR price in USD
     const top = y(USD(c.lo)), bot = y(USD(c.hi));
-    el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" fill="${j === 0 ? "#3b4bd8" : "#b25e00"}" fill-opacity="0.13" stroke="${j === 0 ? "#3b4bd8" : "#b25e00"}" stroke-opacity=".6" stroke-dasharray="3 3"/>`);
+    el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" fill="${j === 0 ? "#A46FF3" : "#E09217"}" fill-opacity="0.13" stroke="${j === 0 ? "#A46FF3" : "#E09217"}" stroke-opacity=".6" stroke-dasharray="3 3"/>`);
     el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? bot - 5 : top + 13}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
   });
   el.push(`<line x1="${x(w.t)}" x2="${x(w.t)}" y1="${T}" y2="${H - B}" class="mk-dec"/>`);
