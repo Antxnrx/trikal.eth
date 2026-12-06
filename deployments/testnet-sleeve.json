@@ -1,0 +1,48 @@
+{
+ "kind": "TrikalArena (v1 sleeve)",
+ "vault": "0x6e44E24846cBA316932550F89aA46F0A2507DBda",
+ "deployTx": "0x7d6fb3d3b5c0c204313de7ab92c9240829a274b39bb3484dc163aa36d2f054c4",
+ "policy": {
+  "minWidth": 120,
+  "maxWidth": 2100,
+  "edgeMargin": 60,
+  "minDelay": 60,
+  "maxAge": 900,
+  "cooldown": 3600,
+  "maxMovesPerDay": 6,
+  "maxMintFee": 300000000,
+  "scoreWindows": 6
+ },
+ "deployedAt": "2026-12-06T15:33:41.323Z",
+ "network": "testnet",
+ "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",
+ "agent": "0x97EbC99122855184E974F007e535181263140512",
+ "associateTx": "0x5583c9996b2944788a1ac686851e4a11ff41fdfd01fc2674ed9fab08c91fe9cd",
+ "vaultAccountId": "0.0.11764585",
+ "topicId": "0.0.11764590",
+ "funded": {
+  "usdc": 20.384096,
+  "whbar": 15,
+  "feeHbar": 4
+ },
+ "v1": {
+  "lower": 75600,
+  "upper": 76230
+ },
+ "v1At": 1796569200,
+ "moves": [
+  {
+   "id": 0,
+   "decidedAt": "2026-12-06T15:00:00.000Z",
+   "why": "price rose 2.27% in 4h with volume 15% above avg, so a narrow, upward‑skewed range should earn fees >30 bps move cost",
+   "halfWidthPct": 3,
+   "skewPct": 30,
+   "proposeTx": "0x135931a61acda549a9908ddc2b8ebba7a718e99366a727da393352904d598fcf",
+   "executeTx": "0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db",
+   "poolRange": [
+    42540,
+    43200
+   ]
+  }
+ ]
+}

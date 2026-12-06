@@ -26,6 +26,7 @@ Every number shown publicly must come from this file or from live data.
 | ERC-8004 on Hedera testnet | IdentityRegistry 0x8004A818… = contract 0.0.7919997, code present | eth_getCode via hashio | 2026-12-05 |
 | HTS association cost | ~705k gas per token from a contract (3 tokens ran out under 2M) | tx 0xdd6278ff… actions | 2026-12-05 |
 | Testnet pool price | 40 HBAR swapped for 70.403234 USDC | fund.ts output | 2026-12-05 |
+| v1 sleeve (AI decision executed) | vault 0x6e44E24846cBA316932550F89aA46F0A2507DBda (0.0.11764585), topic 0.0.11764590; v1 chose ±3% half-width, skew +30%; propose 0x1359…8fcf, execute 0xa001…57db SUCCESS 1796571450 (15:37:30 UTC 6 Dec); funded 20.38 USDC + 15 WHBAR | deployments/testnet-sleeve.json; mirror node contracts/results | 2026-12-06 |
 | Alpha Arena (Nof1) | Season 1 Oct-Nov 2025, six models x $10,000, more than half in the red; costs/over-trading blamed | Decrypt, Forklog (secondary press) | 2026-12-05 |
 
 ## Never claim

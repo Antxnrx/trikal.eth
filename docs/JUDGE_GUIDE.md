@@ -6,6 +6,8 @@ Two minutes, no wallet, nothing to install. Everything below runs against the li
 
 > **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** It is scored every 4 hours from **17:00 UTC (10:30 PM IST) on 6 December**: a round is scored only once its 4 hours of market data are complete, so before that time the scoreboard is empty by design. Decisions, reasons and the vault's moves are already on-chain.
 
+> **An AI decision, executed:** in the v1 sleeve (a small second vault v1 manages directly, same on-chain limits), v1 chose a ±3% band skewed upward and the vault minted it: [propose](https://hashscan.io/testnet/transaction/0x135931a61acda549a9908ddc2b8ebba7a718e99366a727da393352904d598fcf) → [execute](https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db), 6 Dec 15:37 UTC, decision on HCS topic [0.0.11764590](https://hashscan.io/testnet/topic/0.0.11764590).
+
 ## What trikal is, in one paragraph
 
 Every 4 hours, two AI agents read the live SaucerSwap pool and decide whether moving a liquidity position will earn more in fees than the 30 bps the move costs, and where to put it, and they write down why. A vault contract on Hedera follows whichever player has the better public record, within the owner's limits. The third player is a simple volatility rule, which holds the money first: an AI takes over only by beating the holder by more than 1% over the last 12 rounds, three rounds in a row. Every choice, every reason and every score is public, and the page checks all of it in your browser.
