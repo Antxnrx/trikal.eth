@@ -2,14 +2,15 @@
 // 1. the owner withdraws everything from the old vault (its position is closed; tokens and HBAR come back)
 // 2. the owner sends all USDC and WHBAR, and HBAR for mint fees, to the arena vault
 // The old vault and its decision log stay on-chain as history (deployments/testnet-v1.json).
-// Run: TRIKAL_NETWORK=testnet npx tsx agent/src/migrate.ts [feeHbar=10]
+// Run: TRIKAL_NETWORK=testnet npx tsx agent/src/migrate.ts [feeHbar=10] [from=testnet-v1]
+// (arena 1 -> arena 2: from=testnet-arena1)
 import { readFileSync } from "node:fs";
 import { ethers } from "ethers";
 import { net } from "./config.js";
 import { wallet, txLink } from "./hedera.js";
 
 const n = net();
-const old = JSON.parse(readFileSync(`deployments/${n.name}-v1.json`, "utf8"));
+const old = JSON.parse(readFileSync(`deployments/${process.argv[3] ?? `${n.name}-v1`}.json`, "utf8"));
 const dep = JSON.parse(readFileSync(`deployments/${n.name}.json`, "utf8"));
 if (dep.kind !== "TrikalArena") throw new Error("deployments file is not the arena yet; run deploy.ts first");
 const owner = wallet("OWNER_PRIVATE_KEY");

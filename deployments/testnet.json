@@ -5,8 +5,8 @@
   "v1",
   "v2"
  ],
- "vault": "0xeE78E068262F75736894C147F3a0940194eB7ee6",
- "deployTx": "0xed9dd1183a9e5b7dc93953a59126dca75f7458864d57ec2a8803b35cd7335c10",
+ "vault": "0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad",
+ "deployTx": "0xdc1f6e8f6fa9b75452d4779c975c21bee889aeba1413ab8066045a4dc90314dc",
  "policy": {
   "minWidth": 120,
   "maxWidth": 2100,
@@ -16,12 +16,18 @@
   "cooldown": 3600,
   "maxMovesPerDay": 6,
   "maxMintFee": 300000000,
-  "scoreWindows": 6
+  "scoreWindows": 12
  },
- "deployedAt": "2026-12-05T16:22:06.548Z",
- "associateTx": "0x2a37b6c37f1d303c009a14376932dde702740325f57319851ca726688b3b4a3d",
- "vaultAccountId": "0.0.11748383",
- "topicId": "0.0.11748387",
+ "deployedAt": "2026-12-06T12:02:38.500Z",
+ "associateTx": "0xc99aa13db8fa5bfbdf90a0a13691c9c33feaa5b86af288a865e8edb10f36b969",
+ "handover": {
+  "N": 12,
+  "M": 100,
+  "P": 3
+ },
+ "handoverTx": "0x56dcc453d468fd9fc2792414897eed9f2102a71f90c2a0f669c306497b710729",
+ "vaultAccountId": "0.0.11761925",
+ "topicId": "0.0.11761937",
  "network": "testnet",
  "chainId": 296,
  "owner": "0x59d06C0fC0D148FE936C432aBb9A21476320Ca97",

@@ -361,6 +361,89 @@ contract TrikalArenaTest is Test {
         }
     }
 
+    // ------------------------------------------------- sticky handover (test 3)
+
+    function test_stickyChallengerNeedsMarginForPWindowsInARow() public {
+        v.setHandover(100, 3);
+        _settle(0, 150, 0); // v1 leads by 150 > 100: streak 1
+        assertEq(v.leader(), RULE);
+        assertEq(v.challenger(), V1);
+        assertEq(v.streak(), 1);
+        _settle(0, 0, 0); // still 150 ahead: streak 2
+        assertEq(v.leader(), RULE);
+        _settle(0, 0, 0); // streak 3: hands over
+        assertEq(v.leader(), V1);
+        assertEq(v.challenger(), v.NO_CHALLENGER());
+    }
+
+    function test_stickyLeadWithinMarginKeepsTheLeader() public {
+        v.setHandover(100, 1);
+        _settle(0, 100, 0); // exactly the margin is not enough
+        assertEq(v.leader(), RULE);
+        _settle(0, 1, 0); // 101 > 100
+        assertEq(v.leader(), V1);
+    }
+
+    function test_stickyStreakResetsWhenTheLeadFades() public {
+        v.setHandover(100, 3);
+        _settle(0, 150, 0);
+        _settle(0, 0, 0); // streak 2
+        _settle(0, -100, 0); // v1 only 50 ahead: reset
+        assertEq(v.streak(), 0);
+        _settle(0, 200, 0); // last 3 windows: v1 0 - 100 + 200 = 100, not more than the margin
+        assertEq(v.leader(), RULE);
+    }
+
+    function test_stickyANewChallengerRestartsTheStreak() public {
+        v.setHandover(100, 2);
+        _settle(0, 150, 0); // v1 streak 1
+        _settle(0, 0, 300); // v2 now best: streak restarts at 1 for v2
+        assertEq(v.challenger(), V2);
+        assertEq(v.streak(), 1);
+        assertEq(v.leader(), RULE);
+        _settle(0, 0, 0);
+        assertEq(v.leader(), V2);
+    }
+
+    function test_onlyTheOwnerSetsTheHandover() public {
+        vm.prank(agent);
+        vm.expectRevert(TrikalArena.NotOwner.selector);
+        v.setHandover(100, 3);
+        vm.expectRevert(TrikalArena.BadHandover.selector);
+        v.setHandover(100, 0);
+        vm.expectRevert(TrikalArena.BadHandover.selector);
+        v.setHandover(-1, 3);
+    }
+
+    /// The contract picks the same leader as test 3's registered simulator (replay/src/test3.ts
+    /// leaders()) for any scores: N = scoreWindows = 3 here, margin M, P windows in a row.
+    function testFuzz_stickyMatchesTheRegisteredSimulator(int64[24] memory raw, uint16 m, uint8 p) public {
+        int64 M = int64(uint64(bound(m, 0, 3000)));
+        uint8 P = uint8(bound(p, 1, 4));
+        v.setHandover(M, P);
+        int256[3][8] memory rec;
+        uint8 lead = RULE;
+        uint8 pending = type(uint8).max;
+        uint8 st;
+        for (uint256 w; w < 8; ++w) {
+            int64 a = int64(bound(raw[w * 3], -2000, 2000));
+            int64 b = int64(bound(raw[w * 3 + 1], -2000, 2000));
+            int64 c = int64(bound(raw[w * 3 + 2], -2000, 2000));
+            _settle(a, b, c);
+            rec[w] = [int256(a), int256(b), int256(c)];
+            int256[3] memory sums;
+            for (uint256 k = (w >= 2 ? w - 2 : 0); k <= w; ++k) for (uint256 j; j < 3; ++j) sums[j] += rec[k][j];
+            uint8 best = lead;
+            for (uint8 j; j < 3; ++j) if (sums[j] > sums[best]) best = j;
+            if (best != lead && sums[best] - sums[lead] > M) {
+                st = pending == best ? st + 1 : 1;
+                pending = best;
+                if (st >= P) (lead, pending, st) = (best, type(uint8).max, 0);
+            } else (pending, st) = (type(uint8).max, 0);
+            assertEq(v.leader(), lead);
+        }
+    }
+
     // ------------------------------------------------------------ fuzz
 
     /// Whatever the agent proposes, an executed move always respects the width limits.

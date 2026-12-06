@@ -121,6 +121,120 @@
    "hash": "0xccd19be0f680c48df55c139662dde29e65655746f89bd1e9e38b16bb89207157",
    "value": "score=-51.75bps over the last 1 windows; rule manages the money; windows=1 at=2026-12-05T19:53Z",
    "at": "2026-12-05T19:53:25.848Z"
+  },
+  {
+   "id": "trikal.eth",
+   "hash": "0xb57f1f59031c231f7f8d61a3363fc4cfc73adea9042d6d9a91684a1564de6d49",
+   "value": "leader=rule rule=+61.34bps v1=+61.34bps v2=+61.34bps windows=2 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-05T20:05Z",
+   "at": "2026-12-05T20:06:26.821Z"
+  },
+  {
+   "id": "rule",
+   "hash": "0xc5f5af511cb6d3e0cbdaea6cebc2fc6b367ad03ec5315f36821dd9c623bcf5a7",
+   "value": "score=+61.34bps over the last 2 windows; manages the money; windows=2 at=2026-12-05T20:06Z",
+   "at": "2026-12-05T20:07:06.260Z"
+  },
+  {
+   "id": "v1",
+   "hash": "0x44bf2bd97678f2bddaf3d3b87e6ef58632b495e62e3c39b093847562f03a9750",
+   "value": "score=+61.34bps over the last 2 windows; rule manages the money; windows=2 at=2026-12-05T20:07Z",
+   "at": "2026-12-05T20:07:26.637Z"
+  },
+  {
+   "id": "v2",
+   "hash": "0xaa45e64f6a2c6da5465b77ab4c79733429f38625f990eb8e4de54dc22600a04e",
+   "value": "score=+61.34bps over the last 2 windows; rule manages the money; windows=2 at=2026-12-05T20:07Z",
+   "at": "2026-12-05T20:07:51.234Z"
+  },
+  {
+   "id": "trikal.eth",
+   "hash": "0xb1a9ec30c8d72e8cb511e1c526de57f9f17641b3d4412435c55a7b11128cddc1",
+   "value": "leader=rule rule=+229.46bps v1=+164.16bps v2=+229.46bps windows=3 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-06T00:40Z",
+   "at": "2026-12-06T00:40:37.520Z"
+  },
+  {
+   "id": "rule",
+   "hash": "0xe48c30a67aef1ec92082c18a26a005b1af73a8cfc12e4ad6193597926d7a91ec",
+   "value": "score=+229.46bps over the last 3 windows; manages the money; windows=3 at=2026-12-06T00:40Z",
+   "at": "2026-12-06T00:41:02.182Z"
+  },
+  {
+   "id": "v1",
+   "hash": "0x7cbca29bf3d6f8d2550dc3483e60e61b73a9a12b9e360244d507e328d00b8788",
+   "value": "score=+164.16bps over the last 3 windows; rule manages the money; windows=3 at=2026-12-06T00:41Z",
+   "at": "2026-12-06T00:41:26.458Z"
+  },
+  {
+   "id": "v2",
+   "hash": "0xb69ab21fa7deaaadc0a4995854993aa35b3cad173d871747178e8f8e65d8e3c5",
+   "value": "score=+229.46bps over the last 3 windows; rule manages the money; windows=3 at=2026-12-06T00:41Z",
+   "at": "2026-12-06T00:41:51.874Z"
+  },
+  {
+   "id": "trikal.eth",
+   "hash": "0xb420d996b22369baf547f6f930a2e0d835018375b0b501e7c512b449bf0902e5",
+   "value": "leader=rule rule=-107.52bps v1=-258.02bps v2=-107.52bps windows=4 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-06T04:42Z",
+   "at": "2026-12-06T04:42:37.288Z"
+  },
+  {
+   "id": "rule",
+   "hash": "0x987c568a106adf857183331f9268b215268ffa27ac1a9809895db9fde69a4f4d",
+   "value": "score=-107.52bps over the last 4 windows; manages the money; windows=4 at=2026-12-06T04:42Z",
+   "at": "2026-12-06T04:43:14.608Z"
+  },
+  {
+   "id": "v1",
+   "hash": "0xea4eab70d44dab8fa980a55e982ac35254c76a18bc583976cb007543d36ed32f",
+   "value": "score=-258.02bps over the last 4 windows; rule manages the money; windows=4 at=2026-12-06T04:43Z",
+   "at": "2026-12-06T04:43:39.159Z"
+  },
+  {
+   "id": "trikal.eth",
+   "hash": "0x07cef62afec2e20fb826fb1ac20390506517760931cfba66f8935733c3c81e0a",
+   "value": "leader=rule rule=-326.37bps v1=-408.39bps v2=-326.37bps windows=5 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-06T07:44Z",
+   "at": "2026-12-06T07:44:26.652Z"
+  },
+  {
+   "id": "rule",
+   "hash": "0x66d419b2e2c2dbdaddadfa0ce99834873569a6b2d5186df82ebf894c9a929aa8",
+   "value": "score=-326.37bps over the last 5 windows; manages the money; windows=5 at=2026-12-06T07:44Z",
+   "at": "2026-12-06T07:44:51.477Z"
+  },
+  {
+   "id": "v1",
+   "hash": "0xf3a46d47ac7c69e237cc2cfda240d5914356c7b7b36f1f3a0400b35a7add40f1",
+   "value": "score=-408.39bps over the last 5 windows; rule manages the money; windows=5 at=2026-12-06T07:44Z",
+   "at": "2026-12-06T07:45:16.684Z"
+  },
+  {
+   "id": "v2",
+   "hash": "0x764ea91cfe6ba0cdc6465bb6c992ef00079b42241371ac06555b393722c9ae21",
+   "value": "score=-326.37bps over the last 5 windows; rule manages the money; windows=5 at=2026-12-06T07:45Z",
+   "at": "2026-12-06T07:45:37.989Z"
+  },
+  {
+   "id": "trikal.eth",
+   "hash": "0xed494319bdcb20f933ab5b8c1c56a73118deec7bbfd75d45b8e8524a6f8243d5",
+   "value": "leader=rule rule=-298.41bps v1=-388.50bps v2=-298.41bps windows=6 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-06T11:46Z",
+   "at": "2026-12-06T11:46:30.104Z"
+  },
+  {
+   "id": "rule",
+   "hash": "0x9af0ed7c8ae25be5e6f1adee8a481525c0ebb908cb7b09e4d0fda3445680ab80",
+   "value": "score=-298.41bps over the last 6 windows; manages the money; windows=6 at=2026-12-06T11:46Z",
+   "at": "2026-12-06T11:46:50.736Z"
+  },
+  {
+   "id": "v1",
+   "hash": "0x6b16595d94497699c8c8052639aa178e6bd4ba13e7dc3ea0a5bc5fe8319822f4",
+   "value": "score=-388.50bps over the last 6 windows; rule manages the money; windows=6 at=2026-12-06T11:46Z",
+   "at": "2026-12-06T11:47:29.226Z"
+  },
+  {
+   "id": "v2",
+   "hash": "0xe78323728979e9cf49d17425b8d0e9224474ccbc3091bfec1ecf3d22b6cf0b27",
+   "value": "score=-298.41bps over the last 6 windows; rule manages the money; windows=6 at=2026-12-06T11:47Z",
+   "at": "2026-12-06T11:47:49.363Z"
   }
  ]
 }

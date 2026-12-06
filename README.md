@@ -4,7 +4,7 @@
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has the best recent record.
 
-[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11748387) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
+[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11761937) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
 ---
 
@@ -207,8 +207,9 @@ npm run verify                                    # hash chain, every proposal v
 |---|---|
 | Live page | https://trikal.aexiz.in/ |
 | Demo video | TODO(live) |
-| Arena vault (Hedera testnet) | [`0xeE78…7ee6`](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6) |
-| Arena decision log (HCS) | topic [`0.0.11748387`](https://hashscan.io/testnet/topic/0.0.11748387) |
+| Arena vault (Hedera testnet), sticky handover (test 3) | [`0xa1ce…c6Ad`](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) |
+| Arena decision log (HCS) | topic [`0.0.11761937`](https://hashscan.io/testnet/topic/0.0.11761937) |
+| First arena (switch on any lead; retired after test 3, history) | [`0xeE78…7ee6`](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6), topic [`0.0.11748387`](https://hashscan.io/testnet/topic/0.0.11748387) |
 | First vault and its log (history) | [`0x6696…68BD`](https://hashscan.io/testnet/contract/0x6696004bb694789973a5316aed3A37f8197A68BD), topic [`0.0.11747455`](https://hashscan.io/testnet/topic/0.0.11747455) |
 | Agents | `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`; ERC-8004 #371, #372, #373 on Hedera testnet ([`deployments/agents.json`](deployments/agents.json)) |
 | Test 1 | [`replay/data/preregistration.json`](replay/data/preregistration.json) (commit `f1e09e0`), [`replay/data/result.json`](replay/data/result.json) |

@@ -57,7 +57,7 @@ export async function runScore() {
     const windows = Number(await v.scoreCount());
     for (const [j, id] of STRATEGIES.entries()) {
       if (!ens.agentWriters?.[id]) continue;
-      const own = `score=${fmt(sums[j])} over the last ${Math.min(windows, 6)} windows; ${leader === id ? "manages the money" : `${leader} manages the money`}; windows=${windows} at=${new Date().toISOString().slice(0, 16)}Z`;
+      const own = `score=${fmt(sums[j])} over the last ${Math.min(windows, Number((await v.policy()).scoreWindows))} windows; ${leader === id ? "manages the money" : `${leader} manages the money`}; windows=${windows} at=${new Date().toISOString().slice(0, 16)}Z`;
       try {
         execFileSync("npx", ["tsx", "agent/src/governed.ts", "score-agent", `${id} ${own}`], { stdio: "inherit" });
       } catch (e: any) {

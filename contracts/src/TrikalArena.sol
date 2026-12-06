@@ -10,6 +10,9 @@ import {INonfungiblePositionManager, IUniswapV3PoolSlot0, IERC20Min, IHederaToke
 /// strategy's result for each window, computed from public market data. The vault follows the
 /// strategy with the best sum over the most recent windows (the leader). Ties keep the current
 /// leader, and the rule leads first, so an AI gets the money only by out-scoring the rule.
+/// Sticky handover (test 3, replay/data/preregistration-v3.json): a challenger takes over only when
+/// its recent sum beats the leader's by more than `handoverMargin`, at `handoverConfirms` settled
+/// windows in a row. With the defaults (margin 0, one confirmation) any strict lead hands over.
 /// A proposal is accepted only on behalf of the leader; it is then checked against the owner's
 /// limits, waits a fixed delay, is checked again, and only then moves the liquidity.
 /// Same money-handling code as TrikalVault (the first, two-way version, kept as history).
@@ -101,6 +104,12 @@ contract TrikalArena {
     uint64 public movesDay; // UTC day index of movesToday
     uint8 public movesToday;
 
+    int64 public handoverMargin; // hundredths of a bp; a challenger must lead by more than this
+    uint8 public handoverConfirms = 1; // settled windows in a row the challenger must lead by the margin
+    uint8 public challenger = NO_CHALLENGER; // strategy currently building a streak
+    uint8 public streak; // its windows in a row so far
+    uint8 public constant NO_CHALLENGER = type(uint8).max;
+
     Decision[] internal _decisions;
     Score[] internal _scores;
 
@@ -121,6 +130,8 @@ contract TrikalArena {
     );
     event Settled(uint256 indexed scoreId, uint64 fromDecision, uint64 toDecision, int64[4] bps, int64 holdBps, bytes32 evidenceHash);
     event LeaderChanged(uint8 from, uint8 to, int256[4] sums);
+    event Challenge(uint8 challenger, uint8 streak, int256[4] sums);
+    event HandoverSet(int64 margin, uint8 confirms);
     event StrategyAdmitted(uint8 strategy);
     event PolicyChanged(Policy policy);
     event RoleChanged(bytes32 role, address account);
@@ -139,6 +150,7 @@ contract TrikalArena {
     error TransferFailed();
     error BadScores();
     error BadStrategyCount();
+    error BadHandover();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -201,6 +213,16 @@ contract TrikalArena {
     function setPolicy(Policy calldata p) external onlyOwner {
         policy = p;
         emit PolicyChanged(p);
+    }
+
+    /// @notice Set the sticky handover. Resets any challenge in progress.
+    function setHandover(int64 margin, uint8 confirms) external onlyOwner {
+        if (margin < 0 || confirms == 0) revert BadHandover();
+        handoverMargin = margin;
+        handoverConfirms = confirms;
+        challenger = NO_CHALLENGER;
+        streak = 0;
+        emit HandoverSet(margin, confirms);
     }
 
     /// @notice Open one more seat for a strategy. Its scores count from the next settled window.
@@ -333,13 +355,24 @@ contract TrikalArena {
         emit Settled(scoreId, fromDecision, toDecision, b, holdBps, evidenceHash);
 
         int256[4] memory sums = recentSums();
-        uint8 next = leader;
+        uint8 best = leader;
         for (uint8 j; j < strategyCount; ++j) {
-            if (sums[j] > sums[next]) next = j; // strictly better; ties keep the current leader
+            if (sums[j] > sums[best]) best = j; // strictly better; ties keep the current leader
         }
-        if (next != leader) {
-            emit LeaderChanged(leader, next, sums);
-            leader = next;
+        if (best != leader && sums[best] - sums[leader] > handoverMargin) {
+            streak = challenger == best ? streak + 1 : 1;
+            challenger = best;
+            if (streak >= handoverConfirms) {
+                emit LeaderChanged(leader, best, sums);
+                leader = best;
+                challenger = NO_CHALLENGER;
+                streak = 0;
+            } else {
+                emit Challenge(best, streak, sums);
+            }
+        } else {
+            challenger = NO_CHALLENGER;
+            streak = 0;
         }
     }
 

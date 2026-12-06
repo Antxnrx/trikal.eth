@@ -19,7 +19,8 @@ Every number shown publicly must come from this file or from live data.
 | Test 2 registration | commit 5c6c5d9, span 2026-06-08..2026-09-06, data sha256 0873e29d…, v2 prompt 612d613b… | replay/data/preregistration-v2.json | 2026-12-05 |
 | Test 2 result | v2-rule +2.21 bps/window CI -0.29..4.55 (no clear difference); v1-rule -2.33 CI -5.13..1.06; arena-rule -12.18 CI -14.44..-8.61 (worse); 136 leader changes in 539 windows | replay/data/result-v2.json | 2026-12-05 |
 | Test 2 returns | v2 -5.7%, rule -16.3%, v1 -26.5%, arena -56.7%, hold -0.6%; moves 17/27/63/156 | replay/data/result-v2.json | 2026-12-05 |
-| Arena vault (Hedera testnet) | 0xeE78E068262F75736894C147F3a0940194eB7ee6, topic 0.0.11748387, rule leads first | deployments/testnet.json | 2026-12-05 |
+| Arena vault (Hedera testnet) | 0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad, topic 0.0.11761937, sticky handover N=12, M=100 bps, P=3; rule leads first | deployments/testnet.json | 2026-12-06 |
+| First arena (retired 2026-12-06 after test 3) | 0xeE78E068262F75736894C147F3a0940194eB7ee6, topic 0.0.11748387 | deployments/testnet-arena1.json | 2026-12-05 |
 | Arena break tests | not the leader 0xad23…, too wide 0x3f89…, too narrow 0xe8af… | HashScan | 2026-12-05 |
 | Agent identities | ERC-8004 on Hedera testnet #371 rule, #372 v1, #373 v2; rule/v1/v2.trikal.eth linked (ENSIP-25) | deployments/agents.json; ens.ts read | 2026-12-05 |
 | ERC-8004 on Hedera testnet | IdentityRegistry 0x8004A818… = contract 0.0.7919997, code present | eth_getCode via hashio | 2026-12-05 |

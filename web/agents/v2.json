@@ -14,11 +14,11 @@
   },
   {
    "name": "arena vault",
-   "endpoint": "eip155:296:0xeE78E068262F75736894C147F3a0940194eB7ee6"
+   "endpoint": "eip155:296:0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad"
   },
   {
    "name": "decision log",
-   "endpoint": "hedera:testnet:0.0.11748387"
+   "endpoint": "hedera:testnet:0.0.11761937"
   }
  ],
  "registrations": [
