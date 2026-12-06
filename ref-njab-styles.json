@@ -1,0 +1,58 @@
+{
+  "body": {
+    "fontFamily": "Inter, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "fontStyle": "normal",
+    "letterSpacing": "normal",
+    "lineHeight": "normal",
+    "color": "rgb(242, 239, 232)",
+    "background": "rgb(18, 18, 17)"
+  },
+  "h1": {
+    "fontFamily": "Newsreader, Georgia, serif",
+    "fontSize": "84px",
+    "fontWeight": "400",
+    "fontStyle": "normal",
+    "letterSpacing": "-2.184px",
+    "lineHeight": "84px",
+    "color": "rgb(242, 239, 232)",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "h2": {
+    "fontFamily": "Newsreader, Georgia, serif",
+    "fontSize": "60px",
+    "fontWeight": "400",
+    "fontStyle": "normal",
+    "letterSpacing": "-1.32px",
+    "lineHeight": "61.2px",
+    "color": "rgb(242, 239, 232)",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "p": {
+    "fontFamily": "\"IBM Plex Mono\", monospace",
+    "fontSize": "11px",
+    "fontWeight": "500",
+    "fontStyle": "normal",
+    "letterSpacing": "1.54px",
+    "lineHeight": "15.4px",
+    "color": "rgb(143, 163, 255)",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "nav": {
+    "fontFamily": "Inter, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "fontStyle": "normal",
+    "letterSpacing": "normal",
+    "lineHeight": "normal",
+    "color": "rgb(242, 239, 232)",
+    "background": "rgba(0, 0, 0, 0)"
+  },
+  "bodyBg": "rgb(18, 18, 17)",
+  "fonts": [
+    "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap",
+    "https://neverjustabuilding.org/css/story.css"
+  ],
+  "rootVars": ":root { --bg: #FFFFFF; --bgr: 255,255,255; --ink: #1B1B1A; --mute: #5E594F; --acc: #2B47C8; --rule: #E6E1D6; --rule2: #CFC8BA; --paper: #FAF8F3; --paperEdge: #EEE9DE; --band: #1B1B1A; --bandInk: #FAF8F3; --bandMute: rgba(250,248,243,.74); --bandRule: rgba(250,248,243,.3); --bandAcc: #9DB0FF; --hzB: #6F8BFF; background: var(--bg); color: var(--ink); }\n:root { --gut: max(22px, 4.4vw); --mute2: rgba(94, 89, 79, .72); --shade: 255, 255, 255; --k-dc: #2B47C8; --k-fossil: #1B1B1A; --k-clean: #B0AA9E; --k-people: #8A8478; }"
+}

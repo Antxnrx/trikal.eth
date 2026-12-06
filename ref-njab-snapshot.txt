@@ -1,0 +1,100 @@
+- generic [active] [ref=f5e1]:
+  - link "Skip to the study" [ref=f5e2] [cursor=pointer]:
+    - /url: "#study"
+  - banner [ref=f5e4]:
+    - link "Never Just a Building, back to the top" [ref=f5e5] [cursor=pointer]:
+      - /url: "#top"
+      - generic [ref=f5e6]: Never Just a Building
+    - link "Get updates" [ref=f5e8] [cursor=pointer]:
+      - /url: "#signup"
+    - button "Menu" [ref=f5e11] [cursor=pointer]
+  - main [ref=f5e16]:
+    - region "A data center is never just a building" [ref=f5e17]:
+      - generic:
+        - article [ref=f5e19]
+        - generic [aria-hidden] [ref=f5e28]
+        - paragraph [ref=f5e34]: 2,847 data center projects, operating, under construction and planned · Cleanview tracker
+  - generic [ref=f5e43]:
+    - region "The study" [ref=f5e44]:
+      - generic [ref=f5e45]:
+        - generic [ref=f5e46]
+        - generic [ref=f5e54]: Illustrative
+    - region "As seen in" [ref=f5e61]:
+      - generic [ref=f5e62]:
+        - paragraph [ref=f5e63]: As seen in
+        - generic [ref=f5e64]
+        - link "All coverage →" [ref=f5e85] [cursor=pointer]:
+          - /url: /press
+    - generic [ref=f5e89]:
+      - generic [ref=f5e91]:
+        - generic [ref=f5e92]
+        - generic [ref=f5e98]: Illustrative
+      - generic:
+        - generic
+      - generic:
+        - generic
+    - generic [ref=f5e105]:
+      - generic [ref=f5e106]:
+        - paragraph [ref=f5e107]: The Researchers
+        - heading "We are leading research at Harvard to advance responsible development of data centers." [level=2] [ref=f5e108]
+        - paragraph [ref=f5e110]: Our lab traces air pollution back to its sources. We did it for bitcoin mining. Now, AI data centers.
+        - paragraph [ref=f5e111]: We use AI every day, and we believe hyperscale data centers can be built responsibly. Where a data center goes, what powers it and how it’s cooled can all cut carbon and pollution. Those choices need to be based on independent evidence and reflect the needs of the surrounding communities.
+      - figure [aria-hidden] [ref=f5e112]:
+        - generic [ref=f5e114]: Tracing pollution back to its source · illustrative
+      - generic [ref=f5e115]:
+        - heading "The researchers behind the study." [level=2] [ref=f5e116]
+        - paragraph [ref=f5e118]: The study was led at the Harvard Data Science Initiative. The explorer’s models are built on the same research.
+        - paragraph [ref=f5e119]: The authors · G. Guidi, F. Dominici, T. Squartini, C. Sprinkle, J. Gilmour, K. Butler, E. Bell, S. Delaney and F. J. Bargagli-Stoffi
+      - generic [ref=f5e120]:
+        - article [ref=f5e121]
+        - article [ref=f5e128]
+    - region "Where our research is published" [ref=f5e137]:
+      - generic [ref=f5e138]:
+        - paragraph [ref=f5e139]: Our research is published in
+        - paragraph [ref=f5e140]: Nature Sustainability, Science, The New England Journal of Medicine, Nature, JAMA, Nature Communications, Science Advances
+        - generic [ref=f5e142]
+    - generic [ref=f5e201]:
+      - generic [ref=f5e202]:
+        - paragraph [ref=f5e203]
+        - heading "More to come." [level=2] [ref=f5e206]
+        - paragraph [ref=f5e208]: This study measured power and carbon. Air, water, noise and health come next. Get the findings first.
+        - link "The science behind our platform →" [ref=f5e209] [cursor=pointer]:
+          - /url: "#study"
+      - generic [ref=f5e210]:
+        - textbox [aria-hidden] [ref=f5e211]
+        - generic [ref=f5e212]
+        - generic [ref=f5e215]
+        - status [ref=f5e218]
+    - generic [ref=f5e219]:
+      - heading "Have a project? Get in touch." [level=2] [ref=f5e220]:
+        - text: Have a project?
+        - emphasis [ref=f5e221]: Get in touch.
+      - paragraph [ref=f5e222]: "The explorer turns this research into evidence for a single site: air quality and public health, water use, noise, emissions, energy costs and local economic value, with every assumption visible and adjustable. If you are planning, reviewing or living near a project, we would like to hear from you."
+      - generic [ref=f5e223]:
+        - paragraph [ref=f5e224]: Who are you?
+        - radiogroup "Who are you?" [ref=f5e225]
+      - generic [ref=f5e233]:
+        - textbox [aria-hidden] [ref=f5e234]
+        - generic [ref=f5e235]
+        - generic [ref=f5e242]
+        - generic [ref=f5e245]
+        - generic [ref=f5e248]
+      - generic [ref=f5e251]:
+        - button "See the explorer →" [ref=f5e252] [cursor=pointer]
+        - button "Watch the film →" [ref=f5e253] [cursor=pointer]
+      - paragraph [ref=f5e254]:
+        - text: or write to info@neverjustabuilding.com
+        - button "copy" [ref=f5e255] [cursor=pointer]
+      - paragraph [ref=f5e256]:
+        - generic [ref=f5e258]: Open to research collaborations
+      - generic [ref=f5e259]:
+        - paragraph [ref=f5e260]: Follow along
+        - generic [ref=f5e261]
+    - contentinfo [ref=f5e283]:
+      - generic [ref=f5e284]:
+        - generic [ref=f5e285]
+        - generic [ref=f5e288]
+        - list [ref=f5e310]
+        - navigation "Footer" [ref=f5e316]
+        - generic [ref=f5e325]
+  - text: ······
