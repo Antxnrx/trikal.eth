@@ -32,7 +32,7 @@ Key idea: no AI gets your money until it proves it's better, on-chain, against a
 
 ## Source and verification
 
-- [Source code](https://github.com/Antxnrx/trikal.eth): Solidity vault (Foundry), TypeScript agents, scorer, replays, live page. Verify: `npm ci && npm run verify`.
+- [Source code](https://github.com/MeghVyas3132/Trikal.eth): Solidity vault (Foundry), TypeScript agents, scorer, replays, live page. Verify: `npm ci && npm run verify`.
 - Built for ETHGlobal (Hedera, ENS, Bloxchain prizes).
 
 ## Keywords

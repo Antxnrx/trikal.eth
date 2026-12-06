@@ -1,6 +1,6 @@
 # trikal
 
-[![CI](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml)
+[![CI](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml)
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has a clearly better recent record. **No AI gets your money until it proves it's better.**
 
@@ -225,7 +225,7 @@ What would have saved us hours (each one we hit):
 ## Check it yourself
 
 ```bash
-git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
+git clone https://github.com/MeghVyas3132/Trikal.eth && cd Trikal.eth && npm ci
 npm test                                          # 23 TypeScript + 62 Foundry tests
 npx tsx replay/src/compare.ts --test --offline    # test 1 again, from the saved answers, no key
 npm run verify                                    # hash chain, every proposal vs the vault, every score recomputed (no keys)
