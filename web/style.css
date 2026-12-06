@@ -68,9 +68,10 @@ nav.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: cen
 
 /* ── hero: the board ──────────────────────────────────────── */
 .hero { padding: clamp(24px, 3vw, 40px) clamp(16px, 4vw, 48px) var(--sp-7); max-width: 1480px; margin: 0 auto; }
-.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-6) var(--sp-7); align-items: end; margin-bottom: var(--sp-5); }
-h1 { margin: 0 0 var(--sp-4); font: 760 clamp(2rem, 3.5vw, 3.35rem)/1.02 var(--display); font-stretch: 118%; letter-spacing: -.028em; max-width: 21ch; text-wrap: balance; }
-.sub { margin: 0; max-width: 62ch; color: var(--on-ink-2); font-size: clamp(15px, 1.15vw, 17.5px); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5) var(--sp-7); align-items: end; margin-bottom: var(--sp-4); }
+h1 { margin: 0 0 var(--sp-3); font: 760 clamp(1.9rem, 3.2vw, 3.1rem)/1.02 var(--display); font-stretch: 118%; letter-spacing: -.028em; max-width: 22ch; text-wrap: balance; }
+.hero-copy .actions { margin-top: var(--sp-4); }
+.sub { margin: 0; max-width: 64ch; color: var(--on-ink-2); font-size: clamp(15px, 1.15vw, 17.5px); }
 .clock { display: grid; grid-template-columns: auto auto; border: 1px solid var(--ink-line); background: var(--ink-2); }
 .clock-face, .clock-side { display: flex; flex-direction: column; gap: 6px; padding: var(--sp-4) var(--sp-5); }
 .clock-face { border-right: 1px solid var(--ink-line); background: linear-gradient(var(--ink-3), var(--ink-2)); }
@@ -80,6 +81,7 @@ h1 { margin: 0 0 var(--sp-4); font: 760 clamp(2rem, 3.5vw, 3.35rem)/1.02 var(--d
 .on-move { font: 760 clamp(1.9rem, 3vw, 2.6rem)/1 var(--display); font-stretch: 125%; color: var(--c, var(--on-ink)); }
 .clock-stats { font-size: 13px; color: var(--on-ink-2); }
 .clock-stats b { font: 600 13px var(--mono); color: var(--on-ink); }
+@media (max-width: 600px) { .sub { font-size: 15px; } .hero-copy .actions .btn { flex: 1 1 auto; justify-content: center; } }
 @media (max-width: 860px) { .hero-top { grid-template-columns: 1fr; } .clock { justify-self: stretch; grid-template-columns: 1fr 1fr; } }
 
 .board-wrap { border-top: 1px solid var(--ink-line); padding-top: var(--sp-3); }
@@ -154,7 +156,7 @@ h1 { margin: 0 0 var(--sp-4); font: 760 clamp(2rem, 3.5vw, 3.35rem)/1.02 var(--d
 }
 .board-note { margin: var(--sp-2) 0 0; font-size: 12.5px; color: var(--on-ink-2); max-width: 110ch; }
 
-.hero-proof { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3) var(--sp-6); align-items: center; margin-top: var(--sp-5); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--ink-line); background: var(--ink-2); }
+.hero-proof { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3) var(--sp-6); align-items: center; margin-top: var(--sp-5); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--ink-line); background: var(--ink-2); }
 .verify { margin: 0; padding-left: 30px; position: relative; font-size: 15px; color: var(--on-ink); max-width: 100ch; }
 .verify::before { content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border: 1.5px solid var(--on-ink-2); }
 .verify.ok::before { background: var(--v2); border-color: var(--v2); clip-path: none; }

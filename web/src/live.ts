@@ -16,7 +16,7 @@ let H = 420;
 let PAD = { l: 6, r: 132, t: 26, b: 30 };
 function size(svg: SVGSVGElement) {
   W = Math.max(300, Math.round(svg.parentElement!.clientWidth));
-  H = W < 600 ? 300 : W < 1000 ? 380 : 430;
+  H = W < 600 ? 300 : W < 1000 ? 360 : 390;
   PAD = { l: 4, r: W < 600 ? 74 : 132, t: 26, b: 30 };
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 }
@@ -149,7 +149,7 @@ function draw() {
   const svg = root.querySelector("svg.mk-chart") as SVGSVGElement;
   size(svg);
   const t0 = first.t;
-  const t1 = Math.max(nextAt, last.t + 300) + 600;
+  const t1 = Math.max(nextAt, last.t + 300) + 60;
   const plotW = W - PAD.l - PAD.r;
   const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * plotW;
   const per = plotW / ((t1 - t0) / 300); // px per 5-minute candle
@@ -207,7 +207,7 @@ function draw() {
   for (let k = 0; k <= 4; k++) {
     const v = lo + ((hi - lo) * k) / 4;
     add("line", { x1: PAD.l, x2: W - PAD.r, y1: y(v), y2: y(v), class: "mk-grid" });
-    add("text", { x: W - PAD.r + 8, y: y(v) + 4, class: "mk-axis" }).textContent = fmt(v, 4);
+    if (Math.abs(y(v) - y(candles.at(-1)!.c)) > 16) add("text", { x: W - PAD.r + 8, y: y(v) + 4, class: "mk-axis" }).textContent = fmt(v, 4);
   }
 
   // ranges: the vault's (the holder's) filled, the others outlined, each from when it was set
