@@ -8,7 +8,7 @@
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **In trikal, AI agents make that call.** Every 4 hours, two AI agents read the live SaucerSwap pool and decide whether moving the liquidity band will earn more in fees than the 30 bps the move costs, and where to put it, and they write down why. A vault contract on Hedera executes the call of whichever player has the better public record, within the owner's limits. The third player is a simple volatility rule, which holds the money first: **an AI takes over only by proving, on-chain, that its calls are better.** Every decision, reason and score is public and checkable.
 
-[Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11761937) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
+[Live page](https://trikal.aexiz.in/) · demo video: on the ETHGlobal project page · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11761937) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
 > **An AI decision, executed on Hedera.** In the **v1 sleeve**, a second, small vault that v1 manages directly under the same on-chain limits, v1 chose a ±3% band skewed 30% upward: *"price rose 2.27% in 4h with volume 15% above avg, so a narrow, upward-skewed range should earn fees >30 bps move cost"*. The vault checked it against the owner's limits, waited the 60-second delay, re-checked the price and minted the position: [propose](https://hashscan.io/testnet/transaction/0x135931a61acda549a9908ddc2b8ebba7a718e99366a727da393352904d598fcf) → [execute](https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db) (6 Dec, 15:37 UTC). The decision is on its own HCS topic [0.0.11764590](https://hashscan.io/testnet/topic/0.0.11764590). The main arena still hands its money to an AI only on merit. Code: [`agent/src/sleeve.ts`](agent/src/sleeve.ts).
 
@@ -243,7 +243,7 @@ npm run verify                                    # hash chain, every proposal v
 |---|---|
 | Live page | https://trikal.aexiz.in/ |
 | MCP endpoint (read-only) | https://trikal.aexiz.in/mcp (listed on trikal.eth as `agent-endpoint[mcp]`) |
-| Demo video | TODO(live) |
+| Demo video | On the ETHGlobal project page (Agentic Markets) |
 | Arena vault (Hedera testnet), sticky handover (test 3) | [`0xa1ce…c6Ad`](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) |
 | Arena decision log (HCS) | topic [`0.0.11761937`](https://hashscan.io/testnet/topic/0.0.11761937) |
 | First arena (switch on any lead; retired after test 3, history) | [`0xeE78…7ee6`](https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6), topic [`0.0.11748387`](https://hashscan.io/testnet/topic/0.0.11748387) |
