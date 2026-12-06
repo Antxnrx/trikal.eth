@@ -82,22 +82,17 @@
   </div>
 </nav>
 
-<!-- ── Hero — full viewport with animated canvas ─────────────────────────── -->
-<section class="hero scene-hero" id="top" aria-label="Live competition status">
-  <canvas id="hero-canvas" aria-hidden="true"></canvas>
-
+<!-- ── Hero ───────────────────────────────────────────────────────────────── -->
+<section class="hero" id="top" aria-label="Live competition status">
   <div class="hero-inner">
     <div class="hero-left">
-      <p class="scene-eyebrow">
+      <p class="hero-kicker">
         <span class="live-dot" aria-hidden="true"></span>
         Hedera Testnet &nbsp;·&nbsp; SaucerSwap V2 &nbsp;·&nbsp; Open Arena
       </p>
-      <h1>
-        <span class="sh1-line">Three strategies.</span>
-        <span class="sh1-line">One vault.</span>
-        <span class="sh1-line">The score <em>decides.</em></span>
-      </h1>
-      <p class="sub" id="where">Loading live state…</p>
+      <h1>Three strategies.<br>One vault.<br>The score <em>decides.</em></h1>
+      <p class="sub">A volatility rule and two AI agents compete every 4&nbsp;hours for the right to manage a concentrated liquidity position. Every decision is on-chain.</p>
+      <p id="where" class="where note">Loading live state…</p>
       <div class="hero-call" id="hero-call" hidden></div>
       <p class="hero-call hero-exec"><span class="hc-k">An AI decision, executed on Hedera · v1 sleeve · 6 Dec, 15:37 UTC</span><q>price rose 2.27% in 4h with volume 15% above avg, so a narrow, upward-skewed range should earn fees &gt;30 bps move cost</q>v1 chose a ±3% band skewed upward; a second, small vault it manages directly checked the owner's limits, waited 60 seconds, re-checked the price and minted it. The main vault below still hands its money to an AI only on merit.<br><a href="https://hashscan.io/testnet/transaction/0x135931a61acda549a9908ddc2b8ebba7a718e99366a727da393352904d598fcf" target="_blank" rel="noopener">Proposal</a> · <a href="https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db" target="_blank" rel="noopener">Execution</a> · <a href="https://hashscan.io/testnet/topic/0.0.11764590" target="_blank" rel="noopener">Decision log</a></p>
       <p class="live-note" id="live-note" hidden></p>
@@ -105,7 +100,6 @@
         <a href="#arena" class="btn">Watch the Arena</a>
         <a href="https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6" target="_blank" rel="noopener" class="btn ghost vault-link">View on HashScan&nbsp;↗</a>
       </div>
-      <p class="mini-verify" id="verify-mini">Checking…</p>
     </div>
     <div class="hero-right">
       <div class="clock">
@@ -123,11 +117,12 @@
           <div class="flag" aria-hidden="true"></div>
         </div>
         <p class="clock-foot">Every 4&thinsp;h, the best recent record earns the vault</p>
+        <p class="mini-verify" id="verify-mini">Checking…</p>
       </div>
     </div>
   </div>
 
-  <!-- Live stats strip -->
+  <!-- Live stats strip at viewport bottom -->
   <div class="hero-stats" aria-label="Live statistics">
     <div class="hstat">
       <span class="hstat-num" id="pill-windows">—</span>
@@ -146,49 +141,6 @@
       <span class="hstat-lbl">interval</span>
     </div>
   </div>
-</section>
-
-<!-- ── Statement 1 ────────────────────────────────────────────────────────── -->
-<section class="scene-statement" aria-hidden="true">
-  <div class="scene-st-wrap">
-    <h2 class="scene-st-h">The rule<br>holds the<br>money first.</h2>
-    <p class="scene-st-body">No AI gets control until it proves its calls are better. A simple volatility formula sets the first range. An AI takes over only after beating the rule clearly — by more than a margin, three windows in a row. A tie keeps the holder.</p>
-  </div>
-</section>
-
-<!-- ── Statement 2 ────────────────────────────────────────────────────────── -->
-<section class="scene-statement" aria-hidden="true">
-  <div class="scene-st-wrap">
-    <h2 class="scene-st-h">Every<br>decision<br>is on-chain.</h2>
-    <p class="scene-st-body">Every 4 hours, the strategies commit their choices to Hedera's consensus service. Every score is recomputed in your browser from public market data. Nothing is hidden, nothing can be changed after the fact.</p>
-  </div>
-</section>
-
-<!-- ── Kinetic: DECIDE ────────────────────────────────────────────────────── -->
-<section class="scene-kinetic" aria-hidden="true">
-  <div class="kinetic-meta">
-    <span class="kinetic-num">01</span>
-    <p class="kinetic-desc">The agents read live market conditions and commit their call on-chain. All three, every 4 hours, every window.</p>
-  </div>
-  <div class="kinetic-word">Decide.</div>
-</section>
-
-<!-- ── Kinetic: COMPETE ───────────────────────────────────────────────────── -->
-<section class="scene-kinetic" aria-hidden="true">
-  <div class="kinetic-meta">
-    <span class="kinetic-num">02</span>
-    <p class="kinetic-desc">The vault follows the strategy with the best recent record. Control changes on merit, not on trust.</p>
-  </div>
-  <div class="kinetic-word">Compete.</div>
-</section>
-
-<!-- ── Kinetic: VERIFY ────────────────────────────────────────────────────── -->
-<section class="scene-kinetic" aria-hidden="true">
-  <div class="kinetic-meta">
-    <span class="kinetic-num">03</span>
-    <p class="kinetic-desc">Every score is recomputed from public market data in your browser. The hash chain proves nothing was changed.</p>
-  </div>
-  <div class="kinetic-word">Verify.</div>
 </section>
 
 <!-- ── Arena: live strategy meters ───────────────────────────────────────── -->
@@ -223,7 +175,7 @@
 </section>
 
 <!-- ── Market: live HBAR chart ────────────────────────────────────────────── -->
-<section class="ink" id="market" aria-labelledby="mk-h">
+<section class="paper" id="market" aria-labelledby="mk-h">
   <div class="wrap">
     <div class="board-head">
       <h2 id="mk-h"><span class="live-dot" aria-hidden="true"></span>&nbsp;The market, live</h2>
@@ -253,7 +205,7 @@
 </section>
 
 <!-- ── Playground ──────────────────────────────────────────────────────────── -->
-<section class="ink" id="playground" aria-labelledby="pg-h">
+<section class="paper alt" id="playground" aria-labelledby="pg-h">
   <div class="wrap">
     <h2 id="pg-h">Playground</h2>
     <p class="lead">Pick the winning strategy. Real windows where the AI and the rule chose differently — make your call, then see who earned more and what v1 was thinking.</p>
@@ -294,7 +246,7 @@
 </section>
 
 <!-- ── Try it yourself ────────────────────────────────────────────────────── -->
-<section class="ink" id="try" aria-labelledby="try-h">
+<section class="paper alt" id="try" aria-labelledby="try-h">
   <div class="wrap">
     <h2 id="try-h">Try it yourself</h2>
     <p class="lead">Three hands-on tools, all read-only: check whether a proposal would be accepted, tamper with the hash chain and watch it break, or call the MCP endpoint directly.</p>
@@ -351,7 +303,7 @@
 </section>
 
 <!-- ── Score history ──────────────────────────────────────────────────────── -->
-<section class="ink" id="scores" aria-labelledby="scores-h">
+<section class="paper" id="scores" aria-labelledby="scores-h">
   <div class="wrap">
     <h2 id="scores-h">Score history</h2>
     <p class="lead">Last 24 scored windows. Each cell is basis points earned by that strategy in that 4-hour window, computed in your browser from public market data.</p>
@@ -387,7 +339,7 @@
 </section>
 
 <!-- ── Refused proposals ───────────────────────────────────────────────────── -->
-<section class="ink" id="refusals" aria-labelledby="ref-h">
+<section class="paper" id="refusals" aria-labelledby="ref-h">
   <div class="wrap">
     <h2 id="ref-h">What the vault refused</h2>
     <p class="lead">Agents propose. The contract decides. A refused proposal is stored on-chain with the limit it broke, and never executed. Rows marked "test" are deliberate attempts to break a limit.</p>
@@ -406,7 +358,7 @@
 </section>
 
 <!-- ── Registered tests ────────────────────────────────────────────────────── -->
-<section class="ink" id="tests" aria-labelledby="rep-h">
+<section class="paper alt" id="tests" aria-labelledby="rep-h">
   <div class="wrap">
     <h2 id="rep-h">Two tests, each registered before the AI saw the data</h2>
     <figure class="forest-fig">
@@ -434,7 +386,7 @@
 </section>
 
 <!-- ── Identity and limits ─────────────────────────────────────────────────── -->
-<section class="ink" id="rules" aria-labelledby="ens-h">
+<section class="paper" id="rules" aria-labelledby="ens-h">
   <div class="wrap">
     <h2 id="ens-h">Identity, limits and who may change them</h2>
     <div id="ens"><p class="lead">Reading trikal.eth…</p></div>
