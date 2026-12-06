@@ -88,14 +88,14 @@ async function main() {
   if (!forestRows.length) {
     const row = (group: string, label: string, c: any, s: string, tag?: string) => c && typeof c === "object" && c.ci95 && forestRows.push({ group, label, m: c.meanBpsPerWindow ?? c.meanDiffBpsPerWindow, ci: c.ci95, s, tag });
     if (result1) row("Test 1 · 267 windows", "v1 − rule", result1, "v1");
-    if (vaultRep) row("Test 1 · 267 windows", "vault following v1, 6-window handover − rule", vaultRep.vaultMinusRule, "arena", "not registered");
+    if (vaultRep) row("Test 1 · 267 windows", "vault following v1, 6-window handover − rule", vaultRep.vaultMinusRule, "arena", "unregistered");
     if (r2) {
       row("Test 2 · 539 windows", "v2 − rule", r2.v2MinusRule, "v2");
       row("Test 2 · 539 windows", "v1 − rule", r2.v1MinusRule, "v1");
       row("Test 2 · 539 windows", "arena, first handover − rule", r2.arena?.arenaMinusRule, "arena");
     }
     if (r3) {
-      row("Test 3 · 539 windows", "arena, sticky handover − rule", r3.arenaMinusRule, "arena", "now live");
+      row("Test 3 · 539 windows", "arena, sticky handover − rule", r3.arenaMinusRule, "arena", "live");
       row("Test 3 · 539 windows", "arena, first handover − rule", r3.test2HandoverMinusRule, "arena");
       row("Test 3 · 539 windows", "v2 − rule", r3.v2MinusRule, "v2");
       row("Test 3 · 539 windows", "v1 − rule", r3.v1MinusRule, "v1");
@@ -192,12 +192,16 @@ async function main() {
         : `there is no score to recompute yet${firstW ? `; the first is due by ${when(scoreDue(firstW))}` : ""}`,
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
+    $("verify-mini").className = `mini-verify ${ok ? "ok" : "bad"}`;
+    $("verify-mini").textContent = ok ? "Checked in your browser just now: the log, the vault and every score agree." : "Mismatch found in your browser. Details below the board.";
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
       : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
   } catch (e: any) {
     $("verify").className = "verify bad";
     $("verify").textContent = `Could not recompute: ${e.message}`;
+    $("verify-mini").className = "mini-verify bad";
+    $("verify-mini").textContent = "Could not recompute the scores. Details below the board.";
   }
   const scoreOf = (id: number) => settled.get(id)?.bps ?? null;
 
@@ -230,7 +234,7 @@ async function main() {
   if (pillLeader) {
     const leadId = STRATEGIES[lead];
     pillLeader.textContent = NAMES[leadId] ?? "—";
-    pillLeader.className = `on-move s-${leadId}`;
+    $("face-hold").className = `face on s-${leadId}`;
   }
   if (pillRefused) pillRefused.textContent = String(refused.length);
   if (pillWindows) pillWindows.textContent = String(decisions.length);
@@ -243,14 +247,15 @@ async function main() {
         .reverse()
         .map((d) => {
           const r = results.get(d.id);
-          const out = d.tx?.hold ? "held the leader's range" : r ? (r.type === "executed" ? "moved" : `refused (${esc(r.reason)})`) : (byId.get(d.id)?.out ?? "");
+          const out = d.tx?.hold ? "held the holder's range" : r ? (r.type === "executed" ? "moved" : `refused (${r.reason})`) : (byId.get(d.id)?.out ?? "");
+          const glyph = d.tx?.hold ? "=" : r?.type === "executed" ? "→" : r?.type === "refused" ? "×" : "";
           const sc = scoreOf(d.id);
           const best = sc ? Math.max(...sc) : null;
           const tx = proposeTx.get(d.id);
-          return `<tr><td class="num">${d.at ? utc(Date.parse(d.at) / 1000) : utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
+          return `<tr><td class="num"><span class="mv">${d.id + 1}.</span> ${d.at ? utc(Date.parse(d.at) / 1000) : utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
             .map((a: any) => `<td title="${esc(a.why)}">${esc(choice(a))}</td>`)
-            .join("")}<td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
-            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}</span>`).join(" / ") : `due by ${esc(when(scoreDue(d.w)).split(",")[0])}`
+            .join("")}<td>${glyph ? `<b class="glyph${glyph === "×" ? " x" : ""}">${glyph}</b> ` : ""}${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
+            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}${x === best ? '<span class="glyph">!</span>' : ""}</span>`).join(" / ") : `due by ${esc(when(scoreDue(d.w)).split(",")[0])}`
           }</td></tr>`;
         })
         .join("")
@@ -299,7 +304,7 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
   const sc = scoreOf(d.id);
   el.innerHTML =
     `<p class="when">Decided ${d.at ? esc(when(Date.parse(d.at) / 1000)) : ""}, on market data up to ${esc(when(d.w).split(",")[0])}. The money followed <b>${esc(leaderName)}</b>.</p>` +
-    `<p class="saw"><span class="label">What the agents saw</span>${esc(saw.join(" · "))}</p>` +
+    `<p class="saw"><span class="lead-in">The agents saw</span> ${esc(saw.join(" · "))}.</p>` +
     `<div class="quotes">${d.agents
       .map((a: any, j: number) => {
         const g = a.gain === null || a.gain === undefined ? null : +a.gain;
@@ -367,6 +372,10 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
   const d = scored ? sums[best] - sums[lead] : 0;
   const share = Math.max(3, Math.min(97, 50 + (d / (4 * h.M)) * 100)); // the takeover line sits at 75%
   const on = h.challenger === best ? h.streak : 0;
+  $("face-chal").className = `face s-${ids[best]}`;
+  $("clock-chal").textContent = NAMES[ids[best]];
+  $("clock-chal-v").textContent = scored ? bps(d) : "level";
+  $("clock-chal-c").textContent = `strongest challenger · ${on} of ${h.P}`;
   el.innerHTML =
     `<span class="eval-name s-${ids[best]}">${esc(NAMES[ids[best]])}</span>` +
     `<div class="eval-bar${scored ? "" : " level"}" title="${esc(NAMES[ids[best]])} against ${esc(SAY[ids[lead]])}: ${d.toFixed(2)} bps over the last ${h.N} windows">` +
@@ -411,7 +420,7 @@ function renderForest() {
   const narrow = W < 640;
   const LW = narrow ? 0 : 300; // label column
   const RW = narrow ? 0 : 170; // verdict column
-  const rowH = narrow ? 44 : 30;
+  const rowH = narrow ? 66 : 30;
   const groups = [...new Set(forestRows.map((r) => r.group))];
   const H = 60 + forestRows.length * rowH + groups.length * 30;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -432,9 +441,12 @@ function renderForest() {
     out.push(`<text x="${narrow ? x0 : 0}" y="${yy}" class="fp-group">${esc(g)}</text>`);
     yy += 8;
     for (const r of forestRows.filter((q) => q.group === g)) {
-      const cy = yy + rowH / 2 + (narrow ? 8 : 0);
+      const cy = yy + (narrow ? 26 : rowH / 2);
       const v = verdict({ ci95: r.ci });
-      if (narrow) out.push(`<text x="${x0}" y="${cy - 12}" class="fp-label">${esc(r.label)}${r.tag ? ` · ${esc(r.tag)}` : ""} <tspan class="fp-v ${v.split(" ")[0]}">${esc(v)}</tspan></text>`);
+      if (narrow) {
+        out.push(`<text x="${x0}" y="${cy - 13}" class="fp-label">${esc(r.label)}</text>`);
+        out.push(`<text x="${x0}" y="${cy + 22}" class="fp-v ${v.split(" ")[0]}">${r.m > 0 ? "+" : ""}${r.m.toFixed(2)} · ${esc(v)}${r.tag ? `<tspan class="fp-tag"> · ${esc(r.tag)}</tspan>` : ""}</text>`);
+      }
       else {
         out.push(`<text x="0" y="${cy + 4}" class="fp-label">${esc(r.label)}${r.tag ? `<tspan class="fp-tag"> ${esc(r.tag)}</tspan>` : ""}</text>`);
         out.push(`<text x="${W}" y="${cy + 4}" class="fp-v ${v.split(" ")[0]}" text-anchor="end">${r.m > 0 ? "+" : ""}${r.m.toFixed(2)} · ${esc(v)}</text>`);
@@ -535,7 +547,7 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
   const txs = gov?.txs ? Object.entries(gov.txs as Record<string, any>) : [];
   el.innerHTML =
     `<p class="lead">The agents read their limits from <b>${esc(ENS.name)}</b> (Sepolia, ENSv2) every window, and this page found the vault and the log from the same name. Each record has its own writer.</p>` +
-    `<p class="mandate"><span>The mandate now</span>${esc(mandate)}<small>Only the governed account may change it, after a 1-day time lock.</small></p>` +
+    `<p class="mandate"><b>The mandate now:</b> ${esc(mandate)}.<small>Only the governed account may change it, after a 1-day time lock.</small></p>` +
     `<details class="fold dark"><summary>The ${rows.length} records on ${esc(ENS.name)}, and who may change each</summary><div class="scroll"><table><thead><tr><th>Record</th><th>Value</th><th>Who may change it</th></tr></thead><tbody>${rows
       .map(([k, v, w]) => `<tr><td><code>${esc(k)}</code></td><td class="why">${esc(v)}</td><td>${esc(w)}</td></tr>`)
       .join("")}</tbody></table></div></details>` +
@@ -568,7 +580,7 @@ function renderReplayWindows(data: { model: string; total: number; aiWins: numbe
     const verdict = Math.abs(diff) < 0.05 ? "Same result for both." : diff > 0 ? `v1 did better, by ${diff.toFixed(1)} bps.` : `The rule did better, by ${(-diff).toFixed(1)} bps.`;
     $("rw").innerHTML =
       `<div class="rw-top"><p class="when">Window starting ${esc(new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " "))} UTC · ${k + 1} of ${ws.length}</p>` +
-      `<div class="rw-nav"><button type="button" id="rw-prev"${k === 0 ? " disabled" : ""}>‹ Earlier</button><button type="button" id="rw-next"${k === ws.length - 1 ? " disabled" : ""}>Later ›</button></div></div>` +
+      `<div class="rw-nav"><button type="button" id="rw-prev"${k === 0 ? " disabled" : ""}>Earlier</button><button type="button" id="rw-next"${k === ws.length - 1 ? " disabled" : ""}>Later</button></div></div>` +
       `<div class="quotes two"><div class="quote s-rule"><p class="label"><b class="pname s-rule">Rule</b></p><p class="act">${esc(said(rule))}</p><p class="rw-bps ${w.ruleBps >= w.aiBps ? "win" : ""}">${bps(w.ruleBps)} bps in the next 4 h</p></div>` +
       `<div class="quote s-v1"><p class="label"><b class="pname s-v1">v1</b></p><p class="act">${esc(said(ai))}</p><blockquote>${esc(w.why)}</blockquote><p class="rw-bps ${w.aiBps > w.ruleBps ? "win" : ""}">${bps(w.aiBps)} bps in the next 4 h</p></div></div>` +
       `<svg class="rw-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window, with the range each side moved to"></svg>` +
@@ -596,13 +608,13 @@ function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
   const y = (v: number) => Math.max(T, Math.min(H - B, T + (1 - (v - lo) / (hi - lo)) * (H - T - B)));
   const el: string[] = [];
   el.push(`<rect x="${x(w.t)}" y="${T}" width="${W - R - x(w.t)}" height="${H - T - B}" class="rw-scored"/>`);
-  el.push(`<text x="${W - R - 4}" y="${T + 13}" class="mk-axis" text-anchor="end">the 4 scored hours</text>`);
+  el.push(`<text x="${W - R - 4}" y="${T - 6}" class="mk-axis" text-anchor="end">the 4 scored hours</text>`);
   [ai, rule].forEach((c, j) => {
     if (c.act !== "move") return;
     // a higher tick is a higher pool price, which is a LOWER HBAR price in USD
     const top = y(USD(c.lo)), bot = y(USD(c.hi));
     el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" class="rw-band s-${j === 0 ? "v1" : "rule"}"/>`);
-    el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? bot - 5 : top + 13}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
+    el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? top + 16 : bot - 8}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
   });
   el.push(`<line x1="${x(w.t)}" x2="${x(w.t)}" y1="${T}" y2="${H - B}" class="mk-dec"/>`);
   el.push(`<path d="${p.map((q, i) => `${i ? "L" : "M"}${x(q[0]).toFixed(1)},${y(q[1]).toFixed(1)}`).join("")}" class="mk-line"/>`);
@@ -705,6 +717,8 @@ const load = () =>
       if (!$("verify").classList.contains("ok")) {
         $("verify").className = "verify";
         $("verify").textContent = msg;
+        $("verify-mini").className = "mini-verify";
+        $("verify-mini").textContent = "The Hedera mirror node is not answering; retrying in 30 seconds.";
       }
       $("where").textContent = msg;
       clearTimeout(retry);

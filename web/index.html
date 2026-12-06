@@ -81,18 +81,23 @@
         <a class="btn" href="#check">See what this page checked</a>
         <a class="btn ghost" href="#ask">Ask it from your AI (MCP)</a>
       </div>
+      <p class="mini-verify" id="verify-mini">Checking the log, the vault and the scores in your browser…</p>
     </div>
-    <aside class="clock" aria-label="Next move">
-      <div class="clock-face">
-        <span class="clock-lbl">Next move in</span>
-        <b class="clock-digits mk-next"><b>…</b></b>
-        <span class="clock-lbl">every 4 h, at 00:05, 04:05, 08:05 … UTC</span>
+    <aside class="clock" aria-label="Match clock">
+      <div class="faces">
+        <div class="face on" id="face-hold">
+          <i class="flag" aria-hidden="true"></i>
+          <b class="pname" id="pill-leader">…</b>
+          <span class="digits mk-next" aria-label="time until the next move"><b>…</b></span>
+          <span class="cap">holds the money · next move in</span>
+        </div>
+        <div class="face" id="face-chal">
+          <b class="pname" id="clock-chal">…</b>
+          <span class="digits" id="clock-chal-v">level</span>
+          <span class="cap" id="clock-chal-c">strongest challenger · 0 of 3</span>
+        </div>
       </div>
-      <div class="clock-side">
-        <span class="clock-lbl">Manages the money</span>
-        <b class="on-move" id="pill-leader">…</b>
-        <span class="clock-stats"><b id="pill-windows">–</b> <span id="pill-windows-l">moves played</span> · <b id="pill-refused">–</b> refused</span>
-      </div>
+      <p class="clock-foot">A move every 4 h, at 00:05, 04:05, 08:05 … UTC · <b id="pill-windows">–</b> <span id="pill-windows-l">moves played</span> · <b id="pill-refused">–</b> refused</p>
     </aside>
   </div>
 
@@ -170,6 +175,7 @@
           <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
+      <p class="note key">Notation: <b>1.</b> move number · <b>=</b> the vault kept its range · <b>→</b> the vault moved · <b class="x">×</b> the vault refused · <b>!</b> best score of the window. Scores in bps.</p>
 
       <h3 id="ref-h">Moves the vault refused</h3>
       <p class="lead small">Agents propose; the contract decides. A refused proposal is stored on-chain with the limit it broke and never executed. Rows marked "test" were deliberate attempts to break a limit.</p>

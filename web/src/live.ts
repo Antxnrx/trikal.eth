@@ -299,7 +299,7 @@ function draw() {
   // legend: identity never by colour alone
   (root.querySelector(".mk-legend") as HTMLElement).innerHTML =
     `<span><i class="sw candle"></i>5-min candles</span>` +
-    ranges.map((r) => `<span><i class="sw s-${r.id}${r.id === leader ? " lead" : ""}"></i>${LABEL[r.id]}'s range${r.id === leader ? ", where the money is" : ""}</span>`).join("") +
+    ranges.map((r) => `<span><i class="sw s-${r.id}${r.id === leader ? " holder" : ""}"></i>${LABEL[r.id]}'s range${r.id === leader ? ", where the money is" : ""}</span>`).join("") +
     `<span><i class="sw pin"></i>a decision (hover)</span>`;
   clock();
 }
