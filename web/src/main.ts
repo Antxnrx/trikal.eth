@@ -92,6 +92,8 @@ async function main() {
     $("where").textContent = "The vault is not deployed yet.";
     return;
   }
+  // the vault links come from trikal.eth too: nothing on the page is hard-coded
+  document.querySelectorAll<HTMLAnchorElement>("a.vault-link").forEach((a) => (a.href = `${scan}/contract/${cfg.vault}`));
   $("where").innerHTML = `Live on Hedera ${esc(net)}. Vault <a href="${scan}/contract/${esc(cfg.vault)}">${esc(cfg.vault.slice(0, 6))}…${esc(cfg.vault.slice(-4))}</a>, decision log <a href="${scan}/topic/${esc(cfg.topicId)}">HCS ${esc(cfg.topicId)}</a>${cfg.ens ? `, both found through <b>${esc(cfg.ens)}</b>` : ""}. Market data: SaucerSwap V2 USDC/HBAR, mainnet.`;
 
   const [msgs, logs, leadR, sumsR, pol, nR] = await Promise.all([

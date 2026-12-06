@@ -135,7 +135,7 @@ The contract tests cover every other refusal: off tick spacing, price at the edg
    Answers are strict JSON with a reason. Code checks them; an unusable answer falls back to a safe choice and is recorded as such.
 3. The vault holds **the leader's** range. The agent proposes on-chain for the leader, waits 60 seconds, then executes. The contract re-checks the owner's limits and the leader at execution.
 4. Every strategy's choice, its reason, what the AI agents saw and the vault's action go to an HCS topic. Each message carries the hash of the one before.
-5. After the window, the scorer replays each strategy's logged choices over the same real hours and posts all of them with `settle()`. The vault makes the strategy with the best sum over its last 6 windows the leader. Ties keep the current leader, and the rule leads first, so an AI gets the money only by out-scoring it.
+5. After the window, the scorer replays each strategy's logged choices over the same real hours and posts all of them with `settle()`. The vault picks the leader with a **sticky handover** (test 3): a challenger takes the money only when its sum over the last 12 windows beats the leader's by more than 100 bps, 3 scored windows in a row. Ties and smaller leads keep the leader, and the rule leads first, so an AI gets the money only by clearly out-scoring it. (The first arena switched on any lead over 6 windows; test 2 showed that loses to churn.)
 
 **Hedera: agents propose, the contract decides.** See [`contracts/src/TrikalArena.sol`](contracts/src/TrikalArena.sol).
 - `propose(strategy, …)` never reverts on a limit. A proposal for anyone but the leader, or outside the limits, is stored as refused with a reason code.
@@ -217,6 +217,21 @@ npm run verify                                    # hash chain, every proposal v
 | trikal.eth (Sepolia ENSv2) | resolver [`0x59c4…2236`](https://sepolia.etherscan.io/address/0x59c4aB0677AFFF0d1ea724ADf49c2a49b9C72236), score writer [`0x9c1b…50e1`](https://sepolia.etherscan.io/address/0x9c1b609d077b869b4e125bfb323954613d0b50e1), records: `npx tsx agent/src/ens.ts read` |
 | Bloxchain account and transactions | [`0xDAfe…AFd2`](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2), all transactions in [`deployments/governed.json`](deployments/governed.json) |
 | Bloxchain feedback | [`FEEDBACK.md`](FEEDBACK.md) |
+
+## Run your own
+
+```bash
+cp .env.example .env        # fill OWNER_/AGENT_/SCORER_PRIVATE_KEY (three Hedera testnet ECDSA keys) and one model key (GROQ_API_KEY or OPENROUTER_API_KEY)
+npm run build:contracts
+TRIKAL_NETWORK=testnet npm run deploy:vault -- --new   # TrikalArena: associates its tokens, turns on the sticky handover, creates the HCS topic
+TRIKAL_NETWORK=testnet npm run fund                    # swap testnet HBAR into USDC and send both to the vault
+TRIKAL_NETWORK=testnet npm run agent                   # every 4 h: rule, v1 and v2 decide; the leader's choice goes to the vault; all logged on HCS
+TRIKAL_NETWORK=testnet npm run score                   # after each window: replay every strategy on real data, settle() the scores on-chain
+npx tsx agent/src/ens.ts setup                         # optional: trikal.eth records, agent subnames, ERC-8004 links (Sepolia)
+for s in fund-roles mint configure; do npx tsx agent/src/governed.ts $s; done   # optional: the Bloxchain governed account and its roles
+```
+
+How the agent decides, step by step, and how the parts fit together (Hedera vault, HCS log, ENS names, Bloxchain account) are under "What it does" above.
 
 ## What doesn't work yet
 
