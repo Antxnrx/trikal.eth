@@ -539,6 +539,9 @@ pre.reply { max-height: 300px; flex: 1; }
 .hero-call { margin: var(--sp-4) 0 0; max-width: 60ch; padding: 12px 16px; border: 1px solid var(--line); background: var(--bg-2); font-size: 15px; line-height: 1.5; }
 .hero-call .hc-k { display: block; font: 600 12px var(--mono); letter-spacing: .04em; color: #93a1ff; margin-bottom: 4px; }
 .hero-call q { display: block; color: var(--fg); font-style: italic; }
+.hero-exec { border-left: 3px solid #45d3b3; }
+.hero-exec .hc-k { color: #45d3b3; }
+.hero-exec q { margin-bottom: 6px; }
 .hero-call a { display: inline-block; margin-top: 6px; font-size: 13.5px; color: var(--fg-2); }
 
 /* ── Playground game ──────────────────────────────────────────── */
