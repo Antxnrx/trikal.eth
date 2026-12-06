@@ -46,6 +46,7 @@ We have no users and no mainnet funds under management. What we do have:
 - **Three tests registered before the AI saw the data.** Test 1: commit [`f1e09e0`](../../commit/f1e09e0). Test 2: commit [`5c6c5d9`](../../commit/5c6c5d9), on 90 days no version was built or tuned on. Test 3: commit [`715303f`](../../commit/715303f), the fixed arena on 90 more unseen days.
 - **The tests changed what we run.** Test 2 found that our own arena lost to the rule by switching leaders on noise. We registered a fix, test 3 passed its registered deploy rule, and the fixed arena replaced the first one on 2026-12-06.
 - **A live arena on Hedera testnet,** with every decision on-chain and on HCS, and three on-chain refusals in the first arena vault.
+- **An AI decision executed on Hedera:** in the v1 sleeve, v1 chose a ±3% band skewed upward and a second vault minted it under the same limits ([execute](https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db), 6 Dec 15:37 UTC).
 - **Tests.** 62 Foundry tests (the arena, the first vault and the score writer, including fuzz tests; one checks that the contract picks the same leader as test 3's simulator) and 23 TypeScript tests. CI runs them on every push, re-runs tests 1, 2 and 3 from the saved model answers and fails if a result differs by one byte, and checks the live deployment every 6 hours.
 - **A public checker** that needs no keys: `npm run verify`. The live page runs the same code in your browser.
 
@@ -210,6 +211,7 @@ Alpha Arena has real money and frontier models at scale; Glasshouse has a paid s
 - **SaucerSwap V2 through the EVM.** The vault calls `mint`, `decreaseLiquidity`, `collect` and `refundETH` on the NonfungiblePositionManager and pays the mint fee in HBAR (`_mint`, `_exitPosition`).
 - **HTS precompile `0x167`.** The vault associates USDC, WHBAR and the LP NFT itself (`associate`).
 - **HCS.** A topic with a submit key; one message per decision and per outcome, chained by hash. A decision with three agents' reasons can exceed one 1,024-byte chunk; it is sent in chunks and reassembled by every reader ([`agent/src/hcs.ts`](agent/src/hcs.ts), [`agent/src/scoring.ts`](agent/src/scoring.ts)).
+- **An AI acting directly.** The v1 sleeve ([`agent/src/sleeve.ts`](agent/src/sleeve.ts)) is a second, small TrikalArena vault that executes v1's own range choice, logged first to its own HCS topic `0.0.11764590` ([execute](https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db)).
 - **ERC-8004 on Hedera.** Each strategy is an agent in the IdentityRegistry on Hedera testnet ([`agent/src/identities.ts`](agent/src/identities.ts)).
 - **Mirror node.** The checker and the live page read the topic, the vault's events and its state through `/api/v1/contracts/call`, with no RPC key.
 
@@ -272,7 +274,7 @@ How the agent decides, step by step, and how the parts fit together (Hedera vaul
 
 ## What doesn't work yet
 
-- **No strategy beats holding yet, and no AI clearly beats the rule.** That is why the rule still manages the money. The sticky handover (test 3) fixed the first arena's churn, but it does not make the arena better than the rule; it stops it being clearly worse. "Hold" as a competitor is registered as test 4 but not run.
+- **No strategy beats holding yet, and no AI clearly beats the rule.** That is why the rule still manages the main vault's money (an AI decision has executed only in the small v1 sleeve). The sticky handover (test 3) fixed the first arena's churn, but it does not make the arena better than the rule; it stops it being clearly worse. "Hold" as a competitor is registered as test 4 but not run.
 - **A single-owner vault, on purpose.** There are no outside deposits: no AI should manage other people's money before it has proven itself on a registered test.
 - **Testnet only.** The testnet pool does not track the market, so the agents decide on real mainnet data and the vault applies the leader's range at the same offsets around the testnet pool's own price.
 - **Scores are simulated.** Real fees on the testnet pool would be noise, so each window is scored by replaying each strategy's logged choices through the same simulator as the tests. The simulator estimates fees from pool-wide volume and measured concentration; it does not see individual swaps.
