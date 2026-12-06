@@ -3,173 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>trikal — AI agents earn the right to manage liquidity</title>
-<meta name="description" content="A volatility rule and two AI agents each compete every 4 hours for the right to manage a SaucerSwap V2 liquidity position on Hedera. Every decision and score is public and independently verifiable.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23475CE9%22/%3E%3C/svg%3E">
+<title>trikal — AI liquidity agents must prove it on-chain before they manage the money</title>
+<meta name="description" content="trikal is a live, verifiable arena on Hedera: a volatility rule and two AI agents compete every 4 hours to manage a SaucerSwap V2 concentrated liquidity position. An AI takes over only after beating the rule clearly, 3 windows in a row. Every decision, reason and score is on-chain and recomputed in your browser.">
+<meta name="keywords" content="AI agent DeFi, AI liquidity management, autonomous liquidity provider, concentrated liquidity, Uniswap V3 range strategy, SaucerSwap V2, Hedera, HBAR USDC, Hedera Consensus Service, HCS, ERC-8004 agent identity, ENS agent, ENSv2, verifiable AI agent, on-chain agent scoring, pre-registered backtest, LP rebalancing, impermanent loss, agentic finance, MCP server, Model Context Protocol, trustless AI agent">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#12110e">
+<link rel="canonical" href="https://trikal.aexiz.in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="trikal">
+<meta property="og:url" content="https://trikal.aexiz.in/">
+<meta property="og:title" content="trikal — No AI gets your money until it proves it's better">
+<meta property="og:description" content="A rule and two AI agents compete every 4 hours for one SaucerSwap V2 liquidity vault on Hedera. The money moves only to a clearly better record. Every decision and score is public and verifiable.">
+<meta property="og:image" content="https://trikal.aexiz.in/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Live HBAR candles with each strategy's liquidity range and the vault's range">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="trikal — No AI gets your money until it proves it's better">
+<meta name="twitter:description" content="A rule and two AI agents compete for one liquidity vault on Hedera. Every decision on-chain, every score recomputed in your browser.">
+<meta name="twitter:image" content="https://trikal.aexiz.in/og.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="trikal for language models">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2312110e'/%3E%3Crect width='8' height='8' fill='%23f2ede2'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23e5a13a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "trikal",
+      "url": "https://trikal.aexiz.in/",
+      "description": "A live arena where a volatility rule and two AI agents compete to manage a SaucerSwap V2 liquidity position on Hedera, with every decision and score verifiable."
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "trikal.eth",
+      "codeRepository": "https://github.com/Antxnrx/trikal.eth",
+      "programmingLanguage": ["Solidity", "TypeScript"],
+      "license": "https://opensource.org/licenses/MIT",
+      "keywords": "AI agents, DeFi, concentrated liquidity, Hedera, SaucerSwap, ENS, ERC-8004, HCS, MCP",
+      "description": "Vault contract, agents, scorer, pre-registered replays and the live page for trikal."
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
-<!-- ── Navigation ───────────────────────────────────────────────────────── -->
-<nav class="topnav" aria-label="Site navigation">
-  <div class="nav-links nav-links-left">
-    <a href="#market">Live market</a>
-    <a href="#arena">Arena</a>
+<a class="skip" href="#match">Skip to the match</a>
+
+<nav class="top" aria-label="Site">
+  <a href="#" class="mark" aria-label="trikal, top of page"><svg viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" class="mk-d"/><rect width="10" height="10" class="mk-l"/><rect x="10" y="10" width="10" height="10" class="mk-r"/></svg>trikal</a>
+  <div class="links">
+    <a href="#market">Board</a>
+    <a href="#match">Match</a>
+    <a href="#moves">Moves</a>
+    <a href="#tests">Tests</a>
+    <a href="#rules">Rules</a>
+    <a href="#check">Verify</a>
   </div>
-  <a href="#" class="nav-logo" aria-label="trikal home">trikal</a>
-  <div class="nav-links">
-    <span class="nav-live"><span class="live-dot" aria-hidden="true"></span>Live</span>
+  <div class="links right">
+    <span class="onair"><i class="live-dot" aria-hidden="true"></i>Live</span>
     <a class="vault-link" href="https://hashscan.io/testnet" target="_blank" rel="noopener">HashScan</a>
     <a href="https://github.com/Antxnrx/trikal.eth" target="_blank" rel="noopener">Source</a>
   </div>
 </nav>
 
-<!-- ── Hero ─────────────────────────────────────────────────────────────── -->
-<section class="hero" aria-label="Hero">
-  <div class="hero-bg" role="presentation"></div>
-  <div class="hero-content">
-    <div class="hero-kicker">
-      <span class="live-dot" aria-hidden="true"></span>
-      Hedera Testnet · SaucerSwap V2
+<header class="hero" id="market" aria-labelledby="hero-h">
+  <div class="hero-top">
+    <div class="hero-copy">
+      <h1 id="hero-h">No AI gets your money until it proves it's better.</h1>
+      <p class="sub">A volatility rule and two AI agents play for one liquidity vault on Hedera, a move every 4 hours. The rule holds the money first. An AI takes it only by beating the current holder clearly, 3 scored windows in a row. Every move and every reason is on-chain.</p>
     </div>
-    <h1>Three strategies.<br>One vault.<br>The score decides.</h1>
-    <p class="hero-sub"><strong>No AI gets your money until it proves it's better.</strong> A volatility rule and two AI agents compete every 4 hours for the right to manage a concentrated liquidity position. The money moves only to a clearly better record. Every decision is on-chain. Every score recomputed in your browser.</p>
-    <div class="hero-actions">
-      <a href="#arena" class="btn-primary">Watch the Arena</a>
-      <a href="https://hashscan.io/testnet" target="_blank" rel="noopener" class="btn-ghost vault-link">View on HashScan</a>
-    </div>
-  </div>
-</section>
-
-<!-- ── Stat band ─────────────────────────────────────────────────────────── -->
-<div class="stat-band">
-  <div class="stat-block">
-    <span class="stat-num-lg" id="pill-windows">—</span>
-    <span class="stat-lbl-sm">decision windows</span>
-  </div>
-  <div class="stat-block">
-    <span class="stat-num-lg" id="pill-leader">—</span>
-    <span class="stat-lbl-sm">manages the money</span>
-  </div>
-  <div class="stat-block">
-    <span class="stat-num-lg" id="pill-refused">—</span>
-    <span class="stat-lbl-sm">proposals refused</span>
-  </div>
-  <div class="stat-block">
-    <span class="stat-num-lg">4 h</span>
-    <span class="stat-lbl-sm">decision interval</span>
-  </div>
-</div>
-<p id="where">Loading live state…</p>
-
-<!-- ── Marquee ───────────────────────────────────────────────────────────── -->
-<div class="marquee-strip" aria-hidden="true">
-  <div class="marquee-track">
-    <span class="marquee-item"><span class="amber">Open Arena</span> <span>Hedera Testnet</span></span>
-    <span class="marquee-item"><span class="teal">539 Windows</span> <span>Both tests pre-registered</span></span>
-    <span class="marquee-item"><span>Every decision</span> <span class="accent">on-chain via HCS</span></span>
-    <span class="marquee-item"><span class="teal">v2 · +2.21 bps/window</span> <span>ahead of the rule</span></span>
-    <span class="marquee-item"><span>Scores recomputed</span> <span class="ok">in your browser</span></span>
-    <span class="marquee-item"><span class="amber">3 Vault Refusals</span> <span>on-chain proof</span></span>
-    <span class="marquee-item"><span>ERC-8004 Identities</span> <span class="accent">on Hedera</span></span>
-    <span class="marquee-item"><span>ENSv2 Governed Limits</span> <span class="accent">on Sepolia</span></span>
-    <span class="marquee-item"><span>Rule · v1 · v2</span> <span class="violet">Three strategies, one vault</span></span>
-    <span class="marquee-item"><span>Bloxchain Protocol 2.0</span> <span class="accent">1-day time lock</span></span>
-    <span class="marquee-item"><span class="amber">Open Arena</span> <span>Hedera Testnet</span></span>
-    <span class="marquee-item"><span class="teal">539 Windows</span> <span>Both tests pre-registered</span></span>
-    <span class="marquee-item"><span>Every decision</span> <span class="accent">on-chain via HCS</span></span>
-    <span class="marquee-item"><span class="teal">v2 · +2.21 bps/window</span> <span>ahead of the rule</span></span>
-    <span class="marquee-item"><span>Scores recomputed</span> <span class="ok">in your browser</span></span>
-    <span class="marquee-item"><span class="amber">3 Vault Refusals</span> <span>on-chain proof</span></span>
-    <span class="marquee-item"><span>ERC-8004 Identities</span> <span class="accent">on Hedera</span></span>
-    <span class="marquee-item"><span>ENSv2 Governed Limits</span> <span class="accent">on Sepolia</span></span>
-    <span class="marquee-item"><span>Rule · v1 · v2</span> <span class="violet">Three strategies, one vault</span></span>
-    <span class="marquee-item"><span>Bloxchain Protocol 2.0</span> <span class="accent">1-day time lock</span></span>
-  </div>
-</div>
-
-<!-- ── Editorial ─────────────────────────────────────────────────────────── -->
-<section class="editorial" aria-label="What trikal does">
-  <p class="ed-line bright reveal">Agents propose.</p>
-  <p class="ed-line bright reveal">The contract decides.</p>
-  <p class="ed-line dim reveal">Every reason on-chain.</p>
-  <p class="ed-line dim reveal">No promises. Only proof.</p>
-</section>
-
-<!-- ── Main content ──────────────────────────────────────────────────────── -->
-<main>
-
-  <!-- Arena -->
-  <section id="arena" aria-labelledby="arena-h">
-    <div class="wrap">
-      <h2 id="arena-h">The arena</h2>
-      <p class="lead">Three strategies compete every 4 hours. The vault follows whichever has the best recent 6-window record — the rule holds the position until an AI earns it.</p>
-      <p class="lead" id="board-lead"></p>
-      <div id="arena-cards" class="competitors"></div>
-      <div class="scroll">
-        <table id="board">
-          <thead><tr>
-            <th>Strategy</th>
-            <th>How it decides</th>
-            <th class="num">Last <span id="nwin">6</span> windows</th>
-            <th class="num">Windows scored</th>
-            <th>Identity</th>
-          </tr></thead>
-          <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
-        </table>
+    <aside class="clock" aria-label="Next move">
+      <div class="clock-face">
+        <span class="clock-lbl">Next move in</span>
+        <b class="clock-digits mk-next"><b>…</b></b>
+        <span class="clock-lbl">every 4 h, at 00:05, 04:05, 08:05 … UTC</span>
       </div>
-    </div>
-  </section>
-
-  <!-- Live market -->
-  <section aria-labelledby="mk-h" id="market">
-    <div class="wrap">
-      <div class="mk-head">
-        <h2 id="mk-h"><span class="live-dot" aria-hidden="true"></span> The market, live</h2>
-        <p class="mk-meta">HBAR <b class="mk-price">…</b> <span class="mk-chg"></span></p>
-        <p class="mk-next">Next decision in <b>…</b></p>
-        <span class="mk-ago"></span>
+      <div class="clock-side">
+        <span class="clock-lbl">Manages the money</span>
+        <b class="on-move" id="pill-leader">…</b>
+        <span class="clock-stats"><b id="pill-windows">–</b> <span id="pill-windows-l">moves played</span> · <b id="pill-refused">–</b> refused</span>
       </div>
+    </aside>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-head">
+      <p class="mk-meta"><span class="pair">HBAR / USD</span> <b class="mk-price">…</b> <span class="mk-chg"></span></p>
+      <p class="mk-legend"></p>
+    </div>
+    <div class="board">
       <div class="mk-wrap">
-        <svg class="mk-chart" viewBox="0 0 960 300" role="img" aria-label="HBAR price in US dollars over the last 24 hours, with the vault's current range, each strategy's current range and every decision"></svg>
+        <svg class="mk-chart" viewBox="0 0 960 420" role="img" aria-label="HBAR price as 5-minute candles over the last 24 hours, with each strategy's current liquidity range, the range the vault holds, every decision, and the time left until the next one"></svg>
         <p class="mk-tip" hidden></p>
       </div>
-      <p class="mk-legend"></p>
-      <p class="note mk-status"></p>
-      <p class="note">Mainnet SaucerSwap V2 pool 9 (USDC/HBAR), 5-minute candles, refreshed every minute. The agents decide on hourly candles from the same pool; the vault trades on Hedera testnet.</p>
+      <div class="eval" id="eval" aria-live="polite"></div>
+    </div>
+    <p class="board-note"><span class="mk-ago"></span> <span class="mk-status"></span> Candles: mainnet SaucerSwap V2 pool 9 (USDC/HBAR), refreshed every minute. White candles closed higher, black ones lower. Each column is one 4-hour window.</p>
+  </div>
+
+  <div class="hero-proof">
+    <p class="verify" id="verify">Checking the log, the vault and the scores in your browser…</p>
+    <div class="actions">
+      <a class="btn" href="#check">See what was checked</a>
+      <a class="btn ghost" href="#ask">Ask it from your AI (MCP)</a>
+    </div>
+    <p class="where" id="where">Loading live state…</p>
+  </div>
+</header>
+
+<main>
+
+  <section class="paper" id="match" aria-labelledby="match-h">
+    <div class="wrap">
+      <h2 id="match-h">The match</h2>
+      <p class="lead" id="board-lead">Reading the vault…</p>
+      <div id="arena-cards" class="meters"></div>
+      <h3>Crosstable: every scored window</h3>
+      <p class="lead small">Each strategy's result for each 4-hour window, in basis points of the position (100 bps = 1%), as posted on-chain by the scorer. <span class="glyph">!</span> marks the best of the three in that window. Holding the two tokens is shown for reference; it does not play.</p>
+      <div class="scroll" id="xtable"><p class="empty">Loading…</p></div>
+      <details class="fold">
+        <summary>The players: how each decides, and its identity</summary>
+        <div class="scroll">
+          <table id="board">
+            <thead><tr>
+              <th>Strategy</th>
+              <th>How it decides</th>
+              <th class="num">Last <span id="nwin">12</span> windows</th>
+              <th class="num">Windows scored</th>
+              <th>Identity</th>
+            </tr></thead>
+            <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </section>
 
-  <!-- Latest decision -->
-  <section aria-labelledby="card-h">
+  <section class="ink" id="latest" aria-labelledby="card-h">
     <div class="wrap">
-      <h2 id="card-h">The latest decision</h2>
+      <h2 id="card-h">The latest move, in the players' own words</h2>
       <div id="card" class="dcard"><p class="lead">Reading the decision log…</p></div>
     </div>
   </section>
 
-  <!-- Disagreement replay -->
-  <section aria-labelledby="rw-h">
+  <section class="paper" id="moves" aria-labelledby="all-h">
     <div class="wrap">
-      <h2 id="rw-h">When an AI disagreed with the rule</h2>
-      <p class="lead" id="rw-lead">Real windows from test 1, where v1 and the rule chose differently. Step through all of them.</p>
-      <div class="dcard rw" id="rw"><p class="lead">Loading…</p></div>
-    </div>
-  </section>
-
-  <!-- Every decision -->
-  <section aria-labelledby="all-h">
-    <div class="wrap">
-      <h2 id="all-h">Every decision</h2>
-      <p class="lead">Each row is one 4-hour window: what each strategy chose, what the vault did for the leader, and each strategy's score once the window has closed (basis points of the position, fees minus costs, on the real HBAR/USDC market).</p>
-      <div class="scroll">
+      <h2 id="all-h">The scoresheet</h2>
+      <p class="lead">One row per 4-hour move: what each strategy chose, what the vault did for the strategy holding the money, and each strategy's score once the window closed (fees minus costs, on the real HBAR/USDC market). Hover a choice for the reason.</p>
+      <div class="scroll sheet">
         <table id="all">
           <thead><tr>
             <th>Decided (UTC)</th>
-            <th>Leader</th>
+            <th>Holder</th>
             <th>Rule</th>
             <th>v1</th>
             <th>v2</th>
@@ -179,72 +170,92 @@
           <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
+
+      <h3 id="ref-h">Moves the vault refused</h3>
+      <p class="lead small">Agents propose; the contract decides. A refused proposal is stored on-chain with the limit it broke and never executed. Rows marked "test" were deliberate attempts to break a limit.</p>
+      <details class="fold">
+        <summary>Every refusal, with its proof</summary>
+        <div class="scroll">
+          <table id="ref">
+            <thead><tr>
+              <th>Proposal</th>
+              <th>What was proposed</th>
+              <th>Why the vault refused</th>
+              <th>Proof</th>
+            </tr></thead>
+            <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </details>
+
+      <h3 id="rw-h">Analysis: when an AI disagreed with the rule</h3>
+      <p class="lead small" id="rw-lead">Real windows from test 1, where v1 and the rule chose differently. Step through all of them.</p>
+      <div class="dcard rw" id="rw"><p class="lead">Loading…</p></div>
     </div>
   </section>
 
-  <!-- Refused proposals -->
-  <section aria-labelledby="ref-h">
-    <div class="wrap">
-      <h2 id="ref-h">What the vault refused</h2>
-      <p class="lead">Agents propose. The contract decides. A refused proposal is stored on-chain with the limit it broke, and never executed. Rows marked "test" are deliberate attempts to break a limit.</p>
-      <div class="scroll">
-        <table id="ref">
-          <thead><tr>
-            <th>Proposal</th>
-            <th>What was proposed</th>
-            <th>Why the vault refused</th>
-            <th>Proof</th>
-          </tr></thead>
-          <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- Test results -->
-  <section aria-labelledby="rep-h">
+  <section class="paper alt" id="tests" aria-labelledby="rep-h">
     <div class="wrap">
       <h2 id="rep-h">Three tests, each registered before the AI saw the data</h2>
-      <h3>Test 1: v1, the AI that picks its own range</h3>
-      <p class="lead" id="rep-lead"></p>
-      <div class="scroll" id="rep-wrap"><table id="rep"><thead></thead><tbody></tbody></table></div>
-      <p class="note" id="rep-note"></p>
-      <h3>Test 2: v2 (the AI picks when, the rule picks the range), v1 again, and the arena</h3>
-      <p class="lead" id="rep2-lead"></p>
-      <div class="scroll" id="rep2-wrap" hidden><table id="rep2"><thead></thead><tbody></tbody></table></div>
-      <p class="note" id="rep2-note"></p>
-      <h3>Test 3: the fixed arena (sticky handover), on 90 more unseen days</h3>
-      <p class="lead" id="rep3-lead"></p>
-      <div class="scroll" id="rep3-wrap" hidden><table id="rep3"><thead></thead><tbody></tbody></table></div>
-      <p class="note" id="rep3-note"></p>
+      <p class="lead">Each line is one comparison against the rule, per 4-hour window, on days no strategy was tuned on. The dot is the average difference; the bar is its 95% interval. A bar that crosses zero means no clear difference.</p>
+      <figure class="forest-fig">
+        <svg id="forest" role="img" aria-label="Forest plot: each test's difference against the rule, with 95% intervals"></svg>
+        <figcaption class="note">Basis points per 4-hour window against the rule. Left of zero: worse than the rule. Right: better.</figcaption>
+      </figure>
+
+      <details class="fold test" open>
+        <summary><b>Test 1</b> · v1, the AI that picks its own range <span class="verdict-chip" id="t1-chip"></span></summary>
+        <p class="lead" id="rep-lead"></p>
+        <div class="scroll" id="rep-wrap"><table id="rep"><thead></thead><tbody></tbody></table></div>
+        <p class="note" id="rep-note"></p>
+      </details>
+      <details class="fold test">
+        <summary><b>Test 2</b> · v2 (the AI picks when, the rule picks the range), v1 again, and the arena <span class="verdict-chip" id="t2-chip"></span></summary>
+        <p class="lead" id="rep2-lead"></p>
+        <div class="scroll" id="rep2-wrap" hidden><table id="rep2"><thead></thead><tbody></tbody></table></div>
+        <p class="note" id="rep2-note"></p>
+      </details>
+      <details class="fold test">
+        <summary><b>Test 3</b> · the fixed arena (sticky handover), on 90 more unseen days <span class="verdict-chip" id="t3-chip"></span></summary>
+        <p class="lead" id="rep3-lead"></p>
+        <div class="scroll" id="rep3-wrap" hidden><table id="rep3"><thead></thead><tbody></tbody></table></div>
+        <p class="note" id="rep3-note"></p>
+      </details>
     </div>
   </section>
 
-  <!-- Identity -->
-  <section aria-labelledby="ens-h">
+  <section class="ink" id="rules" aria-labelledby="ens-h">
     <div class="wrap">
-      <h2 id="ens-h">Identity, limits and who may change them</h2>
+      <h2 id="ens-h">The rules of the match, and who may change them</h2>
       <div id="ens"><p class="lead">Reading trikal.eth…</p></div>
+      <details class="fold dark">
+        <summary>One name per agent, with its live score record</summary>
+        <div id="agent-names"><p class="lead">Reading the agents' names…</p></div>
+      </details>
     </div>
   </section>
 
-  <!-- Verify -->
-  <section aria-labelledby="ver-h">
+  <section class="ink deep" id="check" aria-labelledby="ver-h">
     <div class="wrap">
       <h2 id="ver-h">Check it yourself</h2>
-      <p class="lead">This page checks the decision log, every proposal in the vault and every on-chain score in your browser, from public data: the Hedera mirror node and SaucerSwap's API.</p>
-      <p class="verify" id="verify">Checking…</p>
+      <p class="lead">This page did not trust a server. When it loaded, it read the decision log from the Hedera mirror node, every proposal and score from the vault, and the market from SaucerSwap's API, then checked the log's hash chain, matched each proposal to its log entry and recomputed every score. The result is the line at the top of the page. Run the same checks from a terminal:</p>
       <pre><code>git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
 npm run verify       # hash chain, every proposal vs the vault, every score recomputed</code></pre>
+      <h3 id="ask">Ask it from your AI</h3>
+      <p class="lead">trikal answers any MCP client (an AI assistant or another agent) at <code>https://trikal.aexiz.in/mcp</code>, published in ENS as <code>agent-endpoint[mcp]</code> on trikal.eth. Read-only tools: <code>who_manages_the_money</code>, <code>latest_decisions</code>, <code>scores</code>, <code>agents</code>.</p>
+      <pre><code>curl -s https://trikal.aexiz.in/mcp -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"who_manages_the_money","arguments":{}}}'</code></pre>
     </div>
   </section>
 
 </main>
 
 <footer>
-  <div class="footer-inner">
-    <span class="footer-brand">trikal</span>
+  <div class="wrap foot">
+    <span class="mark small"><svg viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" class="mk-d"/><rect width="10" height="10" class="mk-l"/><rect x="10" y="10" width="10" height="10" class="mk-r"/></svg>trikal</span>
     <a href="https://github.com/Antxnrx/trikal.eth" rel="noopener">source</a>
+    <a href="/llms.txt">llms.txt</a>
     <p id="foot"></p>
   </div>
 </footer>
