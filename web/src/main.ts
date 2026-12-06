@@ -744,7 +744,7 @@ function setupTry(ctx: TryCtx) {
   if (!$("pp-out").dataset.used) $("pp-out").innerHTML = `<p class="note">Pick a player and a width, then ask.</p>`;
   const k0 = pickTamper(ctx.msgs);
   if (k0 >= 0 && !$("tp-out").dataset.used) {
-    $("tp-msg").textContent = pretty(ctx.msgs[k0].body);
+    $("tp-msg").innerHTML = decisionText(ctx.msgs[k0].json);
     ($("tp-go") as HTMLButtonElement).disabled = false;
   }
   if (tryWired) return;
@@ -811,11 +811,11 @@ function setupTry(ctx: TryCtx) {
     const real = sha256(toUtf8Bytes(body)).slice(2);
     const fake = sha256(toUtf8Bytes(tampered)).slice(2);
     const expected = c.msgs[k + 1].json?.prev;
-    $("tp-msg").textContent = pretty(tampered);
+    $("tp-msg").innerHTML = decisionText(JSON.parse(tampered), c.msgs[k].json);
     $("tp-out").dataset.used = "1";
     $("tp-out").innerHTML =
       `<p class="verdict-line no">Caught! The next record no longer matches.</p>` +
-      `<p class="note">You changed one letter in an AI's reason: “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
+      `<p class="note">You changed one letter in a reason above (highlighted): “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
       `<ol class="checks"><li class="pass">The real record has the fingerprint <code>${real.slice(0, 16)}…</code></li>` +
       `<li class="fail">Your edited record has the fingerprint <code>${fake.slice(0, 16)}…</code></li>` +
       `<li class="pass">The next record was sealed with the real fingerprint, <code>${String(expected).slice(0, 16)}…</code>, so the change is exposed</li></ol>` +
@@ -825,7 +825,7 @@ function setupTry(ctx: TryCtx) {
   });
   $("tp-undo").addEventListener("click", () => {
     tampered = null;
-    $("tp-msg").textContent = pretty(tryCtx!.msgs[pickTamper(tryCtx!.msgs)].body);
+    $("tp-msg").innerHTML = decisionText(tryCtx!.msgs[pickTamper(tryCtx!.msgs)].json);
     $("tp-out").innerHTML = `<p class="verdict-line ok">Restored. Everything matches again.</p>`;
     ($("tp-undo") as HTMLButtonElement).disabled = true;
     ($("tp-go") as HTMLButtonElement).disabled = false;
@@ -836,7 +836,7 @@ function setupTry(ctx: TryCtx) {
     b.addEventListener("click", async () => {
       const out = $("mcp-out");
       document.querySelectorAll("#try [data-tool]").forEach((x) => x.classList.toggle("ghost", x !== b));
-      out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n…`;
+      out.innerHTML = `<p class="note">Asking trikal…</p>`;
       try {
         const r = await fetch("/mcp", {
           method: "POST",
@@ -845,24 +845,77 @@ function setupTry(ctx: TryCtx) {
         });
         const j = await r.json();
         const txt = j.result?.content?.[0]?.text ?? JSON.stringify(j.error ?? j, null, 1);
-        out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n\n${txt}`;
+        out.innerHTML = j.error ? `<p>trikal could not answer: ${esc(j.error.message ?? "unknown error")}</p>` : mcpText(b.dataset.tool!, txt);
       } catch (e: any) {
-        out.textContent = `The MCP endpoint did not answer: ${e.message}`;
+        out.innerHTML = `<p>trikal did not answer (${esc(e.message)}). Try again in a moment.</p>`;
       }
     }),
   );
 }
+
+// ---- plain-English rendering of log records and MCP replies (no raw JSON on the page)
+const VERB: Record<string, string> = { move: "set a new price band", keep: "stayed put", wait: "waited" };
+const bandPct = (lo: number, hi: number) => `±${pctOfHalf((hi - lo) / 2).toFixed(1)}%`;
+const RESULT: Record<string, string> = { executed: "and the move went through", refused: "but the vault refused the move", held: "and nothing needed to move" };
+/** One player's choice as a sentence; `mark` highlights one character of the reason. */
+function choiceLine(id: string, act: string, lo: number | null, hi: number | null, why: string, mark = -1) {
+  const band = act === "move" && lo !== null && hi !== null && hi > lo ? ` (a ${bandPct(lo, hi)} band)` : "";
+  const reason = mark >= 0 ? esc(why.slice(0, mark)) + `<mark>${esc(why[mark])}</mark>` + esc(why.slice(mark + 1)) : esc(why);
+  return `<li><b class="s-${id}">${esc(NAMES[id] ?? id)}</b> ${esc(VERB[act] ?? act)}${band}.<q>${reason}</q></li>`;
+}
+/** A decision record from the log, as English. `orig` lets an edited copy show which letter changed. */
+function decisionText(j: any, orig?: any) {
+  if (!j || j.type !== "decision") return `<p class="note">A ${esc(j?.type ?? "log")} record.</p>`;
+  const t = new Date((j.w ?? Date.parse(j.at) / 1000) * 1000);
+  const rows = (j.agents ?? []).map((a: any, i: number) => {
+    const ow = orig?.agents?.[i]?.why ?? a.why;
+    let m = -1;
+    if (ow !== a.why) for (let k = 0; k < a.why.length; k++) if (a.why[k] !== ow[k]) { m = k; break; }
+    return choiceLine(a.id, a.act, a.lo ?? null, a.hi ?? null, String(a.why ?? ""), m);
+  });
+  return `<p class="said-h">Round starting ${esc(t.toUTCString().slice(5, 22))} UTC · the money was with ${esc(SAY[STRATEGIES[j.lead]] ?? "the rule")}</p><ul class="said-list">${rows.join("")}</ul>`;
+}
+function mcpText(tool: string, txt: string): string {
+  let j: any;
+  try {
+    j = JSON.parse(txt);
+  } catch {
+    return `<p>${esc(txt)}</p>`;
+  }
+  if (tool === "who_manages_the_money") {
+    const sums = Object.entries(j.recent_sums_bps ?? {}).map(([k, v]) => `${esc(NAMES[k] ?? k)} ${(Number(v) / 100).toFixed(2)}%`).join(", ");
+    const ch = j.challenge_in_progress;
+    return `<p class="said-big"><b class="s-${esc(j.manages_the_money)}">${esc(NAMES[j.manages_the_money] ?? j.manages_the_money)}</b> manages the money right now.</p>
+      <p>Rounds scored so far: ${j.windows_scored}. Result over the last ${j.windows_counted} rounds: ${sums}.</p>
+      <p>${ch ? `${esc(NAMES[ch.challenger] ?? ch.challenger)} is challenging: ahead by more than 1% for ${ch.windows_in_a_row} round${ch.windows_in_a_row === 1 ? "" : "s"} in a row (3 needed).` : "No AI is challenging right now."} An AI takes over only by beating the holder by more than 1% over the last ${j.windows_counted} rounds, three rounds in a row.</p>
+      <p class="note dim">trikal found its own vault and log through the name ${esc(j.found_through ?? "trikal.eth")}.</p>`;
+  }
+  if (tool === "latest_decisions") {
+    const d = (Array.isArray(j) ? j : [j])[0];
+    if (!d) return `<p>No decision yet.</p>`;
+    const t = new Date(d.window_start_utc);
+    const res = RESULT[d.vault_result] ?? `(${esc(d.vault_result)})`;
+    return `<p class="said-h">Decision ${d.decision + 1} · round starting ${esc(t.toUTCString().slice(5, 22))} UTC</p>
+      <ul class="said-list">${(d.choices ?? []).map((c: any) => choiceLine(c.strategy, c.action, c.range?.[0] ?? null, c.range?.[1] ?? null, String(c.why ?? ""))).join("")}</ul>
+      <p>The vault followed <b class="s-${esc(d.vault_followed)}">${esc(SAY[d.vault_followed] ?? d.vault_followed)}</b>, ${res}.</p>`;
+  }
+  if (tool === "agents") {
+    return `<ul class="said-list">${(j.agents ?? [])
+      .map((a: any) => {
+        const id = String(a.name).split(".")[0];
+        const m = /score=(-?[\d.]+)bps over the last (\d+) windows; ([^;]+);.*at=(\S+)/.exec(a.score ?? "");
+        const score = m ? `Score written on its name: ${(+m[1] / 100).toFixed(2)}% over the last ${m[2]} rounds (${esc(m[3])}, as of ${esc(m[4].replace("T", " ").replace("Z", " UTC"))}).` : esc(a.score ?? "");
+        return `<li><b class="s-${esc(id)}">${esc(a.name)}</b> ${esc(HOW[id] ?? "")}<br><span class="note">${score} <a href="${esc(a.registration)}" target="_blank" rel="noopener">Its ID card</a>.</span></li>`;
+      })
+      .join("")}</ul>`;
+  }
+  return `<p>${esc(txt)}</p>`;
+}
+
 /** The first decision message that has a successor (so its edit is detectable); else the first message. */
 function pickTamper(msgs: { json: any }[]) {
   const k = msgs.findIndex((m, i) => m.json?.type === "decision" && i < msgs.length - 1);
   return k >= 0 ? k : msgs.length > 1 ? 0 : -1;
-}
-function pretty(body: string) {
-  try {
-    return JSON.stringify(JSON.parse(body), null, 1).slice(0, 900);
-  } catch {
-    return body.slice(0, 900);
-  }
 }
 
 let lastSeen: number | null = null;
