@@ -85,6 +85,7 @@
 
 <!-- ── Hero ───────────────────────────────────────────────────────────────── -->
 <section class="hero" id="top" aria-label="Live competition status">
+  <div class="hero-glow" aria-hidden="true"></div>
   <div class="hero-inner">
     <div class="hero-left">
       <p class="hero-kicker">
@@ -103,7 +104,25 @@
       </div>
     </div>
     <div class="hero-right">
-      <div class="clock">
+      <!-- framed live product shot: the market the agents actually trade on -->
+      <div class="hero-frame">
+        <div class="hframe-bar" aria-hidden="true">
+          <span class="hframe-dot"></span><span class="hframe-dot"></span><span class="hframe-dot"></span>
+          <span class="hframe-url">trikal.aexiz.in — the market, live</span>
+        </div>
+        <div class="hframe-body">
+          <div class="hc-head">
+            <span class="hc-pair">HBAR / USDC</span>
+            <span class="hc-price" id="hc-price">—</span>
+            <span class="hc-chg" id="hc-chg"></span>
+            <span class="hc-live"><span class="live-dot" aria-hidden="true"></span>Live</span>
+          </div>
+          <svg class="hc-chart" id="hc-chart" viewBox="0 0 560 230" preserveAspectRatio="none" role="img" aria-label="HBAR price over the last 24 hours"></svg>
+          <div class="hc-foot">SaucerSwap&nbsp;V2 pool&nbsp;9 &middot; 5-minute candles &middot; the agents decide on this market</div>
+        </div>
+      </div>
+      <!-- floating holder card: who manages the money right now -->
+      <div class="clock hero-clock">
         <div class="faces">
           <div class="face on s-rule" id="face-hold">
             <span class="pname s-rule">Rule</span>

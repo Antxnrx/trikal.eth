@@ -591,6 +591,62 @@ function initFlow() {
   });
 }
 
+/** The hero's framed product shot: a live 24h HBAR line, drawn from the same
+ * SaucerSwap pool the agents trade on. Mainnet API, independent of the flaky mirror node. */
+function initHeroChart() {
+  const svg = document.getElementById("hc-chart");
+  if (!svg) return;
+  const priceEl = document.getElementById("hc-price");
+  const chgEl = document.getElementById("hc-chg");
+  const W = 560, H = 230, PAD = { l: 2, r: 2, t: 12, b: 6 };
+
+  const draw = (closes: number[]) => {
+    if (closes.length < 2) return;
+    const min = Math.min(...closes), max = Math.max(...closes), span = max - min || 1;
+    const x = (i: number) => PAD.l + (i / (closes.length - 1)) * (W - PAD.l - PAD.r);
+    const y = (p: number) => PAD.t + (1 - (p - min) / span) * (H - PAD.t - PAD.b);
+    const pts = closes.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`);
+    const base = (H - PAD.b).toFixed(1);
+    const line = `M${pts.join(" L")}`;
+    const area = `M${x(0).toFixed(1)},${base} L${pts.join(" L")} L${x(closes.length - 1).toFixed(1)},${base} Z`;
+    const lx = x(closes.length - 1).toFixed(1), ly = y(closes[closes.length - 1]).toFixed(1);
+    svg.innerHTML =
+      `<defs><linearGradient id="hcGrad" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="#e8a640" stop-opacity=".30"/>` +
+      `<stop offset="1" stop-color="#e8a640" stop-opacity="0"/></linearGradient></defs>` +
+      `<line class="hc-base" x1="0" y1="${base}" x2="${W}" y2="${base}"/>` +
+      `<path class="hc-area" d="${area}" fill="url(#hcGrad)"/>` +
+      `<path class="hc-line" d="${line}"/>` +
+      `<circle class="hc-dot-pulse" cx="${lx}" cy="${ly}" r="4"/>` +
+      `<circle class="hc-dot" cx="${lx}" cy="${ly}" r="4"/>`;
+  };
+
+  const tick = async () => {
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      const r = await fetch(`https://api.saucerswap.finance/v2/pools/conversionRates/9?from=${now - 86400}&to=${now}&interval=FIVEMIN`, { cache: "no-store" });
+      if (!r.ok) throw new Error(String(r.status));
+      const rows: any[] = await r.json();
+      const data = rows
+        .filter((x) => x.open > 0 && x.close > 0)
+        .map((x) => ({ t: x.startTimestampSeconds ?? x.timestampSeconds - 300, c: 1 / x.close }))
+        .sort((a, b) => a.t - b.t);
+      const closes = data.map((d) => d.c);
+      if (closes.length < 2) return;
+      draw(closes);
+      const last = closes[closes.length - 1], first = closes[0];
+      if (priceEl) priceEl.textContent = `$${last.toFixed(5)}`;
+      if (chgEl) {
+        const pct = ((last - first) / first) * 100;
+        chgEl.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% · 24h`;
+        chgEl.className = `hc-chg ${pct >= 0 ? "up" : "down"}`;
+      }
+    } catch { /* keep the last render; the mainnet API is usually fine */ }
+  };
+  tick();
+  setInterval(tick, 60_000);
+}
+
 /** Every decision as a coloured dot grid: amber = rule, violet = v1, teal = v2. */
 function renderDecisionMatrix(decisions: DecisionMsg[]) {
   const el = document.getElementById("decision-matrix");
@@ -1156,6 +1212,7 @@ initSmoothScroll();
 initReveal();
 initEntranceAnimations();
 initFlow();
+initHeroChart();
 startMarket($("market"), () => nextDecision());
 // keep the page live: re-read the log, the vault and the scores every 3 minutes; after a failed read
 // (the public testnet mirror node sometimes answers 500 or 503), try again in 30 seconds
