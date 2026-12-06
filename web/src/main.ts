@@ -15,6 +15,7 @@ const bps = (x: number) => (x >= 0 ? "+" : "") + x.toFixed(2);
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ");
 const iface = new Interface(vaultAbi as any);
 const NAMES: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
+const STRAT_HEX: Record<string, string> = { rule: "#E09217", v1: "#A46FF3", v2: "#26C5AE" };
 const SAY: Record<string, string> = { rule: "the rule", v1: "v1", v2: "v2" }; // inside a sentence
 const HOW: Record<string, string> = {
   rule: "Re-centres when the price leaves its range. Width from recent volatility. No AI.",
@@ -281,11 +282,96 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
     `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due by ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
 }
 
+function isoSceneSVG(heights: number[], activeIdx: number, color: string): string {
+  const W = 280, H = 140;
+  const TW = 20, TH = 10, UH = 28, DZ = 0.5;
+  // Centre the 3-bar group midpoint at W/2
+  const OX = W / 2 - (1.5 - DZ / 2) * TW;
+  const OY = H - 30;
+
+  const isoX = (wx: number, wz: number) => OX + (wx - wz) * TW;
+  const isoY = (wx: number, wy: number, wz: number) => OY + (wx + wz) * TH - wy * UH;
+  const pt = (wx: number, wy: number, wz: number) =>
+    `${isoX(wx, wz).toFixed(1)},${isoY(wx, wy, wz).toFixed(1)}`;
+
+  const poly = (pts: string[], fill: string, fo: number, stroke: string, so: number, sw = 0.8) =>
+    `<polygon points="${pts.join(" ")}" fill="${fill}" fill-opacity="${fo.toFixed(2)}" `
+    + `stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${so.toFixed(2)}"/>`;
+
+  let defs = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">`
+    + `<feGaussianBlur stdDeviation="5" result="blur"/>`
+    + `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>`
+    + `</filter></defs>`;
+
+  let scene = "";
+
+  // Dot grid
+  for (let gx = -1; gx <= 5; gx++) {
+    for (let gz = -1; gz <= 2; gz++) {
+      const sx = isoX(gx, gz), sy = isoY(gx, 0, gz);
+      if (sx > -6 && sx < W + 6 && sy > 0 && sy < H + 6)
+        scene += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="#fff" fill-opacity="0.1"/>`;
+    }
+  }
+
+  // Bars back-to-front (gx=0 furthest, gx=2 nearest in ISO perspective)
+  for (let idx = 0; idx < heights.length; idx++) {
+    const gx = idx, gz = 0, h = Math.max(heights[idx], 0.4);
+    const isActive = idx === activeIdx;
+    const c = isActive ? color : "#ffffff";
+
+    if (isActive) {
+      // Floor glow ellipse under active bar
+      const cx = (isoX(gx, gz) + isoX(gx + 1, gz + DZ)) / 2;
+      const cy = isoY(gx + 0.5, 0, gz + DZ / 2);
+      scene += `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="28" ry="7" `
+        + `fill="${c}" fill-opacity="0.18" filter="url(#glow)"/>`;
+    }
+
+    // Side face (x=gx+1 edge, z varies 0→DZ)
+    scene += poly(
+      [pt(gx+1,0,gz), pt(gx+1,0,gz+DZ), pt(gx+1,h,gz+DZ), pt(gx+1,h,gz)],
+      c, isActive ? 0.36 : 0.04, c, isActive ? 0.72 : 0.20
+    );
+    // Front face (z=gz edge, x varies gx→gx+1)
+    scene += poly(
+      [pt(gx,0,gz), pt(gx+1,0,gz), pt(gx+1,h,gz), pt(gx,h,gz)],
+      c, isActive ? 0.55 : 0.06, c, isActive ? 0.76 : 0.22
+    );
+    // Top face — brightest
+    scene += poly(
+      [pt(gx,h,gz), pt(gx+1,h,gz), pt(gx+1,h,gz+DZ), pt(gx,h,gz+DZ)],
+      c, isActive ? 0.85 : 0.10, c, isActive ? 0.90 : 0.25
+    );
+  }
+
+  // Labels below each bar
+  const LBLS = ["R", "V1", "V2"];
+  for (let idx = 0; idx < heights.length; idx++) {
+    const lx = isoX(idx + 0.5, DZ / 2);
+    const ly = isoY(idx + 0.5, -0.15, DZ / 2);
+    if (ly < H)
+      scene += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="8" `
+        + `fill="${idx === activeIdx ? color : "#fff"}" fill-opacity="${idx === activeIdx ? 0.80 : 0.25}" `
+        + `font-family="Barlow Condensed,sans-serif" font-weight="700" letter-spacing="0.06em">${LBLS[idx]}</text>`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" `
+    + `xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:100%;height:100%">${defs}${scene}</svg>`;
+}
+
 function renderArenaCards(lead: number, sums: number[], n: number, scored: number, meta: any) {
   const el = document.getElementById("arena-cards");
   if (!el) return;
   const ids = STRATEGIES.slice(0, n);
   const maxAbs = Math.max(Math.abs(Math.min(...sums)), Math.abs(Math.max(...sums)), 10);
+
+  // Normalize scores → bar heights [0.6 … 3.8] for the iso scene
+  const minS = Math.min(...sums.slice(0, n));
+  const maxS = Math.max(...sums.slice(0, n));
+  const scoreRange = Math.max(maxS - minS, 0.001);
+  const isoHeights = sums.slice(0, n).map(s => 0.6 + ((s - minS) / scoreRange) * 3.2);
+
   el.innerHTML = ids.map((id, j) => {
     const m = meta?.[id] ?? {};
     const isLead = j === lead;
@@ -293,18 +379,21 @@ function renderArenaCards(lead: number, sums: number[], n: number, scored: numbe
     const fillPct = Math.min(94, Math.max(6, 50 + (sum / maxAbs) * 44));
     const scoreText = scored ? bps(sum) + " bps" : "—";
     const letter = id === "rule" ? "R" : id.toUpperCase();
+    const isoSvg = scored ? isoSceneSVG(isoHeights, j, STRAT_HEX[id]) : isoSceneSVG([2, 2, 2], j, STRAT_HEX[id]);
     return `<div class="competitor strategy-${id}${isLead ? " competitor-lead" : ""}">
-      <span class="comp-mark">${esc(letter)}</span>
-      <div class="comp-name-wrap">
-        <strong class="comp-name">${esc(NAMES[id])}</strong>
-        ${isLead ? '<span class="comp-leads">leads</span>' : ""}
+      <div class="comp-iso">${isoSvg}</div>
+      <div class="comp-body">
+        <div class="comp-name-wrap">
+          <strong class="comp-name">${esc(NAMES[id])}</strong>
+          ${isLead ? '<span class="comp-leads">leads</span>' : ""}
+        </div>
+        <p class="comp-desc">${esc(HOW[id])}</p>
+        <div class="comp-score-line">
+          <span class="comp-score">${esc(scoreText)}</span>
+        </div>
+        <div class="comp-bar"><div class="comp-fill" style="width:${fillPct}%"></div></div>
+        ${m.ens ? `<span class="comp-ens">${esc(m.ens)}</span>` : ""}
       </div>
-      <p class="comp-desc">${esc(HOW[id])}</p>
-      <div class="comp-score-line">
-        <span class="comp-score">${esc(scoreText)}</span>
-      </div>
-      <div class="comp-bar"><div class="comp-fill" style="width:${fillPct}%"></div></div>
-      ${m.ens ? `<span class="comp-ens">${esc(m.ens)}</span>` : ""}
     </div>`;
   }).join("");
 }

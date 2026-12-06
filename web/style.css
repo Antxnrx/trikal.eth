@@ -425,7 +425,7 @@ p.lead {
 
 .competitor {
   position: relative;
-  padding: 2.25rem 2rem;
+  padding: 0;
   background: var(--bg-raised);
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -433,25 +433,43 @@ p.lead {
   transition: border-color 0.25s;
 }
 
-.competitor::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--strat-color, var(--border));
-}
+/* top line now lives on comp-iso border-bottom instead */
 
 .competitor.competitor-lead {
   border-color: color-mix(in oklch, var(--strat-color) 35%, transparent);
+}
+
+/* iso visualization banner */
+.comp-iso {
+  margin: 0 0 0 0;
+  height: 128px;
+  overflow: hidden;
+  background: oklch(0.065 0.012 265);
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  border-bottom: 1.5px solid var(--strat-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.comp-iso svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.comp-body {
+  padding: 1.5rem 2rem 2rem;
 }
 
 .competitor.competitor-lead::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 100% 55% at 5% 0%,
-    color-mix(in oklch, var(--strat-color) 8%, transparent) 0%,
-    transparent 70%);
+  background: radial-gradient(ellipse 120% 50% at 10% 100%,
+    color-mix(in oklch, var(--strat-color) 7%, transparent) 0%,
+    transparent 65%);
   pointer-events: none;
 }
 
