@@ -180,6 +180,10 @@ h1 { margin: 0 0 var(--sp-3); font: 760 clamp(1.9rem, 3.2vw, 3.1rem)/1.02 var(--
 .btn:hover { background: transparent; color: var(--on-ink); }
 .btn:active { transform: translateY(1px); }
 .btn.ghost { background: transparent; color: var(--on-ink); border-color: var(--ink-line); }
+/* on light (paper) sections the ghost button must use dark text, or it is invisible */
+.paper .btn.ghost { color: #12110e; border-color: rgba(18,17,14,.35); }
+.paper .btn.ghost:disabled { color: rgba(18,17,14,.45); border-color: rgba(18,17,14,.2); }
+.paper .btn.ghost:not(:disabled):hover { border-color: #12110e; }
 .btn.ghost:hover { border-color: var(--on-ink); }
 .where { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--on-ink-2); }
 .where b { color: var(--on-ink); font-weight: 600; }
