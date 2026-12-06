@@ -41,7 +41,7 @@
     {
       "@type": "SoftwareSourceCode",
       "name": "trikal.eth",
-      "codeRepository": "https://github.com/Antxnrx/trikal.eth",
+      "codeRepository": "https://github.com/MeghVyas3132/Trikal.eth",
       "programmingLanguage": ["Solidity", "TypeScript"],
       "license": "https://opensource.org/licenses/MIT",
       "keywords": "AI agents, DeFi, concentrated liquidity, Hedera, SaucerSwap, ENS, ERC-8004, HCS, MCP",
@@ -68,6 +68,7 @@
     trikal
   </a>
   <div class="links">
+    <a href="https://github.com/MeghVyas3132/Trikal.eth/blob/main/docs/JUDGE_GUIDE.md" class="nav-judge" target="_blank" rel="noopener">Judging? Start here</a>
     <a href="#how">How&nbsp;it&nbsp;works</a>
     <a href="#arena">Arena</a>
     <a href="#market">Market</a>
@@ -75,11 +76,11 @@
     <a href="#playground">Play</a>
     <a href="#try">Try&nbsp;it</a>
     <a href="#tests">Science</a>
-    <a href="https://github.com/Antxnrx/trikal.eth" target="_blank" rel="noopener">Source</a>
+    <a href="https://github.com/MeghVyas3132/Trikal.eth" target="_blank" rel="noopener">Source</a>
   </div>
   <div class="links right">
     <span class="onair"><span class="live-dot" aria-hidden="true"></span>Live</span>
-    <a href="https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6" target="_blank" rel="noopener" class="btn ghost small vault-link">HashScan&nbsp;↗</a>
+    <a href="https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad" target="_blank" rel="noopener" class="btn ghost small vault-link">HashScan&nbsp;↗</a>
   </div>
 </nav>
 
@@ -88,6 +89,7 @@
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="hero-inner">
     <div class="hero-left">
+      <a class="judge-link" href="https://github.com/MeghVyas3132/Trikal.eth/blob/main/docs/JUDGE_GUIDE.md" target="_blank" rel="noopener">Judging? Start here: two minutes, no wallet <span aria-hidden="true">→</span></a>
       <p class="hero-kicker">
         <span class="live-dot" aria-hidden="true"></span>
         Hedera Testnet &nbsp;·&nbsp; SaucerSwap V2 &nbsp;·&nbsp; Open Arena
@@ -100,7 +102,7 @@
       <p class="live-note" id="live-note" hidden></p>
       <div class="actions">
         <a href="#arena" class="btn">Watch the Arena</a>
-        <a href="https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6" target="_blank" rel="noopener" class="btn ghost vault-link">View on HashScan&nbsp;↗</a>
+        <a href="https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad" target="_blank" rel="noopener" class="btn ghost vault-link">View on HashScan&nbsp;↗</a>
       </div>
     </div>
     <div class="hero-right">
@@ -270,6 +272,47 @@
   </div>
 </section>
 
+<!-- ── Playground ──────────────────────────────────────────────────────────── -->
+<section class="paper alt" id="playground" aria-labelledby="pg-h">
+  <div class="wrap">
+    <h2 id="pg-h">Playground</h2>
+    <p class="lead">Pick the winning strategy. Real windows where the AI and the rule chose differently — make your call, then see who earned more and what v1 was thinking.</p>
+
+    <div class="pg-game" id="pg-game" hidden>
+      <div class="pg-top">
+        <span class="pg-label">Your picks</span>
+        <b class="pg-score-val" id="pg-score">0 of 0</b>
+        <span class="pg-sep">·</span>
+        <span class="pg-label" id="pg-idx">— / —</span>
+        <div class="pg-nav-btns">
+          <button type="button" class="btn ghost small" id="pg-prev">← Earlier</button>
+          <button type="button" class="btn ghost small" id="pg-next">Later →</button>
+        </div>
+      </div>
+      <p class="pg-when" id="pg-when"></p>
+      <div class="pg-cards">
+        <button type="button" class="pg-card s-rule" id="pg-pick-rule">
+          <span class="pname s-rule">Rule</span>
+          <span class="pg-action" id="pg-action-rule">loading…</span>
+          <span class="pg-outcome" id="pg-outcome-rule" hidden></span>
+          <span class="pg-pick-cta">Back this →</span>
+        </button>
+        <button type="button" class="pg-card s-v1" id="pg-pick-v1">
+          <span class="pname s-v1">v1</span>
+          <span class="pg-action" id="pg-action-v1">loading…</span>
+          <span class="pg-outcome" id="pg-outcome-v1" hidden></span>
+          <span class="pg-pick-cta">Back this →</span>
+        </button>
+      </div>
+      <div class="pg-reveal" id="pg-reveal" hidden>
+        <svg class="rw-chart" id="pg-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window"></svg>
+      </div>
+    </div>
+    <p class="note" id="pg-loading">Load replay windows to start the game…</p>
+
+  </div>
+</section>
+
 <!-- ── Arena: live strategy meters ───────────────────────────────────────── -->
 <section class="ink" id="arena" aria-labelledby="arena-h">
   <div class="wrap">
@@ -331,46 +374,6 @@
   </div>
 </section>
 
-<!-- ── Playground ──────────────────────────────────────────────────────────── -->
-<section class="paper alt" id="playground" aria-labelledby="pg-h">
-  <div class="wrap">
-    <h2 id="pg-h">Playground</h2>
-    <p class="lead">Pick the winning strategy. Real windows where the AI and the rule chose differently — make your call, then see who earned more and what v1 was thinking.</p>
-
-    <div class="pg-game" id="pg-game" hidden>
-      <div class="pg-top">
-        <span class="pg-label">Your picks</span>
-        <b class="pg-score-val" id="pg-score">0 of 0</b>
-        <span class="pg-sep">·</span>
-        <span class="pg-label" id="pg-idx">— / —</span>
-        <div class="pg-nav-btns">
-          <button type="button" class="btn ghost small" id="pg-prev">← Earlier</button>
-          <button type="button" class="btn ghost small" id="pg-next">Later →</button>
-        </div>
-      </div>
-      <p class="pg-when" id="pg-when"></p>
-      <div class="pg-cards">
-        <button type="button" class="pg-card s-rule" id="pg-pick-rule">
-          <span class="pname s-rule">Rule</span>
-          <span class="pg-action" id="pg-action-rule">loading…</span>
-          <span class="pg-outcome" id="pg-outcome-rule" hidden></span>
-          <span class="pg-pick-cta">Back this →</span>
-        </button>
-        <button type="button" class="pg-card s-v1" id="pg-pick-v1">
-          <span class="pname s-v1">v1</span>
-          <span class="pg-action" id="pg-action-v1">loading…</span>
-          <span class="pg-outcome" id="pg-outcome-v1" hidden></span>
-          <span class="pg-pick-cta">Back this →</span>
-        </button>
-      </div>
-      <div class="pg-reveal" id="pg-reveal" hidden>
-        <svg class="rw-chart" id="pg-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window"></svg>
-      </div>
-    </div>
-    <p class="note" id="pg-loading">Load replay windows to start the game…</p>
-
-  </div>
-</section>
 
 <!-- ── Try it yourself ────────────────────────────────────────────────────── -->
 <section class="paper alt" id="try" aria-labelledby="try-h">
@@ -487,7 +490,7 @@
 <!-- ── Registered tests ────────────────────────────────────────────────────── -->
 <section class="paper alt" id="tests" aria-labelledby="rep-h">
   <div class="wrap">
-    <h2 id="rep-h">Two tests, each registered before the AI saw the data</h2>
+    <h2 id="rep-h">Three tests, each registered before the AI saw the data</h2>
     <figure class="forest-fig">
       <svg id="forest" role="img" aria-label="Forest plot of all registered tests: each comparison's mean and 95% interval against zero"></svg>
     </figure>
@@ -526,7 +529,7 @@
     <h2 id="ver-h">Check it yourself</h2>
     <p class="lead">This page checks the decision log, every proposal in the vault and every on-chain score in your browser, from public data: the Hedera mirror node and SaucerSwap's API.</p>
     <p class="verify" id="verify">Checking…</p>
-    <pre><code>git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
+    <pre><code>git clone https://github.com/MeghVyas3132/Trikal.eth && cd trikal.eth && npm ci
 npm run verify       # hash chain, every proposal vs the vault, every score recomputed</code></pre>
   </div>
 </section>
@@ -544,8 +547,8 @@ npm run verify       # hash chain, every proposal vs the vault, every score reco
       trikal
     </a>
     <div class="links">
-      <a href="https://github.com/Antxnrx/trikal.eth" target="_blank" rel="noopener">source</a>
-      <a href="https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6" target="_blank" rel="noopener" class="vault-link">vault</a>
+      <a href="https://github.com/MeghVyas3132/Trikal.eth" target="_blank" rel="noopener">source</a>
+      <a href="https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad" target="_blank" rel="noopener" class="vault-link">vault</a>
       <a href="#" class="topic-link" hidden>HCS topic</a>
     </div>
     <p id="foot"></p>
