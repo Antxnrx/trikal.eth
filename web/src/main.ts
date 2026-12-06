@@ -17,9 +17,9 @@ const iface = new Interface(vaultAbi as any);
 const NAMES: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
 const SAY: Record<string, string> = { rule: "the rule", v1: "v1", v2: "v2" }; // inside a sentence
 const HOW: Record<string, string> = {
-  rule: "Re-centres when the price leaves its range. Width from recent volatility. No AI.",
-  v1: "An AI picks its own range every window: how wide, and where to centre it.",
-  v2: "An AI decides only when to re-centre. The rule decides the range.",
+  rule: "No AI. A fixed formula: when the price leaves its band, it sets a new band around the price, wider when the market is jumpy.",
+  v1: "An AI chooses its own price band every round: how wide, and where.",
+  v2: "An AI decides only when to move; the band itself comes from the rule's formula.",
 };
 
 async function json(url: string) {
@@ -53,10 +53,10 @@ async function vaultLogs(mirror: string, vault: string) {
 
 /** "moved to a ±6.2% range", "waited", "kept its range" */
 function choice(a: any): string {
-  if (a.act !== "move") return a.id === "v2" ? "waited" : "kept its range";
+  if (a.act !== "move") return a.id === "v2" ? "waited" : "kept its band";
   // from the range actually chosen (after snapping to the pool's tick spacing), so all three compare
   const hw = a.lo !== null && a.hi !== null ? (1.0001 ** ((a.hi - a.lo) / 2) - 1) * 100 : a.hw > 0 ? a.hw : null;
-  return `moved to a ${hw ? `±${(+hw).toFixed(1)}% ` : ""}range`;
+  return `moved to a ${hw ? `±${(+hw).toFixed(1)}% ` : ""}band`;
 }
 
 async function main() {
@@ -188,15 +188,15 @@ async function main() {
     const chk = checkProposals(logged, onchain);
     const ok = !bad && !breaks && !chk.problems.length;
     const parts = [
-      `the ${plural(msgs.length, "message")} in the decision log form an unbroken hash chain`,
-      onchain.size === 1 ? "the one proposal in the vault matches its log entry" : `all ${onchain.size} proposals in the vault match their log entries`,
+      `none of the ${plural(msgs.length, "record")} in the decision log has been changed`,
+      onchain.size === 1 ? "the vault's one move matches its record" : `all ${onchain.size} of the vault's moves match their records`,
       settled.size
-        ? `every strategy's score in ${settled.size === 1 ? "the one scored window" : `all ${settled.size} scored windows`} matches the recomputation from market data`
-        : `there is no score to recompute yet${firstW ? `; the first is due by ${when(scoreDue(firstW))}` : ""}`,
+        ? `every score in ${settled.size === 1 ? "the one scored round" : `all ${settled.size} scored rounds`} adds up when recalculated from market prices`
+        : `no round has been scored yet${firstW ? ` (the first score comes by ${when(scoreDue(firstW))})` : ""}`,
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify-mini").className = `mini-verify ${ok ? "ok" : "bad"}`;
-    $("verify-mini").textContent = ok ? "Checked in your browser just now: the log, the vault and every score agree." : "Mismatch found in your browser. Details below the board.";
+    $("verify-mini").textContent = ok ? "Checked in your browser just now: no record was changed, and every score adds up." : "Mismatch found in your browser. Details below the board.";
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
       : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
@@ -344,14 +344,14 @@ function renderMeters(lead: number, sums: number[], n: number, scored: number, h
     .map((id, j) => {
       if (j === lead)
         return `<article class="meter holder s-${id}"><header><b class="pname s-${id}">${esc(NAMES[id])}</b><span class="stamp ok">holds the money</span></header>
-        <p class="big num">${scored ? bps(sums[j]) : "0.00"}<small> bps over the last ${h.N} windows</small></p>
-        <p class="note">${esc(HOW[id])} ${j === 0 ? "It held the money first, as every new vault starts." : ""} It keeps the money on a tie.</p></article>`;
+        <p class="big num">${scored ? bps(sums[j]) : "0.00"}<small> basis points over the last ${h.N} rounds (100 = 1%)</small></p>
+        <p class="note">${esc(HOW[id])} ${j === 0 ? "It holds the money first, as every new vault starts." : ""} It keeps the money on a tie.</p></article>`;
       const d = sums[j] - sums[lead];
       const on = h.challenger === j ? h.streak : 0;
       const ahead = d > h.M;
       const state = !scored
-        ? `No window is scored yet; the first score is due by ${esc(when(firstDue))}.`
-        : `${d >= 0 ? `${bps(d)} bps ahead of` : `${bps(-d).replace("+", "")} bps behind`} ${esc(SAY[ids[lead]])} over the last ${h.N} windows. ${ahead ? `Past the line: ${on} of ${h.P} windows in a row.` : `Needs more than +${h.M}.`}`;
+        ? `No round scored yet; the first score comes by ${esc(when(firstDue))}.`
+        : `${d >= 0 ? `${(d / 100).toFixed(2)}% ahead of` : `${(-d / 100).toFixed(2)}% behind`} ${esc(SAY[ids[lead]])} over the last ${h.N} rounds. ${ahead ? `Past the 1% line: ${on} of ${h.P} rounds in a row.` : `Needs to be more than ${(h.M / 100).toFixed(0)}% ahead.`}`;
       return `<article class="meter s-${id}${ahead ? " threat" : ""}"><header><b class="pname s-${id}">${esc(NAMES[id])}</b><span class="stamp">challenger</span></header>
         <div class="track" role="img" aria-label="${esc(NAMES[id])}: ${scored ? `${d.toFixed(2)} bps against the holder` : "not scored yet"}; takeover needs more than ${h.M} bps, ${h.P} windows in a row">
           <span class="zero" style="left:50%"><em>level</em></span>
@@ -392,7 +392,7 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
 function renderCrosstable(rows: [number, { bps: number[]; hold: number; tx: string }][], n: number, decisions: DecisionMsg[], scan: string) {
   const el = $("xtable");
   if (!rows.length) {
-    el.innerHTML = `<p class="empty">No window scored yet. A window is scored about 5 hours after its decision, once the 4 hourly candles it covers have closed.</p>`;
+    el.innerHTML = `<p class="empty">No round scored yet. Each round is scored about 5 hours after its decision, once the market data for it is complete.</p>`;
     return;
   }
   const show = rows.slice(-24);
@@ -492,8 +492,8 @@ function renderBoard(lead: number, sums: number[], n: number, scored: number, ch
   $("board-lead").textContent =
     `${SAY[ids[lead]][0].toUpperCase()}${SAY[ids[lead]].slice(1)} manages the money now. ` +
     (scored
-      ? `Control has changed hands ${plural(changes.length, "time")}. A challenger takes over only when its sum over the last ${h.N} scored windows beats the holder's by more than ${h.M} bps, ${h.P} windows in a row. A tie keeps the holder.`
-      : `No window is scored yet, so the rule keeps the money. A challenger takes over only when its sum over the last ${h.N} scored windows beats the holder's by more than ${h.M} bps, ${h.P} windows in a row. A tie keeps the holder.`);
+      ? `The money has changed hands ${plural(changes.length, "time")}. An AI takes over only when it beats the holder by more than ${(h.M / 100).toFixed(0)}% over the last ${h.N} rounds, ${h.P} rounds in a row. A tie keeps the holder.`
+      : `No round has been scored yet, so the rule keeps the money. An AI takes over only when it beats the holder by more than ${(h.M / 100).toFixed(0)}% over the last ${h.N} rounds, ${h.P} rounds in a row. A tie keeps the holder.`);
   ($("board").querySelector("tbody") as HTMLElement).innerHTML = ids
     .map((id, j) => {
       const m = meta?.[id] ?? {};
@@ -569,7 +569,7 @@ function parseChoice(x: string): { act: "move" | "keep"; lo?: number; hi?: numbe
   const m = /^move (-?\d+)\.\.(-?\d+)$/.exec(x);
   return m ? { act: "move", lo: +m[1], hi: +m[2] } : { act: "keep" };
 }
-const said = (c: { act: string; lo?: number; hi?: number }) => (c.act === "move" ? `moved to a ±${((1.0001 ** ((c.hi! - c.lo!) / 2) - 1) * 100).toFixed(1)}% range` : "kept its range");
+const said = (c: { act: string; lo?: number; hi?: number }) => (c.act === "move" ? `moved to a ±${((1.0001 ** ((c.hi! - c.lo!) / 2) - 1) * 100).toFixed(1)}% band` : "kept its band");
 
 function renderReplayWindows(data: { model: string; total: number; aiWins: number; windows: any[] }) {
   const ws = data.windows;
@@ -720,13 +720,20 @@ interface TryCtx {
 let tryCtx: TryCtx | null = null;
 let tryWired = false;
 const CHECKS: [string, number][] = [
-  ["Does this player hold the money?", 10],
-  ["Is the range well formed (on the pool's tick grid)?", 2],
-  ["Is it at least the minimum width?", 3],
-  ["Is it at most the maximum width?", 4],
-  ["While the rule holds the money, is it exactly the rule's range?", 8],
+  ["Is this player the one holding the money?", 10],
+  ["Is the band valid?", 2],
+  ["Is it wide enough?", 3],
+  ["Is it narrow enough?", 4],
+  ["While the rule holds the money, is it the rule's own band?", 8],
 ];
 const pctOfHalf = (ticks: number) => (1.0001 ** ticks - 1) * 100;
+const PLAIN_REASON: Record<number, string> = {
+  10: "only the player holding the money can move it",
+  2: "that band is not valid",
+  3: "the band is too narrow",
+  4: "the band is too wide",
+  8: "while the rule holds the money, only the rule's own band is allowed",
+};
 
 function setupTry(ctx: TryCtx) {
   tryCtx = ctx;
@@ -781,10 +788,10 @@ function setupTry(ctx: TryCtx) {
       const ok = code === 0;
       const name = NAMES[STRATEGIES[who]];
       out.innerHTML =
-        `<p class="verdict-line ${ok ? "ok" : "no"}">${ok ? `Accepted. The vault would take ${esc(name)}'s range.` : `Refused: ${esc(REASONS[code] ?? `reason ${code}`)}.`}</p>` +
-        `<p class="note">Sent: ${esc(name)}, ticks ${lower} to ${upper}, a ±${pctOfHalf((upper - lower) / 2).toFixed(2)}% range on the pool's ${sp}-tick grid.</p>` +
+        `<p class="verdict-line ${ok ? "ok" : "no"}">${ok ? `Allowed. The vault would accept ${esc(name)}'s band.` : `Refused: ${esc(PLAIN_REASON[code] ?? REASONS[code] ?? `reason ${code}`)}.`}</p>` +
+        `<p class="note">You asked: ${esc(name)} wants a ±${pctOfHalf((upper - lower) / 2).toFixed(2)}% band around today's price.</p>` +
         `<ol class="checks">${CHECKS.map(([q], i) => `<li class="${ok || i < failAt ? "pass" : i === failAt ? "fail" : "skip"}">${esc(q)}</li>`).join("")}</ol>` +
-        `<p class="note dim">The live contract answered <code>checkStatic(${who}, ${lower}, ${upper}, ${c.ruleLo ?? lower}, ${c.ruleHi ?? upper})</code> = ${code}, a read-only call to <a href="${c.scan}/contract/${esc(c.vault)}" target="_blank" rel="noopener">the vault</a>. At execution, after a 60-second delay, it also checks that the price is inside the range, the cooldown and the daily cap.</p>`;
+        `<p class="note dim">For the curious: the live contract answered <code>checkStatic(${who}, ${lower}, ${upper}, ${c.ruleLo ?? lower}, ${c.ruleHi ?? upper})</code> = ${code}, a read-only call to <a href="${c.scan}/contract/${esc(c.vault)}" target="_blank" rel="noopener">the vault</a>. At execution, after a 60-second delay, it also checks that the price is inside the range, the cooldown and the daily cap.</p>`;
     } catch (e: any) {
       out.innerHTML = `<p class="verdict-line no">The Hedera mirror node did not answer (${esc(e.message)}). Try again in a moment.</p>`;
     }
@@ -807,19 +814,19 @@ function setupTry(ctx: TryCtx) {
     $("tp-msg").textContent = pretty(tampered);
     $("tp-out").dataset.used = "1";
     $("tp-out").innerHTML =
-      `<p class="verdict-line no">Caught. The chain breaks at message ${k + 2}.</p>` +
-      `<p class="note">You changed one character: “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
-      `<ol class="checks"><li class="pass">Message ${k + 1}, as published, hashes to <code>${real.slice(0, 16)}…</code></li>` +
-      `<li class="fail">Your edited message ${k + 1} hashes to <code>${fake.slice(0, 16)}…</code></li>` +
-      `<li class="pass">Message ${k + 2} says the one before it hashed to <code>${String(expected).slice(0, 16)}…</code>, so the edit cannot go unnoticed</li></ol>` +
-      `<p class="note dim">The same check runs on every message each time this page loads. The vault also stores each proposal's reason hash, so an edited reason would not match the chain either.</p>`;
+      `<p class="verdict-line no">Caught! The next record no longer matches.</p>` +
+      `<p class="note">You changed one letter in an AI's reason: “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
+      `<ol class="checks"><li class="pass">The real record has the fingerprint <code>${real.slice(0, 16)}…</code></li>` +
+      `<li class="fail">Your edited record has the fingerprint <code>${fake.slice(0, 16)}…</code></li>` +
+      `<li class="pass">The next record was sealed with the real fingerprint, <code>${String(expected).slice(0, 16)}…</code>, so the change is exposed</li></ol>` +
+      `<p class="note dim">This check runs on every record each time the page loads. (Technically: each message in the Hedera log carries the SHA-256 hash of the one before it, and the vault stores each move's reason hash too.)</p>`;
     ($("tp-undo") as HTMLButtonElement).disabled = false;
     ($("tp-go") as HTMLButtonElement).disabled = true;
   });
   $("tp-undo").addEventListener("click", () => {
     tampered = null;
     $("tp-msg").textContent = pretty(tryCtx!.msgs[pickTamper(tryCtx!.msgs)].body);
-    $("tp-out").innerHTML = `<p class="verdict-line ok">Restored. The chain is whole again.</p>`;
+    $("tp-out").innerHTML = `<p class="verdict-line ok">Restored. Everything matches again.</p>`;
     ($("tp-undo") as HTMLButtonElement).disabled = true;
     ($("tp-go") as HTMLButtonElement).disabled = false;
   });

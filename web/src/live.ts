@@ -228,7 +228,7 @@ function draw() {
       const narrow = W < 600 || b - a < 260;
       add("text", { x: narrow ? b - 6 : a + 8, y: ty, "text-anchor": narrow ? "end" : "start", class: `mk-band s-${r.id}` }).textContent = narrow
         ? "the money is here"
-        : `the money is here: ${r.id === "rule" ? "the rule" : r.id}'s range${r.hi > hi ? " (top edge above the board)" : ""}`;
+        : `the money is here: ${r.id === "rule" ? "the rule" : r.id}'s band${r.hi > hi ? " (top edge above the chart)" : ""}`;
     }
   }
   // range tags in the right gutter, spaced so overlapping ranges stay readable
@@ -287,7 +287,7 @@ function draw() {
     hair.setAttribute("x2", String(hx));
     hair.setAttribute("visibility", "visible");
     const inside = ranges.filter((r) => best.c >= r.lo && best.c <= r.hi).map((r) => LABEL[r.id]);
-    tip.innerHTML = `<b>${hm(best.t)}</b> O ${fmt(best.o)} H ${fmt(best.h)} L ${fmt(best.l)} C ${fmt(best.c)} <span>inside the range of: ${inside.length ? inside.join(", ") : "none"}</span>`;
+    tip.innerHTML = `<b>${hm(best.t)}</b> O ${fmt(best.o)} H ${fmt(best.h)} L ${fmt(best.l)} C ${fmt(best.c)} <span>inside the band of: ${inside.length ? inside.join(", ") : "none"}</span>`;
     tip.hidden = false;
   };
   hit.addEventListener("pointermove", move as any);
@@ -299,7 +299,7 @@ function draw() {
   // legend: identity never by colour alone
   (root.querySelector(".mk-legend") as HTMLElement).innerHTML =
     `<span><i class="sw candle"></i>5-min candles</span>` +
-    ranges.map((r) => `<span><i class="sw s-${r.id}${r.id === leader ? " holder" : ""}"></i>${LABEL[r.id]}'s range${r.id === leader ? ", where the money is" : ""}</span>`).join("") +
+    ranges.map((r) => `<span><i class="sw s-${r.id}${r.id === leader ? " holder" : ""}"></i>${LABEL[r.id]}'s band${r.id === leader ? ", where the money is" : ""}</span>`).join("") +
     `<span><i class="sw pin"></i>a decision (hover)</span>`;
   clock();
 }

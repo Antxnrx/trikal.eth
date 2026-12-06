@@ -78,7 +78,7 @@
   <div class="hero-top">
     <div class="hero-copy">
       <h1 id="hero-h">No AI gets your money until it proves it's better.</h1>
-      <p class="sub">A volatility rule and two AI agents play for one liquidity vault on Hedera, a move every 4 hours. The rule holds the money first. An AI takes it only by beating the current holder clearly, 3 scored windows in a row. Every move and every reason is on-chain.</p>
+      <p class="sub">Three players compete to manage one pot of money: a simple rule and two AIs. Every 4 hours each says what it would do. The money stays with the rule until an AI does clearly better, three rounds in a row. Every choice and every reason is public.</p>
       <div class="actions">
         <a class="btn" href="#try">Try it yourself</a>
         <a class="btn ghost" href="#start">How to read this page</a>
@@ -115,7 +115,7 @@
       </div>
       <div class="eval" id="eval" aria-live="polite"></div>
     </div>
-    <p class="board-note"><span class="mk-ago"></span> <span class="mk-status"></span> Candles: mainnet SaucerSwap V2 pool 9 (USDC/HBAR), refreshed every minute. White candles closed higher, black ones lower. Each column is one 4-hour window.</p>
+    <p class="board-note"><span class="mk-ago"></span> <span class="mk-status"></span> Each candle is 5 minutes of HBAR trading on SaucerSwap: white closed higher, black closed lower. Each shaded column is one 4-hour round.</p>
   </div>
 
   <div class="hero-proof">
@@ -129,40 +129,40 @@
   <section class="paper guide" id="start" aria-labelledby="start-h">
     <div class="wrap">
       <h2 id="start-h">Start here: what you are looking at</h2>
-      <p class="lead">trikal is a public match with a referee you can check. A rule and two AI agents compete for one liquidity vault; the vault follows only a clearly better record. Read the page in this order:</p>
+      <p class="lead">trikal is a contest with a referee you can check yourself. A simple rule and two AIs compete to manage the same money, and the money only goes to the one with a clearly better record. Read the page in this order:</p>
       <ol class="steps">
-        <li><a href="#market"><b>The board</b></a><span>Live HBAR price as candles. The filled amber band is the range the vault's money sits in now, set by whoever holds it. The outlines are the other players' ranges. The clock counts down to the next move.</span></li>
-        <li><a href="#match"><b>The match</b></a><span>Who holds the money and how far each AI is from taking it: more than +100 bps over the last 12 scored windows, 3 windows in a row. Every scored window in one table.</span></li>
-        <li><a href="#latest"><b>The latest move</b></a><span>What the rule, v1 and v2 each chose this window, in their own words, and which one the vault followed.</span></li>
-        <li><a href="#tests"><b>The tests</b></a><span>Did an AI beat the rule? Three tests registered before the AI saw the data. So far no AI has clearly beaten it; the safer arena design that came out of test 3 is the one now live.</span></li>
-        <li><a href="#try"><b>Try it</b></a><span>Propose a move to the live vault and see it accepted or refused, tamper with the decision log and watch the check catch it, or ask trikal what an AI agent would.</span></li>
+        <li><a href="#market"><b>The board</b></a><span>The live price of HBAR. The orange band is where the money is working right now: while the price stays inside it, the money earns fees. The clock counts down to the next decision.</span></li>
+        <li><a href="#match"><b>The match</b></a><span>Who holds the money now, and how close each AI is to taking over. An AI must beat the holder by more than 1% over the last 12 rounds, three rounds in a row.</span></li>
+        <li><a href="#latest"><b>The latest decision</b></a><span>What each player chose this round, in its own words, and which one the money followed.</span></li>
+        <li><a href="#tests"><b>The tests</b></a><span>Did an AI beat the simple rule? We tested three times on past data the AIs had never seen, and wrote down the rules before running. So far no AI clearly wins, so the cautious setup is the one running now.</span></li>
+        <li><a href="#try"><b>Try it</b></a><span>Play referee: propose a move and see if the vault allows it, try to fake a record and watch it get caught, or ask trikal a question.</span></li>
       </ol>
       <h3>Where each prize's work is</h3>
       <div class="tracks">
         <div class="track-col">
           <h4>Hedera · Smartest DeFi Agent</h4>
           <ul>
-            <li><a class="vault-link" href="https://hashscan.io/testnet" target="_blank" rel="noopener">The vault contract</a> managing a SaucerSwap V2 position</li>
-            <li><a class="topic-link" href="https://hashscan.io/testnet" target="_blank" rel="noopener">The decision log on HCS</a>, hash-chained</li>
-            <li><a href="#rules">ERC-8004 identities #371, #372, #373</a></li>
-            <li><a href="#moves">Every proposal, execution and refusal</a></li>
+            <li><a class="vault-link" href="https://hashscan.io/testnet" target="_blank" rel="noopener">The vault</a>: the smart contract that holds the money on SaucerSwap</li>
+            <li><a class="topic-link" href="https://hashscan.io/testnet" target="_blank" rel="noopener">The public decision log</a> (Hedera Consensus Service)</li>
+            <li><a href="#rules">An on-chain ID for each player</a> (ERC-8004)</li>
+            <li><a href="#moves">Every move the vault made or refused</a></li>
           </ul>
         </div>
         <div class="track-col">
           <h4>ENS · AI agents with ENSv2</h4>
           <ul>
-            <li><a href="https://sepolia.app.ens.domains/trikal.eth" target="_blank" rel="noopener">trikal.eth</a>: the page finds the vault and log from it</li>
-            <li><a href="#rules">Its records and who may write each</a></li>
-            <li><a href="#rules">rule, v1 and v2.trikal.eth</a> with live scores</li>
-            <li><a href="#ask">MCP endpoint in agent-endpoint[mcp]</a></li>
+            <li><a href="https://sepolia.app.ens.domains/trikal.eth" target="_blank" rel="noopener">trikal.eth</a>: this page finds everything through this name</li>
+            <li><a href="#rules">Who is allowed to change each setting</a></li>
+            <li><a href="#rules">A name for each player</a>: rule, v1 and v2.trikal.eth</li>
+            <li><a href="#ask">The address AI assistants use to ask trikal</a></li>
           </ul>
         </div>
         <div class="track-col">
           <h4>Bloxchain · governed account</h4>
           <ul>
-            <li><a href="https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2" target="_blank" rel="noopener">The governed account</a> holding the write rights</li>
-            <li><a href="#rules">The mandate, changeable only after a 1-day time lock</a></li>
-            <li><a href="#rules">Changes allowed and refused on-chain, with proof</a></li>
+            <li><a href="https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2" target="_blank" rel="noopener">The account</a> that holds the right to change the limits</li>
+            <li><a href="#rules">Limits change only after a 1-day wait</a></li>
+            <li><a href="#rules">Changes allowed and blocked, with proof</a></li>
           </ul>
         </div>
       </div>
@@ -172,40 +172,40 @@
   <section class="ink" id="try" aria-labelledby="try-h">
     <div class="wrap">
       <h2 id="try-h">Try it yourself</h2>
-      <p class="lead">No wallet, nothing moves: every answer below comes from the live system, right now, in your browser.</p>
+      <p class="lead">No wallet needed and no money moves. Every answer comes live from the real system.</p>
       <div class="tries">
         <form class="tool propose" id="propose" onsubmit="return false">
-          <h3>Propose a move to the vault</h3>
-          <p class="note">Pick who proposes and how wide a range, then ask the real vault contract on Hedera testnet whether it would accept it. It runs the same check it runs on every agent proposal.</p>
+          <h3>Can you break the vault's rules?</h3>
+          <p class="note">Choose a player and how wide a price band it wants. The real vault decides whether it would allow it, exactly as it judges every AI.</p>
           <fieldset class="seg" aria-label="Who proposes">
             <legend>Who proposes</legend>
             <label><input type="radio" name="who" value="0" checked><span class="s-rule">Rule</span></label>
             <label><input type="radio" name="who" value="1"><span class="s-v1">v1</span></label>
             <label><input type="radio" name="who" value="2"><span class="s-v2">v2</span></label>
           </fieldset>
-          <label class="slider">Range around today's price: <b id="pp-w">±5.0%</b>
+          <label class="slider">How wide a band around today's price: <b id="pp-w">±5.0%</b>
             <input type="range" id="pp-range" min="0.2" max="15" step="0.1" value="5" aria-describedby="pp-hint">
           </label>
-          <p class="note dim" id="pp-hint">The rule's own range right now: <b id="pp-rule">…</b>.</p>
+          <p class="note dim" id="pp-hint">The rule's band right now: <b id="pp-rule">…</b>.</p>
           <div class="tool-actions">
             <button type="button" class="btn" id="pp-go" disabled>Ask the vault</button>
-            <button type="button" class="btn ghost" id="pp-own" disabled>Use the rule's own range</button>
+            <button type="button" class="btn ghost" id="pp-own" disabled>Try the rule's own band</button>
           </div>
           <div class="answer" id="pp-out" aria-live="polite"><p class="note">Reading the vault…</p></div>
         </form>
         <div class="tool tamper">
-          <h3>Tamper with the decision log</h3>
-          <p class="note">Each message in the log carries the hash of the one before it. Change one character of a real decision and the check finds the break.</p>
+          <h3>Try to fake the record</h3>
+          <p class="note">Every decision is sealed to the one before it, like links in a chain. Change one letter of a real AI decision and see what happens.</p>
           <pre class="msg" id="tp-msg">Reading the log…</pre>
           <div class="tool-actions">
-            <button type="button" class="btn" id="tp-go" disabled>Change one character</button>
+            <button type="button" class="btn" id="tp-go" disabled>Change one letter</button>
             <button type="button" class="btn ghost" id="tp-undo" disabled>Undo</button>
           </div>
           <div class="answer" id="tp-out" aria-live="polite"></div>
         </div>
         <div class="tool ask">
-          <h3>Ask trikal, as an AI agent would</h3>
-          <p class="note">These buttons call trikal's MCP endpoint, the one AI assistants and other agents use. The reply is shown as it arrives.</p>
+          <h3>Ask trikal a question</h3>
+          <p class="note">These buttons ask trikal directly, the same way an AI assistant would. The answer is shown exactly as it comes back.</p>
           <div class="tool-actions wrapb">
             <button type="button" class="btn small" data-tool="who_manages_the_money">Who manages the money?</button>
             <button type="button" class="btn small ghost" data-tool="latest_decisions" data-args='{"count":1}'>Latest decision</button>
@@ -222,11 +222,11 @@
       <h2 id="match-h">The match</h2>
       <p class="lead" id="board-lead">Reading the vault…</p>
       <div id="arena-cards" class="meters"></div>
-      <h3>Crosstable: every scored window</h3>
-      <p class="lead small">Each strategy's result for each 4-hour window, in basis points of the position (100 bps = 1%), as posted on-chain by the scorer. <span class="glyph">!</span> marks the best of the three in that window. Holding the two tokens is shown for reference; it does not play.</p>
+      <h3>Every scored round</h3>
+      <p class="lead small">How each player did in each 4-hour round, in basis points (100 = 1% of the money). <span class="glyph">!</span> marks the round's best. "Just holding" shows what keeping the two tokens would have made; it is not a player.</p>
       <div class="scroll" id="xtable"><p class="empty">Loading…</p></div>
       <details class="fold">
-        <summary>The players: how each decides, and its identity</summary>
+        <summary>The three players: how each one decides</summary>
         <div class="scroll">
           <table id="board">
             <thead><tr>
@@ -245,7 +245,7 @@
 
   <section class="ink" id="latest" aria-labelledby="card-h">
     <div class="wrap">
-      <h2 id="card-h">The latest move, in the players' own words</h2>
+      <h2 id="card-h">The latest decision, in the players' own words</h2>
       <div id="card" class="dcard"><p class="lead">Reading the decision log…</p></div>
     </div>
   </section>
@@ -253,7 +253,7 @@
   <section class="paper" id="moves" aria-labelledby="all-h">
     <div class="wrap">
       <h2 id="all-h">The scoresheet</h2>
-      <p class="lead">One row per 4-hour move: what each strategy chose, what the vault did for the strategy holding the money, and each strategy's score once the window closed (fees minus costs, on the real HBAR/USDC market). Hover a choice for the reason.</p>
+      <p class="lead">One row per decision: what each player chose, what the vault did, and how each player scored once the round ended. Hover over a choice to read the reason.</p>
       <div class="scroll sheet">
         <table id="all">
           <thead><tr>
@@ -268,10 +268,10 @@
           <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
-      <p class="note key">Notation: <b>1.</b> move number · <b>=</b> the vault kept its range · <b>→</b> the vault moved · <b class="x">×</b> the vault refused · <b>!</b> best score of the window. Scores in bps.</p>
+      <p class="note key">Key: <b>1.</b> decision number · <b>=</b> the vault stayed put · <b>→</b> the vault moved · <b class="x">×</b> the vault refused · <b>!</b> best score of the round. Scores in basis points (100 = 1%).</p>
 
       <h3 id="ref-h">Moves the vault refused</h3>
-      <p class="lead small">Agents propose; the contract decides. A refused proposal is stored on-chain with the limit it broke and never executed. Rows marked "test" were deliberate attempts to break a limit.</p>
+      <p class="lead small">The AIs only suggest; the vault decides. If a suggestion breaks a limit, the vault refuses it and records why. Rows marked "test" were our own attempts to break the limits.</p>
       <details class="fold">
         <summary>Every refusal, with its proof</summary>
         <div class="scroll">
@@ -287,7 +287,7 @@
         </div>
       </details>
 
-      <h3 id="rw-h">Analysis: when an AI disagreed with the rule</h3>
+      <h3 id="rw-h">Replay: when an AI disagreed with the rule</h3>
       <p class="lead small" id="rw-lead">Real windows from test 1, where v1 and the rule chose differently. Step through all of them.</p>
       <div class="dcard rw" id="rw"><p class="lead">Loading…</p></div>
     </div>
@@ -295,11 +295,11 @@
 
   <section class="paper alt" id="tests" aria-labelledby="rep-h">
     <div class="wrap">
-      <h2 id="rep-h">Three tests, each registered before the AI saw the data</h2>
-      <p class="lead">Each line is one comparison against the rule, per 4-hour window, on days no strategy was tuned on. The dot is the average difference; the bar is its 95% interval. A bar that crosses zero means no clear difference.</p>
+      <h2 id="rep-h">Did an AI beat the rule? Three honest tests</h2>
+      <p class="lead">Each line compares one player with the simple rule, on past days none of them had seen. The square is the average result; the line shows how sure we can be. If the line crosses the middle, there is no clear winner.</p>
       <figure class="forest-fig">
         <svg id="forest" role="img" aria-label="Forest plot: each test's difference against the rule, with 95% intervals"></svg>
-        <figcaption class="note">Basis points per 4-hour window against the rule. Left of zero: worse than the rule. Right: better.</figcaption>
+        <figcaption class="note">Difference from the rule per 4-hour round, in basis points (100 = 1%). Left of the middle: worse than the rule. Right: better.</figcaption>
       </figure>
 
       <details class="fold test" open>
@@ -325,10 +325,10 @@
 
   <section class="ink" id="rules" aria-labelledby="ens-h">
     <div class="wrap">
-      <h2 id="ens-h">The rules of the match, and who may change them</h2>
+      <h2 id="ens-h">The limits, and who can change them</h2>
       <div id="ens"><p class="lead">Reading trikal.eth…</p></div>
       <details class="fold dark">
-        <summary>One name per agent, with its live score record</summary>
+        <summary>A name for each player, with its live score</summary>
         <div id="agent-names"><p class="lead">Reading the agents' names…</p></div>
       </details>
     </div>
@@ -337,11 +337,11 @@
   <section class="ink deep" id="check" aria-labelledby="ver-h">
     <div class="wrap">
       <h2 id="ver-h">Check it yourself</h2>
-      <p class="lead">This page did not trust a server. When it loaded, it read the decision log from the Hedera mirror node, every proposal and score from the vault, and the market from SaucerSwap's API, then checked the log's hash chain, matched each proposal to its log entry and recomputed every score. The result is the line at the top of the page. Run the same checks from a terminal:</p>
+      <p class="lead">This page does not ask you to trust us. When it loaded, it fetched the raw records straight from Hedera and SaucerSwap, checked that no decision was changed afterwards, and recalculated every score itself. The result is the tick at the top of the page. To run the same check on your own computer:</p>
       <pre><code>git clone https://github.com/MeghVyas3132/Trikal.eth && cd Trikal.eth && npm ci
 npm run verify       # hash chain, every proposal vs the vault, every score recomputed</code></pre>
       <h3 id="ask">Ask it from your AI</h3>
-      <p class="lead">trikal answers any MCP client (an AI assistant or another agent) at <code>https://trikal.aexiz.in/mcp</code>, published in ENS as <code>agent-endpoint[mcp]</code> on trikal.eth. Read-only tools: <code>who_manages_the_money</code>, <code>latest_decisions</code>, <code>scores</code>, <code>agents</code>.</p>
+      <p class="lead">AI assistants and other agents can ask trikal questions directly at <code>https://trikal.aexiz.in/mcp</code> (using MCP, the Model Context Protocol; the address is also published on trikal.eth). It answers: who manages the money, the latest decisions, the scores, and who the players are.</p>
       <pre><code>curl -s https://trikal.aexiz.in/mcp -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"who_manages_the_money","arguments":{}}}'</code></pre>
