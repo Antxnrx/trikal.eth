@@ -196,7 +196,7 @@ async function main() {
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify-mini").className = `mini-verify ${ok ? "ok" : "bad"}`;
-    $("verify-mini").textContent = ok ? "Checked in your browser just now: no record was changed, and every score adds up." : "Mismatch found in your browser. Details below the board.";
+    $("verify-mini").textContent = ok ? (settled.size ? "Checked in your browser just now: no record was changed, and every score adds up." : "Checked in your browser just now: no record was changed. The first score is still to come.") : "Mismatch found in your browser. Details below the board.";
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
       : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
