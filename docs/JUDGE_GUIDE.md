@@ -4,6 +4,8 @@ Two minutes, no wallet, nothing to install. Everything below runs against the li
 
 **Live page:** https://trikal.aexiz.in
 
+> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** Its first score lands at **17:00 UTC (10:30 PM IST) tonight**. Until then the scoreboard is empty by design: a round is scored only once its 4 hours of market data are complete. Decisions, reasons and the vault's moves are already on-chain.
+
 ## What trikal is, in one paragraph
 
 Three players compete to manage one pot of money in a liquidity vault on Hedera: a simple rule and two AIs. Every 4 hours each says what it would do and why. The money stays with the rule until an AI does clearly better: more than 1% better over the last 12 rounds, three rounds in a row. The AIs only suggest; the vault contract decides, and it refuses anything outside the owner's limits. Every choice, every reason and every score is public, and the page checks all of it in your browser.

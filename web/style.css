@@ -415,3 +415,5 @@ pre.reply { max-height: 300px; flex: 1; }
 .judge-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: var(--sp-4); padding: 8px 14px; font: 600 14px var(--text); color: var(--ink); background: #e8a640; text-decoration: none; }
 .judge-link:hover { background: var(--fg); }
 .judge-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.live-note { margin: var(--sp-3) 0 0; padding: 10px 14px; max-width: 62ch; font-size: 14.5px; line-height: 1.5; color: var(--fg-2); border-left: 3px solid #e8a640; background: rgba(232,166,64,.07); }
+.live-note b { color: var(--fg); }

@@ -196,7 +196,7 @@ async function main() {
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
     $("verify-mini").className = `mini-verify ${ok ? "ok" : "bad"}`;
-    $("verify-mini").textContent = ok ? (settled.size ? "Checked in your browser just now: no record was changed, and every score adds up." : "Checked in your browser just now: no record was changed. The first score is still to come.") : "Mismatch found in your browser. Details below the board.";
+    $("verify-mini").textContent = ok ? (settled.size ? "Checked in your browser just now: no record was changed, and every score adds up." : "Checked in your browser just now: no record was changed.") : "Mismatch found in your browser. Details below the board.";
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
       : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
@@ -227,8 +227,14 @@ async function main() {
   renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan, hand);
   const firstDue = firstW ? scoreDue(firstW) : nextT + 5 * HOUR;
   renderMeters(lead, sums, nStrat, settled.size, hand, firstDue);
+  // a fresh vault has no scores yet: say so plainly, so an empty scoreboard reads as live, not broken
+  const note = $("live-note");
+  const born = msgs[0]?.json?.at ? Date.parse(msgs[0].json.at) / 1000 : null;
+  note.hidden = settled.size > 0;
+  if (!settled.size)
+    note.innerHTML = `<b>New vault, live${born ? ` since ${esc(when(born))}` : ""}.</b> Its first score lands at <b>${esc(when(firstDue))}</b>. Until then the scores are empty by design: a round is scored only once its 4 hours of market data are complete. The vault's moves and the agents' reasons are already on-chain below.`;
   renderEval(lead, sums, nStrat, settled.size, hand);
-  renderCrosstable([...settled.entries()].sort((a, b) => a[0] - b[0]), nStrat, decisions, scan);
+  renderCrosstable([...settled.entries()].sort((a, b) => a[0] - b[0]), nStrat, decisions, scan, firstDue);
 
   // Hero pills — dynamic update
   const pillLeader = document.getElementById("pill-leader");
@@ -389,10 +395,10 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
 }
 
 /** Every scored window as a tournament crosstable. */
-function renderCrosstable(rows: [number, { bps: number[]; hold: number; tx: string }][], n: number, decisions: DecisionMsg[], scan: string) {
+function renderCrosstable(rows: [number, { bps: number[]; hold: number; tx: string }][], n: number, decisions: DecisionMsg[], scan: string, firstDue: number) {
   const el = $("xtable");
   if (!rows.length) {
-    el.innerHTML = `<p class="empty">No round scored yet. Each round is scored about 5 hours after its decision, once the market data for it is complete.</p>`;
+    el.innerHTML = `<p class="empty">No round scored yet: this vault went live today. The first score lands at ${esc(when(firstDue))}; each round is scored about 5 hours after its decision, once the market data for it is complete.</p>`;
     return;
   }
   const show = rows.slice(-24);

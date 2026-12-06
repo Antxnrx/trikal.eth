@@ -2,6 +2,8 @@
 
 > **Judging? Start here:** the [two-minute judge guide](docs/JUDGE_GUIDE.md), or go straight to [try it live](https://trikal.aexiz.in/#try), no wallet needed.
 
+> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** Its first score lands at **17:00 UTC (10:30 PM IST) tonight**. Until then the scoreboard is empty by design: a round is scored only once its 4 hours of market data are complete. Decisions, reasons and the vault's moves are already on-chain.
+
 [![CI](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml)
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has a clearly better recent record. **No AI gets your money until it proves it's better.**
