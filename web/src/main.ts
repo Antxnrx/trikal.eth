@@ -209,6 +209,17 @@ async function main() {
   const scoreOf = (id: number) => settled.get(id)?.bps ?? null;
 
   renderCard(decisions.at(-1), results, proposeTx, scoreOf, scan, nextT);
+  // the hero shows the latest AI call, in the AI's own words
+  {
+    const d = decisions.at(-1);
+    const ai = d?.agents?.find((x: any) => x.id === "v1" && x.why) ?? d?.agents?.find((x: any) => x.id === "v2" && x.why);
+    const hc = $("hero-call");
+    if (d && ai) {
+      const at = d.at ? Date.parse(d.at) / 1000 : d.w;
+      hc.innerHTML = `<span class="hc-k">Latest AI call · ${esc(NAMES[ai.id])} · ${esc(when(at))}</span><q>${esc(ai.why)}</q><a href="#latest">See every player's call and what the vault did →</a>`;
+      hc.hidden = false;
+    }
+  }
   const newest = decisions.at(-1)?.id ?? -1;
   if (lastSeen !== null && newest !== lastSeen) {
     $("card").classList.remove("fresh");

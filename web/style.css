@@ -417,3 +417,7 @@ pre.reply { max-height: 300px; flex: 1; }
 .judge-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 .live-note { margin: var(--sp-3) 0 0; padding: 10px 14px; max-width: 62ch; font-size: 14.5px; line-height: 1.5; color: var(--fg-2); border-left: 3px solid #e8a640; background: rgba(232,166,64,.07); }
 .live-note b { color: var(--fg); }
+.hero-call { margin: var(--sp-4) 0 0; max-width: 60ch; padding: 12px 16px; border: 1px solid var(--line); background: var(--bg-2); font-size: 15px; line-height: 1.5; }
+.hero-call .hc-k { display: block; font: 600 12px var(--mono); letter-spacing: .04em; color: #93a1ff; margin-bottom: 4px; }
+.hero-call q { display: block; color: var(--fg); font-style: italic; }
+.hero-call a { display: inline-block; margin-top: 6px; font-size: 13.5px; color: var(--fg-2); }
