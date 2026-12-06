@@ -557,6 +557,40 @@ function initEntranceAnimations() {
   });
 }
 
+/** The "how it works" loop: steps rise in sequence, then the flow rail lights up. */
+function initFlow() {
+  const flow = document.querySelector<HTMLElement>(".flow");
+  if (!flow) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    flow.classList.add("lit");
+    return;
+  }
+  ScrollTrigger.create({
+    trigger: "#how",
+    start: "top 72%",
+    once: true,
+    onEnter: () => {
+      gsap.from(".flow-step", {
+        opacity: 0,
+        y: 18,
+        duration: 0.5,
+        stagger: 0.12,
+        ease: "power2.out",
+        clearProps: "all",
+        onComplete: () => flow.classList.add("lit"),
+      });
+      gsap.from(".handover", {
+        opacity: 0,
+        y: 20,
+        duration: 0.6,
+        delay: 0.3,
+        ease: "power2.out",
+        clearProps: "all",
+      });
+    },
+  });
+}
+
 /** Every decision as a coloured dot grid: amber = rule, violet = v1, teal = v2. */
 function renderDecisionMatrix(decisions: DecisionMsg[]) {
   const el = document.getElementById("decision-matrix");
@@ -1121,6 +1155,7 @@ let replayStarted = false;
 initSmoothScroll();
 initReveal();
 initEntranceAnimations();
+initFlow();
 startMarket($("market"), () => nextDecision());
 // keep the page live: re-read the log, the vault and the scores every 3 minutes; after a failed read
 // (the public testnet mirror node sometimes answers 500 or 503), try again in 30 seconds

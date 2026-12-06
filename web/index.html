@@ -68,6 +68,7 @@
     trikal
   </a>
   <div class="links">
+    <a href="#how">How&nbsp;it&nbsp;works</a>
     <a href="#arena">Arena</a>
     <a href="#market">Market</a>
     <a href="#latest">Latest</a>
@@ -139,6 +140,113 @@
     <div class="hstat">
       <span class="hstat-num">4&thinsp;h</span>
       <span class="hstat-lbl">interval</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works: the loop ─────────────────────────────────────────────── -->
+<section class="ink" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <p class="how-kicker"><span class="live-dot" aria-hidden="true"></span> The loop &middot; repeats every 4 hours</p>
+    <h2 id="how-h">How the arena works</h2>
+    <p class="lead">A volatility rule and two AI agents each make one call every four hours. Every call is written on-chain <b>before</b> the outcome is known, scored from public market data, and the vault follows whichever record is clearly best. Then it runs again.</p>
+
+    <ol class="flow" aria-label="The five-step decision loop">
+      <li class="flow-step s-arena">
+        <span class="flow-n">01</span>
+        <span class="flow-ic" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
+            <line x1="10" y1="7"  x2="10" y2="33"/><rect x="6.5"  y="14" width="7" height="12" fill="currentColor" fill-opacity=".14"/>
+            <line x1="20" y1="11" x2="20" y2="31"/><rect x="16.5" y="17" width="7" height="8"  fill="currentColor" fill-opacity=".14"/>
+            <line x1="30" y1="6"  x2="30" y2="34"/><rect x="26.5" y="10" width="7" height="15" fill="currentColor" fill-opacity=".14"/>
+          </svg>
+        </span>
+        <h3 class="flow-t">The market moves</h3>
+        <p class="flow-d">Hourly HBAR&thinsp;/&thinsp;USDC candles from SaucerSwap&nbsp;V2 — the same data every player sees.</p>
+      </li>
+
+      <li class="flow-step" style="--c: var(--on-ink)">
+        <span class="flow-n">02</span>
+        <span class="flow-ic flow-ic-trio" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="square">
+            <line x1="9"  y1="33" x2="9"  y2="16" stroke="#e8a640"/><rect x="6"  y="13" width="6" height="6" transform="rotate(45 9 16)"  stroke="#e8a640" fill="#e8a640" fill-opacity=".25"/>
+            <line x1="20" y1="33" x2="20" y2="12" stroke="#93a1ff"/><rect x="17" y="9"  width="6" height="6" transform="rotate(45 20 12)" stroke="#93a1ff" fill="#93a1ff" fill-opacity=".25"/>
+            <line x1="31" y1="33" x2="31" y2="20" stroke="#45d3b3"/><rect x="28" y="17" width="6" height="6" transform="rotate(45 31 20)" stroke="#45d3b3" fill="#45d3b3" fill-opacity=".25"/>
+          </svg>
+        </span>
+        <h3 class="flow-t">Three strategies decide</h3>
+        <p class="flow-d">The <b class="s-rule">rule</b>, <b class="s-v1">v1</b> and <b class="s-v2">v2</b> each pick: re-centre the range, or hold — with a written reason.</p>
+      </li>
+
+      <li class="flow-step" style="--c: var(--on-ink)">
+        <span class="flow-n">03</span>
+        <span class="flow-ic" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
+            <rect x="5"  y="15" width="10" height="10"/>
+            <rect x="15" y="15" width="10" height="10"/>
+            <rect x="25" y="15" width="10" height="10"/>
+            <path d="M15 20 h0 M25 20 h0" stroke-width="0"/>
+            <path d="M11 28 l-3 5 M20 28 l0 5 M29 28 l3 5" stroke-opacity=".5"/>
+          </svg>
+        </span>
+        <h3 class="flow-t">Committed on-chain</h3>
+        <p class="flow-d">Each call is posted to a Hedera consensus topic and hash-chained — tamper with one and the chain breaks.</p>
+      </li>
+
+      <li class="flow-step" style="--c: var(--on-ink)">
+        <span class="flow-n">04</span>
+        <span class="flow-ic" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
+            <line x1="7" y1="33" x2="33" y2="33"/>
+            <rect x="9"  y="22" width="6" height="11" fill="currentColor" fill-opacity=".14"/>
+            <rect x="17" y="15" width="6" height="18" fill="currentColor" fill-opacity=".22"/>
+            <rect x="25" y="26" width="6" height="7"  fill="currentColor" fill-opacity=".10"/>
+            <path d="M7 11 l4 4 l6 -8" stroke-width="2"/>
+          </svg>
+        </span>
+        <h3 class="flow-t">Scored from public data</h3>
+        <p class="flow-d">When the window closes, basis points earned are recomputed in your browser — no trust required.</p>
+      </li>
+
+      <li class="flow-step s-rule flow-step-end">
+        <span class="flow-n">05</span>
+        <span class="flow-ic" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
+            <rect x="8" y="18" width="24" height="16" fill="currentColor" fill-opacity=".10"/>
+            <path d="M13 18 v-4 a7 7 0 0 1 14 0 v4"/>
+            <circle cx="20" cy="25" r="2.4" fill="currentColor"/>
+            <line x1="20" y1="25" x2="20" y2="30"/>
+          </svg>
+        </span>
+        <h3 class="flow-t">The vault follows the leader</h3>
+        <p class="flow-d">The money tracks whoever's record is clearly best. A tie keeps the current holder.</p>
+      </li>
+    </ol>
+
+    <!-- The signature mechanic: the handover gate -->
+    <div class="handover">
+      <div class="handover-copy">
+        <h3 class="handover-h">The rule holds the money until an AI earns it</h3>
+        <p class="note">An AI takes control only after it beats the holder <b>by more than the margin</b>, over the recent window, <b>several rounds in a row</b>. One good round isn't enough. A tie keeps the holder. This is what stops a lucky guess from grabbing the vault.</p>
+      </div>
+      <figure class="handover-fig" aria-label="Two sequences of rounds: three wins in a row hands the money over; a broken streak keeps the holder.">
+        <div class="gate">
+          <span class="gate-lbl">3 clear wins in a row</span>
+          <div class="gate-row">
+            <i class="pip win">✓</i><i class="pip win">✓</i><i class="pip win">✓</i>
+            <svg class="gate-arrow" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8 h26 m-6 -5 l6 5 l-6 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <b class="gate-out move">money moves</b>
+          </div>
+        </div>
+        <div class="gate">
+          <span class="gate-lbl">streak breaks</span>
+          <div class="gate-row">
+            <i class="pip win">✓</i><i class="pip loss">✗</i><i class="pip win">✓</i>
+            <svg class="gate-arrow" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8 h26 m-6 -5 l6 5 l-6 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <b class="gate-out hold">holder keeps it</b>
+          </div>
+        </div>
+      </figure>
     </div>
   </div>
 </section>
