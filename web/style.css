@@ -504,7 +504,6 @@ pre.reply { max-height: 300px; flex: 1; }
 }
 #decision-matrix svg {
   display: block;
-  width: 100%;
   height: auto;
   max-height: 180px;
 }

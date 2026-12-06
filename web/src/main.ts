@@ -657,7 +657,8 @@ function renderDecisionMatrix(decisions: DecisionMsg[]) {
   const rows = Math.ceil(decisions.length / perRow);
   const svgW = perRow * (W + G) - G;
   const svgH = rows * (W + G) - G;
-  let out = `<svg viewBox="0 0 ${svgW} ${svgH}" style="max-height:160px">`;
+  // draw at real size (about 1.4 px per unit) so a handful of decisions stay small dots, not giant blocks
+  let out = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:${Math.round(svgW * 1.4)}px;max-width:100%;max-height:160px">`;
   for (let i = 0; i < decisions.length; i++) {
     const d = decisions[i];
     const col = i % perRow;
