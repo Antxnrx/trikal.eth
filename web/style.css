@@ -519,7 +519,6 @@ pre.reply { max-height: 300px; flex: 1; }
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal.revealed { opacity: 1; transform: none; transition: none; }
 }
-=======
 .said { border: 1px solid var(--line); background: var(--ink); padding: var(--sp-3) var(--sp-4); max-height: 340px; overflow: auto; font-size: 14.5px; line-height: 1.55; }
 .said p { margin: 0 0 var(--sp-2); }
 .said-h { font-weight: 600; color: var(--fg); }
@@ -583,3 +582,112 @@ pre.reply { max-height: 300px; flex: 1; }
 .pg-why { color: var(--fg-2); font-size: .88rem; line-height: 1.5; border-left: 2px solid color-mix(in srgb, var(--v1) 35%, transparent); padding-left: var(--sp-3); margin: 0; }
 #pg-chart { display: block; width: 100%; margin-top: var(--sp-4); }
 @media (max-width: 540px) { .pg-cards { grid-template-columns: 1fr; } }
+
+/* ── How it works: the loop flowchart ─────────────────────────── */
+#how { --c: var(--rule); }
+.how-kicker {
+  display: inline-flex; align-items: center; gap: 9px; margin: 0 0 var(--sp-4);
+  font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--on-ink-2);
+}
+
+/* the pipeline: five steps joined by a flowing rail */
+.flow {
+  list-style: none; margin: var(--sp-8) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 0; counter-reset: none;
+  border: 1px solid var(--ink-line);
+}
+.flow-step {
+  --c: var(--on-ink);
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-4) var(--sp-5);
+  border-right: 1px solid var(--ink-line);
+}
+.flow-step:last-child { border-right: 0; }
+/* a faint colour wash keyed to the step */
+.flow-step::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: var(--c); opacity: .9;
+}
+/* the flowing connector: an arrow straddling the divider toward the next step */
+.flow-step:not(:last-child)::after {
+  content: ""; position: absolute; right: -7px; top: 72px; z-index: 2;
+  width: 12px; height: 12px;
+  border-top: 1.5px solid var(--on-ink); border-right: 1.5px solid var(--on-ink);
+  transform: rotate(45deg);
+  background: var(--ink);
+}
+.flow-n {
+  font: 500 11px/1 var(--mono); letter-spacing: .12em; color: var(--on-ink-2);
+}
+.flow-ic {
+  width: 46px; height: 46px; color: var(--c);
+  display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--ink-line));
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+.flow-ic svg { width: 32px; height: 32px; display: block; }
+.flow-ic-trio { border-color: var(--ink-line); background: var(--ink-2); }
+.flow-t {
+  margin: var(--sp-2) 0 0; font: 760 1.12rem/1.15 var(--display); font-stretch: 112%;
+  letter-spacing: -.01em; color: var(--on-ink);
+}
+.flow-d { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--on-ink-2); }
+.flow-d b { font-weight: 700; }
+.flow-step .s-rule { color: #e8a640; } .flow-step .s-v1 { color: #93a1ff; } .flow-step .s-v2 { color: #45d3b3; }
+.flow-step-end { --c: var(--rule); }
+.flow-step.s-arena { --c: var(--on-ink); }
+
+/* the live current flowing along the top rail */
+.flow-step::before { background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 100%, transparent) 50%, transparent); background-size: 220% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow.lit .flow-step::before { animation: flow-rail 2.6s linear infinite; }
+  .flow.lit .flow-step:nth-child(2)::before { animation-delay: .5s; }
+  .flow.lit .flow-step:nth-child(3)::before { animation-delay: 1s; }
+  .flow.lit .flow-step:nth-child(4)::before { animation-delay: 1.5s; }
+  .flow.lit .flow-step:nth-child(5)::before { animation-delay: 2s; }
+}
+@keyframes flow-rail { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+
+@media (max-width: 1000px) {
+  .flow { grid-template-columns: 1fr 1fr; }
+  .flow-step { border-right: 1px solid var(--ink-line); border-bottom: 1px solid var(--ink-line); }
+  .flow-step:nth-child(2n) { border-right: 0; }
+  .flow-step:nth-last-child(-n+1) { border-bottom: 0; }
+  .flow-step::after { display: none; }
+}
+@media (max-width: 560px) {
+  .flow { grid-template-columns: 1fr; }
+  .flow-step { border-right: 0; }
+  .flow-step:last-child { border-bottom: 0; }
+}
+
+/* the handover gate: the signature mechanic */
+.handover {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 4vw, 64px);
+  align-items: center; margin-top: var(--sp-7);
+  padding: var(--sp-6) clamp(20px, 3vw, 40px);
+  border: 1px solid var(--ink-line); background: var(--ink-2);
+}
+.handover-h { margin: 0 0 var(--sp-3); font: 760 clamp(1.3rem, 2.1vw, 1.75rem)/1.15 var(--display); font-stretch: 115%; letter-spacing: -.02em; color: var(--on-ink); max-width: 22ch; }
+.handover .note { max-width: 52ch; }
+.handover .note b { color: var(--on-ink); }
+.handover-fig { margin: 0; display: flex; flex-direction: column; gap: var(--sp-5); }
+.gate { display: flex; flex-direction: column; gap: 10px; }
+.gate-lbl { font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--on-ink-2); }
+.gate-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pip {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+  font: 700 15px/1 var(--text); font-style: normal;
+  border: 1.5px solid var(--on-ink-2); color: var(--on-ink-2);
+}
+.pip.win { border-color: var(--v2); color: var(--v2); background: color-mix(in srgb, var(--v2) 12%, transparent); }
+.pip.loss { border-color: var(--flag); color: var(--flag); background: color-mix(in srgb, var(--flag) 12%, transparent); }
+.gate-arrow { width: 32px; height: 15px; flex: none; color: var(--on-ink-2); }
+.gate-out { font: 760 1.05rem/1 var(--display); font-stretch: 112%; letter-spacing: -.01em; }
+.gate-out.move { color: var(--v2); }
+.gate-out.hold { color: var(--rule); }
+@media (max-width: 760px) {
+  .handover { grid-template-columns: 1fr; gap: var(--sp-5); }
+}
