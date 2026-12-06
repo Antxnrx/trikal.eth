@@ -519,7 +519,6 @@ pre.reply { max-height: 300px; flex: 1; }
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal.revealed { opacity: 1; transform: none; transition: none; }
 }
-=======
 .said { border: 1px solid var(--line); background: var(--ink); padding: var(--sp-3) var(--sp-4); max-height: 340px; overflow: auto; font-size: 14.5px; line-height: 1.55; }
 .said p { margin: 0 0 var(--sp-2); }
 .said-h { font-weight: 600; color: var(--fg); }
@@ -583,3 +582,180 @@ pre.reply { max-height: 300px; flex: 1; }
 .pg-why { color: var(--fg-2); font-size: .88rem; line-height: 1.5; border-left: 2px solid color-mix(in srgb, var(--v1) 35%, transparent); padding-left: var(--sp-3); margin: 0; }
 #pg-chart { display: block; width: 100%; margin-top: var(--sp-4); }
 @media (max-width: 540px) { .pg-cards { grid-template-columns: 1fr; } }
+
+/* ══════════════════════════════════════════════════════════════
+   ATLAS-MOTION CINEMATIC SCENES
+   ══════════════════════════════════════════════════════════════ */
+
+/* Dark vars + base for all cinematic sections */
+.scene-hero, .scene-statement, .scene-kinetic {
+  --rule: #e8a640; --v1: #93a1ff; --v2: #45d3b3;
+  --fg: var(--on-ink); --fg-2: var(--on-ink-2);
+  --line: var(--ink-line); --bg: var(--ink); --bg-2: var(--ink-2);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Suppress the chess-board stripe on and after cinematic sections */
+.scene-hero::before, .scene-statement::before, .scene-kinetic::before,
+.scene-hero + section::before, .scene-statement + section::before, .scene-kinetic + section::before { display: none; }
+
+/* Add a hairline between consecutive dark data sections */
+section.ink + section.ink { border-top: 1px solid var(--ink-line); }
+
+/* ── Hero canvas ──────────────────────────────────────────────── */
+#hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+/* ── Hero scene ───────────────────────────────────────────────── */
+section.scene-hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;       /* override default section padding */
+  max-width: none;  /* override old .hero max-width */
+  margin: 0;        /* override old .hero margin */
+  overflow: hidden;
+}
+
+section.scene-hero .hero-inner {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  margin: 0;
+}
+
+section.scene-hero .hero-left {
+  max-width: none;
+}
+
+section.scene-hero .hero-right {
+  align-self: flex-end;
+  margin-top: var(--sp-4);
+}
+
+/* Hero h1 override — big, uppercase, stacked */
+.scene-hero h1 {
+  font: 900 clamp(2.5rem, 6.8vw, 6rem)/1 var(--display);
+  font-stretch: 115%;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+  margin: 0 0 var(--sp-4);
+  max-width: none;
+  text-wrap: auto;
+}
+
+.scene-hero h1 em { color: var(--rule); font-style: normal; }
+.sh1-line { display: block; }
+
+.scene-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--sp-5);
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--on-ink-2);
+}
+
+/* ── Statement sections ─────────────────────────────────────── */
+.scene-statement {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(20px, 5vw, 72px);
+}
+
+.scene-st-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(40px, 6vw, 100px);
+  align-items: center;
+  max-width: 1480px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(72px, 10vh, 120px) 0;
+}
+
+.scene-st-h {
+  font: 900 clamp(2rem, 5.8vw, 5.2rem)/0.96 var(--display);
+  font-stretch: 112%;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+  color: var(--on-ink);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.scene-st-body {
+  font-size: clamp(.875rem, 1.4vw, 1.05rem);
+  line-height: 1.72;
+  color: var(--on-ink-2);
+  max-width: 46ch;
+  margin: 0;
+}
+
+/* ── Kinetic sections ───────────────────────────────────────── */
+.scene-kinetic {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+}
+
+.kinetic-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(24px, 4vw, 56px);
+  padding: clamp(80px, 12vh, 140px) clamp(20px, 5vw, 72px) 0;
+}
+
+.kinetic-num {
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--on-ink-2);
+  padding-top: 4px;
+  flex: none;
+}
+
+.kinetic-desc {
+  font-size: clamp(.875rem, 1.3vw, 1.05rem);
+  line-height: 1.65;
+  color: var(--on-ink-2);
+  max-width: 52ch;
+  margin: 0;
+}
+
+.kinetic-word {
+  font: 900 clamp(5rem, 20vw, 18rem)/0.88 var(--display);
+  font-stretch: 90%;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+  color: var(--on-ink);
+  padding: 0 clamp(16px, 2.5vw, 56px) clamp(.3em, 3vh, .5em);
+  overflow: hidden;
+  word-break: keep-all;
+  white-space: nowrap;
+}
+
+/* ── Responsive overrides ───────────────────────────────────── */
+@media (max-width: 860px) {
+  .scene-st-wrap { grid-template-columns: 1fr; }
+  .scene-st-body { max-width: none; }
+}
+
+@media (max-width: 600px) {
+  .kinetic-word { font-size: clamp(4rem, 18vw, 10rem); white-space: normal; }
+}
