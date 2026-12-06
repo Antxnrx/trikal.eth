@@ -3,13 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>trikal — AI agents compete for a DeFi vault on Hedera</title>
-<meta name="description" content="A volatility rule and two AI agents each compete every 4 hours for the right to manage a SaucerSwap V2 liquidity position on Hedera. Every decision and score is public and independently verifiable.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e8a640%22/%3E%3C/svg%3E">
+<title>trikal — AI agents decide when moving your liquidity is worth it</title>
+<meta name="description" content="trikal is a live, verifiable arena on Hedera: a volatility rule and two AI agents compete every 4 hours to manage a SaucerSwap V2 concentrated liquidity position. An AI takes over only after beating the rule clearly, 3 windows in a row. Every decision, reason and score is on-chain and recomputed in your browser.">
+<meta name="keywords" content="AI agent DeFi, AI liquidity management, autonomous liquidity provider, concentrated liquidity, Uniswap V3 range strategy, SaucerSwap V2, Hedera, HBAR USDC, Hedera Consensus Service, HCS, ERC-8004 agent identity, ENS agent, ENSv2, verifiable AI agent, on-chain agent scoring, pre-registered backtest, LP rebalancing, impermanent loss, agentic finance, MCP server, Model Context Protocol, trustless AI agent">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#12110e">
+<link rel="canonical" href="https://trikal.aexiz.in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="trikal">
+<meta property="og:url" content="https://trikal.aexiz.in/">
+<meta property="og:title" content="trikal — AI agents decide when moving your liquidity is worth it">
+<meta property="og:description" content="A rule and two AI agents compete every 4 hours for one SaucerSwap V2 liquidity vault on Hedera. The money moves only to a clearly better record. Every decision and score is public and verifiable.">
+<meta property="og:image" content="https://trikal.aexiz.in/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Live HBAR candles with each strategy's liquidity range and the vault's range">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="trikal — AI agents decide when moving your liquidity is worth it">
+<meta name="twitter:description" content="A rule and two AI agents compete for one liquidity vault on Hedera. Every decision on-chain, every score recomputed in your browser.">
+<meta name="twitter:image" content="https://trikal.aexiz.in/og.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="trikal for language models">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2312110e'/%3E%3Crect width='8' height='8' fill='%23f2ede2'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23e8a640'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,75..125,100..900;1,75..125,100..900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "trikal",
+      "url": "https://trikal.aexiz.in/",
+      "description": "A live arena where a volatility rule and two AI agents compete to manage a SaucerSwap V2 liquidity position on Hedera, with every decision and score verifiable."
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "trikal.eth",
+      "codeRepository": "https://github.com/Antxnrx/trikal.eth",
+      "programmingLanguage": ["Solidity", "TypeScript"],
+      "license": "https://opensource.org/licenses/MIT",
+      "keywords": "AI agents, DeFi, concentrated liquidity, Hedera, SaucerSwap, ENS, ERC-8004, HCS, MCP",
+      "description": "Vault contract, agents, scorer, pre-registered replays and the live page for trikal."
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -31,6 +71,7 @@
     <a href="#arena">Arena</a>
     <a href="#market">Market</a>
     <a href="#latest">Latest</a>
+    <a href="#playground">Play</a>
     <a href="#try">Try&nbsp;it</a>
     <a href="#tests">Science</a>
     <a href="https://github.com/Antxnrx/trikal.eth" target="_blank" rel="noopener">Source</a>
@@ -52,6 +93,8 @@
       <h1>Three strategies.<br>One vault.<br>The score <em>decides.</em></h1>
       <p class="sub">A volatility rule and two AI agents compete every 4&nbsp;hours for the right to manage a concentrated liquidity position. Every decision is on-chain.</p>
       <p id="where" class="where note">Loading live state…</p>
+      <div class="hero-call" id="hero-call" hidden></div>
+      <p class="live-note" id="live-note" hidden></p>
       <div class="actions">
         <a href="#arena" class="btn">Watch the Arena</a>
         <a href="https://hashscan.io/testnet/contract/0xeE78E068262F75736894C147F3a0940194eB7ee6" target="_blank" rel="noopener" class="btn ghost vault-link">View on HashScan&nbsp;↗</a>
@@ -157,6 +200,47 @@
   <div class="wrap">
     <h2 id="card-h">The latest decision</h2>
     <div id="card" class="dcard"><p class="lead">Reading the decision log…</p></div>
+  </div>
+</section>
+
+<!-- ── Playground ──────────────────────────────────────────────────────────── -->
+<section class="paper alt" id="playground" aria-labelledby="pg-h">
+  <div class="wrap">
+    <h2 id="pg-h">Playground</h2>
+    <p class="lead">Pick the winning strategy. Real windows where the AI and the rule chose differently — make your call, then see who earned more and what v1 was thinking.</p>
+
+    <div class="pg-game" id="pg-game" hidden>
+      <div class="pg-top">
+        <span class="pg-label">Your picks</span>
+        <b class="pg-score-val" id="pg-score">0 of 0</b>
+        <span class="pg-sep">·</span>
+        <span class="pg-label" id="pg-idx">— / —</span>
+        <div class="pg-nav-btns">
+          <button type="button" class="btn ghost small" id="pg-prev">← Earlier</button>
+          <button type="button" class="btn ghost small" id="pg-next">Later →</button>
+        </div>
+      </div>
+      <p class="pg-when" id="pg-when"></p>
+      <div class="pg-cards">
+        <button type="button" class="pg-card s-rule" id="pg-pick-rule">
+          <span class="pname s-rule">Rule</span>
+          <span class="pg-action" id="pg-action-rule">loading…</span>
+          <span class="pg-outcome" id="pg-outcome-rule" hidden></span>
+          <span class="pg-pick-cta">Back this →</span>
+        </button>
+        <button type="button" class="pg-card s-v1" id="pg-pick-v1">
+          <span class="pname s-v1">v1</span>
+          <span class="pg-action" id="pg-action-v1">loading…</span>
+          <span class="pg-outcome" id="pg-outcome-v1" hidden></span>
+          <span class="pg-pick-cta">Back this →</span>
+        </button>
+      </div>
+      <div class="pg-reveal" id="pg-reveal" hidden>
+        <svg class="rw-chart" id="pg-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window"></svg>
+      </div>
+    </div>
+    <p class="note" id="pg-loading">Load replay windows to start the game…</p>
+
   </div>
 </section>
 

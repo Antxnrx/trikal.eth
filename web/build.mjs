@@ -20,7 +20,8 @@ const cssName = `style.${h(css)}.css`;
 writeFileSync(`${out}/${jsName}`, js);
 writeFileSync(`${out}/${cssName}`, css);
 writeFileSync(`${out}/index.html`, readFileSync("web/index.html", "utf8").replace('href="style.css"', `href="${cssName}"`).replace('src="app.js"', `src="${jsName}"`));
-if (existsSync("web/hero-bg.jpg")) copyFileSync("web/hero-bg.jpg", `${out}/hero-bg.jpg`);
+for (const f of ["robots.txt", "llms.txt", "llm.txt", "sitemap.xml", "og.png"]) if (existsSync(`web/${f}`)) copyFileSync(`web/${f}`, `${out}/${f}`);
+if (existsSync(`${out}/hero-bg.jpg`)) rmSync(`${out}/hero-bg.jpg`);
 if (existsSync("deployments/governed.json")) copyFileSync("deployments/governed.json", `${out}/data/governed.json`);
 if (existsSync("deployments/agents.json")) copyFileSync("deployments/agents.json", `${out}/data/agents.json`);
 if (existsSync("web/agents")) {

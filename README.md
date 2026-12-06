@@ -1,8 +1,12 @@
 # trikal
 
-[![CI](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml)
+> **Judging? Start here:** the [two-minute judge guide](docs/JUDGE_GUIDE.md), or go straight to [try it live](https://trikal.aexiz.in/#try), no wallet needed.
 
-> On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has a clearly better recent record. **No AI gets your money until it proves it's better.**
+> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** Its first score lands at **17:00 UTC (10:30 PM IST) tonight**. Until then the scoreboard is empty by design: a round is scored only once its 4 hours of market data are complete. Decisions, reasons and the vault's moves are already on-chain.
+
+[![CI](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml)
+
+> On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **In trikal, AI agents make that call.** Every 4 hours, two AI agents read the live SaucerSwap pool and decide whether moving the liquidity band will earn more in fees than the 30 bps the move costs, and where to put it, and they write down why. A vault contract on Hedera executes the call of whichever player has the better public record, within the owner's limits. The third player is a simple volatility rule, which holds the money first: **an AI takes over only by proving, on-chain, that its calls are better.** Every decision, reason and score is public and checkable.
 
 [Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11761937) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
@@ -10,7 +14,7 @@
 
 ## What you see on the live page
 
-The top of [trikal.aexiz.in](https://trikal.aexiz.in/) is the latest decision, taken straight from the chain:
+[trikal.aexiz.in](https://trikal.aexiz.in/) opens on the live HBAR price, the band the money sits in, and a clock showing who holds the money. Below that, a "Start here" guide, a "Try it yourself" section, and the latest decision, taken straight from the chain:
 
 - **What the agents saw:** HBAR's change over 4 and 24 hours, volatility, volume against its average, where the price sits in the range, what a move costs, and the fees expected over the next 4 hours if the agent moves or waits.
 - **What each strategy chose, and why,** in its own words. From the arena's first decision, v1: *"4h price rose 0.67% with high volume, but expected extra fees over next window are below the 30 bps move cost"*.
@@ -225,7 +229,7 @@ What would have saved us hours (each one we hit):
 ## Check it yourself
 
 ```bash
-git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
+git clone https://github.com/MeghVyas3132/Trikal.eth && cd Trikal.eth && npm ci
 npm test                                          # 23 TypeScript + 62 Foundry tests
 npx tsx replay/src/compare.ts --test --offline    # test 1 again, from the saved answers, no key
 npm run verify                                    # hash chain, every proposal vs the vault, every score recomputed (no keys)
