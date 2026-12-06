@@ -420,7 +420,7 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
   $("clock-chal-v").textContent = scored ? `${d >= 0 ? "+" : "−"}${Math.abs(d / 100).toFixed(2)}%` : "no score yet";
   $("clock-chal-c").textContent = scored
     ? `best AI vs holder · ${on} of ${h.P} rounds ahead by >1%`
-    : `challenging · first score tonight`;
+    : `challenging · first score 17:00 UTC, 6 Dec`;
   el.innerHTML =
     `<span class="eval-name s-${ids[best]}">${esc(NAMES[ids[best]])}</span>` +
     `<div class="eval-bar${scored ? "" : " level"}" title="${esc(NAMES[ids[best]])} against ${esc(SAY[ids[lead]])}: ${d.toFixed(2)} bps over the last ${h.N} windows">` +

@@ -4,7 +4,7 @@ Two minutes, no wallet, nothing to install. Everything below runs against the li
 
 **Live page:** https://trikal.aexiz.in
 
-> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** Its first score lands at **17:00 UTC (10:30 PM IST) tonight**. Until then the scoreboard is empty by design: a round is scored only once its 4 hours of market data are complete. Decisions, reasons and the vault's moves are already on-chain.
+> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** It is scored every 4 hours from **17:00 UTC (10:30 PM IST) on 6 December**: a round is scored only once its 4 hours of market data are complete, so before that time the scoreboard is empty by design. Decisions, reasons and the vault's moves are already on-chain.
 
 ## What trikal is, in one paragraph
 

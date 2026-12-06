@@ -2,7 +2,7 @@
 
 > **Judging? Start here:** the [two-minute judge guide](docs/JUDGE_GUIDE.md), or go straight to [try it live](https://trikal.aexiz.in/#try), no wallet needed.
 
-> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** Its first score lands at **17:00 UTC (10:30 PM IST) tonight**. Until then the scoreboard is empty by design: a round is scored only once its 4 hours of market data are complete. Decisions, reasons and the vault's moves are already on-chain.
+> **Live since 12:07 UTC on 6 December 2026 (5:37 PM IST), on a new vault.** It is scored every 4 hours from **17:00 UTC (10:30 PM IST) on 6 December**: a round is scored only once its 4 hours of market data are complete, so before that time the scoreboard is empty by design. Decisions, reasons and the vault's moves are already on-chain.
 
 [![CI](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml)
 
@@ -149,7 +149,7 @@ The same two width refusals were also mined in the first vault ([0xf6b0…](http
 | Agent writes `trikal.mandate` straight to the ENS resolver | refused, `EACUnauthorizedAccountRoles(keccak256("trikal.mandate"), ROLE_SET_TEXT, agent)` | [0x9047…](https://sepolia.etherscan.io/tx/0x90471c7db2b039ff3cd9dff02565d853fa92dd3686746a616c16eb871548891e) |
 | Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` | [0x99df…](https://sepolia.etherscan.io/tx/0x99df8d784b77bcbc822f9eb25548db2bb733d3723815d35ebb0ba2b7b348af45) |
 | Owner cancels that request | cancelled | [0xe993…](https://sepolia.etherscan.io/tx/0xe99383f363129a345eee0c1e520679967ecc8fb81e6f98a6a43ac2b61eb9025e) |
-| Owner requests a real change (max range ±10% → ±8%) | pending until 2026-12-06 14:31 UTC | [0x4a3a…](https://sepolia.etherscan.io/tx/0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04) |
+| Owner requests a real change (max range ±10% → ±8%) | time-locked; released 2026-12-06 14:31 UTC | [0x4a3a…](https://sepolia.etherscan.io/tx/0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04) |
 | Owner approves after the lock | allowed, `COMPLETED` | [0xa6a6…](https://sepolia.etherscan.io/tx/0xa6a64eed435ba58e6e495e28608f6a17d9db9386e665d7203694be3542d58706) |
 
 The contract tests cover every other refusal: off tick spacing, price at the edge, stale proposal, cooldown, daily cap, paused, rule mode, a lead change during the delay, mint-fee cap, and every role boundary ([`contracts/test/TrikalArena.t.sol`](contracts/test/TrikalArena.t.sol)).
@@ -281,7 +281,7 @@ How the agent decides, step by step, and how the parts fit together (Hedera vaul
 - **Two input quirks are kept as registered:** the "last 24 h / 4 h" features include one extra hour, and the JSON parser rejects answers with stray braces around the JSON (the rule's choice is used instead and logged). Changing either would change the registered tests.
 - **The roster is fixed at deploy** (three strategies; the owner can open a fourth seat with `admitStrategy`). Admission is not yet routed through the Bloxchain time lock.
 - **If the model's daily quota runs out,** v1 keeps its range and v2 does what the rule would do; both are logged as "model call failed".
-- **The time lock is a day.** That is Bloxchain's minimum on the official template, so the demo shows a pending change and its early-approve refusal.
+- **The time lock is a day.** That is Bloxchain's minimum on the official template, so the full cycle took a day to show: the request, an early approve refused, and the approval after the lock ([0xa6a6…](https://sepolia.etherscan.io/tx/0xa6a64eed435ba58e6e495e28608f6a17d9db9386e665d7203694be3542d58706)).
 - **The ENSIPs used (25, 26, 28, 31) are drafts.** Their key formats could change.
 
 ## Built during the hackathon
