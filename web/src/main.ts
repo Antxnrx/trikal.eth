@@ -1,16 +1,15 @@
 // The live page. No server: it reads the Hedera mirror node, SaucerSwap's API and trikal.eth from
 // the browser, and recomputes every on-chain score with the same code the scorer uses.
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+gsap.registerPlugin(ScrollTrigger);
 import { Interface, sha256, toUtf8Bytes } from "ethers";
 import { topicMessages, decisionsFrom, scoreWindows, proposalsFrom, checkProposals, REASONS, SCORE_UNIT, STRATEGIES, type DecisionMsg, type OnchainProposal } from "../../agent/src/scoring.js";
 import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
 import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
 import { startMarket, setArena, rangesFrom, type Marker } from "./live.js";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const MIRRORS: Record<string, string> = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 const HASHSCAN: Record<string, string> = { testnet: "https://hashscan.io/testnet", mainnet: "https://hashscan.io/mainnet" };
@@ -20,7 +19,6 @@ const bps = (x: number) => (x >= 0 ? "+" : "") + x.toFixed(2);
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ");
 const iface = new Interface(vaultAbi as any);
 const NAMES: Record<string, string> = { rule: "Rule", v1: "v1", v2: "v2" };
-const STRAT_HEX: Record<string, string> = { rule: "#E09217", v1: "#A46FF3", v2: "#26C5AE" };
 const SAY: Record<string, string> = { rule: "the rule", v1: "v1", v2: "v2" }; // inside a sentence
 const HOW: Record<string, string> = {
   rule: "Re-centres when the price leaves its range. Width from recent volatility. No AI.",
@@ -84,10 +82,34 @@ async function main() {
   const pre = await json("data/preregistration.json");
   const sim = { capitalUsd: 50, costs: { mintFeeUsd: 0.05, gasUsd: 0.1 }, rho: pre.simulator.rho, windowHours: 4 };
   const result1 = await json("data/result.json").catch(() => null);
-  renderReplay(pre, await json("data/baselines.json"), result1, await json("data/vault-replay.json").catch(() => null));
+  const vaultRep = await json("data/vault-replay.json").catch(() => null);
+  renderReplay(pre, await json("data/baselines.json"), result1, vaultRep);
   const has = (f: string) => (fallback.files ?? []).includes(f);
-  renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, has("result-v2.json") ? await json("data/result-v2.json") : null);
-  if (has("result-v3.json")) renderReplay3(await json("data/preregistration-v3.json"), await json("data/result-v3.json"));
+  const r2 = has("result-v2.json") ? await json("data/result-v2.json") : null;
+  const r3 = has("result-v3.json") ? await json("data/result-v3.json") : null;
+  renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, r2);
+  if (r3) renderReplay3(await json("data/preregistration-v3.json"), r3);
+  if (!forestRows.length) {
+    const row = (group: string, label: string, c: any, s: string, tag?: string) => c && typeof c === "object" && c.ci95 && forestRows.push({ group, label, m: c.meanBpsPerWindow ?? c.meanDiffBpsPerWindow, ci: c.ci95, s, tag });
+    if (result1) row("Test 1 · 267 windows", "v1 − rule", result1, "v1");
+    if (vaultRep) row("Test 1 · 267 windows", "vault following v1, 6-window handover − rule", vaultRep.vaultMinusRule, "arena", "unregistered");
+    if (r2) {
+      row("Test 2 · 539 windows", "v2 − rule", r2.v2MinusRule, "v2");
+      row("Test 2 · 539 windows", "v1 − rule", r2.v1MinusRule, "v1");
+      row("Test 2 · 539 windows", "arena, first handover − rule", r2.arena?.arenaMinusRule, "arena");
+    }
+    if (r3) {
+      row("Test 3 · 539 windows", "arena, sticky handover − rule", r3.arenaMinusRule, "arena", "live");
+      row("Test 3 · 539 windows", "arena, first handover − rule", r3.test2HandoverMinusRule, "arena");
+      row("Test 3 · 539 windows", "v2 − rule", r3.v2MinusRule, "v2");
+      row("Test 3 · 539 windows", "v1 − rule", r3.v1MinusRule, "v1");
+    }
+    renderForest();
+    const chip = (id: string, t: string) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    if (result1) chip("t1-chip", `v1: ${verdict(result1)}`);
+    if (r2) chip("t2-chip", `v2: ${verdict(r2.v2MinusRule)} · arena: ${verdict(r2.arena.arenaMinusRule)}`);
+    if (r3) chip("t3-chip", `fixed arena: ${verdict(r3.arenaMinusRule)} · ${r3.deploy ? "deployed" : "not deployed"}`);
+  }
   const agentsMeta = has("agents.json") ? await json("data/agents.json") : {};
   renderAgentNames(agentsMeta).catch(() => {});
   if (has("replay-windows.json") && !replayStarted) {
@@ -101,20 +123,26 @@ async function main() {
   }
   // the vault links come from trikal.eth too: nothing on the page is hard-coded
   document.querySelectorAll<HTMLAnchorElement>("a.vault-link").forEach((a) => (a.href = `${scan}/contract/${cfg.vault}`));
+  if (cfg.topicId) document.querySelectorAll<HTMLAnchorElement>("a.topic-link").forEach((a) => (a.href = `${scan}/topic/${cfg.topicId}`));
   $("where").innerHTML = `Live on Hedera ${esc(net)}. Vault <a href="${scan}/contract/${esc(cfg.vault)}">${esc(cfg.vault.slice(0, 6))}…${esc(cfg.vault.slice(-4))}</a>, decision log <a href="${scan}/topic/${esc(cfg.topicId)}">HCS ${esc(cfg.topicId)}</a>${cfg.ens ? `, both found through <b>${esc(cfg.ens)}</b>` : ""}. Market data: SaucerSwap V2 USDC/HBAR, mainnet.`;
 
-  const [msgs, logs, leadR, sumsR, pol, nR] = await Promise.all([
+  const [msgs, logs, leadR, sumsR, pol, nR, chR, stR, mR, pR] = await Promise.all([
     topicMessages({ mirror }, cfg.topicId),
     vaultLogs(mirror, cfg.vault),
     call(mirror, cfg.vault, "leader"),
     call(mirror, cfg.vault, "recentSums"),
     call(mirror, cfg.vault, "policy"),
     call(mirror, cfg.vault, "strategyCount"),
+    call(mirror, cfg.vault, "challenger"),
+    call(mirror, cfg.vault, "streak"),
+    call(mirror, cfg.vault, "handoverMargin"),
+    call(mirror, cfg.vault, "handoverConfirms"),
   ]);
   const lead = Number(leadR[0]);
   const nStrat = Number(nR[0]);
   const sums = (sumsR[0] as bigint[]).slice(0, nStrat).map((x) => Number(x) / SCORE_UNIT);
-  $("nwin").textContent = String(Number(pol.scoreWindows ?? 6));
+  const hand: Hand = { N: Number(pol.scoreWindows ?? 6), M: Number(mR[0]) / SCORE_UNIT, P: Number(pR[0]), challenger: Number(chR[0]), streak: Number(stR[0]) };
+  $("nwin").textContent = String(hand.N);
 
   const decisions = decisionsFrom(msgs);
   const logged = proposalsFrom(msgs);
@@ -137,6 +165,8 @@ async function main() {
       settled.set(Number(ev.args.fromDecision), { bps: (ev.args.bps as bigint[]).slice(0, nStrat).map(Number), hold: Number(ev.args.holdBps), hash: ev.args.evidenceHash, tx });
     if (ev.name === "LeaderChanged") leaderChanges.push({ from: Number(ev.args.from), to: Number(ev.args.to), tx });
   }
+  const lastProp = [...onchain.entries()].filter(([, p]) => p.ruleLower !== p.ruleUpper).sort((a, b) => a[0] - b[0]).at(-1)?.[1];
+  setupTry({ mirror, vault: cfg.vault, scan, msgs, ruleLo: lastProp ? lastProp.ruleLower : null, ruleHi: lastProp ? lastProp.ruleUpper : null });
   const tests = logged.filter((d) => d.type === "test").length;
   const nextT = nextDecision();
   const firstW = decisions[0]?.w;
@@ -169,12 +199,16 @@ async function main() {
         : `there is no score to recompute yet${firstW ? `; the first is due by ${when(scoreDue(firstW))}` : ""}`,
     ];
     $("verify").className = `verify ${ok ? "ok" : "bad"}`;
+    $("verify-mini").className = `mini-verify ${ok ? "ok" : "bad"}`;
+    $("verify-mini").textContent = ok ? "Checked in your browser just now: the log, the vault and every score agree." : "Mismatch found in your browser. Details below the board.";
     $("verify").textContent = ok
       ? `Checked in your browser just now: ${parts[0]}, ${parts[1]}, and ${parts[2]}.`
       : `Mismatch: ${[breaks && `${breaks} breaks in the log's hash chain`, chk.problems.length && chk.problems.join("; "), bad && `${bad} scored windows differ from the recomputation`].filter(Boolean).join("; ")}.`;
   } catch (e: any) {
     $("verify").className = "verify bad";
     $("verify").textContent = `Could not recompute: ${e.message}`;
+    $("verify-mini").className = "mini-verify bad";
+    $("verify-mini").textContent = "Could not recompute the scores. Details below the board.";
   }
   const scoreOf = (id: number) => settled.get(id)?.bps ?? null;
 
@@ -191,13 +225,15 @@ async function main() {
     const kind: Marker["kind"] = d.tx?.hold ? "held" : r?.type === "executed" ? "moved" : r?.type === "refused" ? "refused" : "pending";
     const who = SAY[STRATEGIES[d.lead]] ?? "the leader";
     const what = kind === "held" ? `the vault held ${who}'s range` : kind === "moved" ? `the vault moved to ${who}'s range` : kind === "refused" ? `the vault refused (${r?.reason})` : "proposal pending";
-    return { t: d.at ? Date.parse(d.at) / 1000 : d.w, kind, label: `${d.agents.map((a: any) => `${NAMES[a.id]} ${choice(a)}`).join("; ")}. ${what}.` };
+    return { t: d.at ? Date.parse(d.at) / 1000 : d.w, id: d.id, kind, label: `${d.agents.map((a: any) => `${NAMES[a.id]} ${choice(a)}`).join("; ")}. ${what}.` };
   });
   setArena(rangesFrom(decisions), STRATEGIES[lead], markers);
-  renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan);
-  renderArenaCards(lead, sums, nStrat, settled.size, agentsMeta);
+  renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan, hand);
+  const firstDue = firstW ? scoreDue(firstW) : nextT + 5 * HOUR;
+  renderMeters(lead, sums, nStrat, settled.size, hand, firstDue);
+  renderEval(lead, sums, nStrat, settled.size, hand);
+  renderCrosstable([...settled.entries()].sort((a, b) => a[0] - b[0]), nStrat, decisions, scan);
   renderDecisionMatrix(decisions);
-  requestAnimationFrame(() => animateStrategyRows());
 
   // Hero pills — dynamic update
   const pillLeader = document.getElementById("pill-leader");
@@ -206,15 +242,26 @@ async function main() {
   if (pillLeader) {
     const leadId = STRATEGIES[lead];
     pillLeader.textContent = NAMES[leadId] ?? "—";
-    pillLeader.className = `stat-num-lg ${leadId}`;
+    pillLeader.className = `hstat-leader-val s-${leadId}`;
+    $("face-hold").className = `face on s-${leadId}`;
   }
   if (pillRefused) pillRefused.textContent = String(refused.length);
-  if (pillWindows && pillWindows.textContent === "—") {
-    const counter = { n: 0 };
-    gsap.to(counter, { n: decisions.length, duration: 1.8, ease: "power2.out", onUpdate: () => { pillWindows.textContent = String(Math.round(counter.n)); } });
-  } else if (pillWindows) {
-    pillWindows.textContent = String(decisions.length);
+  if (pillWindows) {
+    if (!pillWindows.dataset.animated) {
+      pillWindows.dataset.animated = "1";
+      const counter = { n: 0 };
+      gsap.to(counter, {
+        n: decisions.length,
+        duration: 1.8,
+        ease: "power2.out",
+        onUpdate: () => { pillWindows.textContent = Math.round(counter.n).toString(); },
+      });
+    } else {
+      pillWindows.textContent = String(decisions.length);
+    }
   }
+  const pwl = document.getElementById("pill-windows-l");
+  if (pwl) pwl.textContent = decisions.length === 1 ? "decision" : "decisions";
 
   // every decision
   ($("all").querySelector("tbody") as HTMLElement).innerHTML = decisions.length
@@ -222,14 +269,15 @@ async function main() {
         .reverse()
         .map((d) => {
           const r = results.get(d.id);
-          const out = d.tx?.hold ? "held the leader's range" : r ? (r.type === "executed" ? "moved" : `refused (${esc(r.reason)})`) : (byId.get(d.id)?.out ?? "");
+          const out = d.tx?.hold ? "held the holder's range" : r ? (r.type === "executed" ? "moved" : `refused (${r.reason})`) : (byId.get(d.id)?.out ?? "");
+          const glyph = d.tx?.hold ? "=" : r?.type === "executed" ? "→" : r?.type === "refused" ? "×" : "";
           const sc = scoreOf(d.id);
           const best = sc ? Math.max(...sc) : null;
           const tx = proposeTx.get(d.id);
-          return `<tr><td class="num">${d.at ? utc(Date.parse(d.at) / 1000) : utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
+          return `<tr><td class="num"><span class="mv">${d.id + 1}.</span> ${d.at ? utc(Date.parse(d.at) / 1000) : utc(d.w)}</td><td>${esc(NAMES[STRATEGIES[d.lead]] ?? d.lead)}</td>${d.agents
             .map((a: any) => `<td title="${esc(a.why)}">${esc(choice(a))}</td>`)
-            .join("")}<td>${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
-            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}</span>`).join(" / ") : `due by ${esc(when(scoreDue(d.w)).split(",")[0])}`
+            .join("")}<td>${glyph ? `<b class="glyph${glyph === "×" ? " x" : ""}">${glyph}</b> ` : ""}${tx ? `<a class="proof" href="${scan}/transaction/${tx}">#${d.id}</a> ` : ""}${esc(out)}</td><td class="num">${
+            sc ? sc.map((x) => `<span class="${x === best ? "win" : ""}">${bps(x / SCORE_UNIT)}${x === best ? '<span class="glyph">!</span>' : ""}</span>`).join(" / ") : `due by ${esc(when(scoreDue(d.w)).split(",")[0])}`
           }</td></tr>`;
         })
         .join("")
@@ -278,170 +326,162 @@ function renderCard(d: DecisionMsg | undefined, results: Map<number, any>, propo
   const sc = scoreOf(d.id);
   el.innerHTML =
     `<p class="when">Decided ${d.at ? esc(when(Date.parse(d.at) / 1000)) : ""}, on market data up to ${esc(when(d.w).split(",")[0])}. The money followed <b>${esc(leaderName)}</b>.</p>` +
-    `<p class="saw"><span class="label">What the agents saw</span>${esc(saw.join(" · "))}</p>` +
-    `<div class="agents">${d.agents
+    `<p class="saw"><span class="lead-in">The agents saw</span> ${esc(saw.join(" · "))}.</p>` +
+    `<div class="quotes">${d.agents
       .map((a: any, j: number) => {
         const g = a.gain === null || a.gain === undefined ? null : +a.gain;
         const extra = a.id === "v2" && g !== null ? `<p class="note">Its estimate for the next 24 h: ${g < 0 ? `waiting beats moving by ${Math.abs(g).toFixed(0)} bps` : g > 0 ? `moving beats waiting by ${g.toFixed(0)} bps` : "moving and waiting come out even"}, after the cost of the move.</p>` : "";
         const fallbackSay = a.id === "v2" ? "so it did what the rule would do" : a.act === "move" ? "so it started on the rule's range" : "so it kept its range";
         const bad = a.ok === false ? `<p class="note">Answer not usable (${esc(a.err)}), ${fallbackSay}.</p>` : "";
-        return `<div class="agent${j === d.lead ? " leader" : ""}"><p class="label">${esc(NAMES[a.id] ?? a.id)}${j === d.lead ? ' <span class="tag">manages the money</span>' : ""}</p><p class="act">${esc(choice(a))}</p>${
-          a.why ? `<blockquote>${esc(a.why)}</blockquote>` : ""
-        }${extra}${bad}${sc ? `<p class="note">Scored ${bps(sc[j] / SCORE_UNIT)} bps for this window.</p>` : ""}</div>`;
+        const followed = j === d.lead;
+        return `<figure class="quote s-${esc(a.id)}${followed ? " followed" : ""}"><figcaption><b class="pname s-${esc(a.id)}">${esc(NAMES[a.id] ?? a.id)}</b><span class="stamp${followed ? " ok" : ""}">${followed ? "followed" : "not followed"}</span></figcaption><p class="act">${esc(choice(a))}</p>${
+          a.why ? `<blockquote>${esc(a.why)}</blockquote>` : `<blockquote class="plain">${esc(HOW[a.id] ?? "")}</blockquote>`
+        }${extra}${bad}${sc ? `<p class="note num">Scored ${bps(sc[j] / SCORE_UNIT)} bps for this window.</p>` : ""}</figure>`;
       })
       .join("")}</div>` +
     `<p class="outcome">${vaultLine}</p>` +
     `<p class="note">${sc ? "Scores are each strategy's own position over the 4-hour window, from public market data." : `Scores for this window are due by ${esc(when(scoreDue(d.w)))}. Next decision at ${esc(when(nextT))}.`}</p>`;
 }
 
-function isoSceneSVG(heights: number[], activeIdx: number, color: string): string {
-  const W = 280, H = 140;
-  const TW = 20, TH = 10, UH = 28, DZ = 0.5;
-  // Centre the 3-bar group midpoint at W/2
-  const OX = W / 2 - (1.5 - DZ / 2) * TW;
-  const OY = H - 30;
-
-  const isoX = (wx: number, wz: number) => OX + (wx - wz) * TW;
-  const isoY = (wx: number, wy: number, wz: number) => OY + (wx + wz) * TH - wy * UH;
-  const pt = (wx: number, wy: number, wz: number) =>
-    `${isoX(wx, wz).toFixed(1)},${isoY(wx, wy, wz).toFixed(1)}`;
-
-  const poly = (pts: string[], fill: string, fo: number, stroke: string, so: number, sw = 0.8) =>
-    `<polygon points="${pts.join(" ")}" fill="${fill}" fill-opacity="${fo.toFixed(2)}" `
-    + `stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${so.toFixed(2)}"/>`;
-
-  let defs = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">`
-    + `<feGaussianBlur stdDeviation="5" result="blur"/>`
-    + `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>`
-    + `</filter></defs>`;
-
-  let scene = "";
-
-  // Dot grid
-  for (let gx = -1; gx <= 5; gx++) {
-    for (let gz = -1; gz <= 2; gz++) {
-      const sx = isoX(gx, gz), sy = isoY(gx, 0, gz);
-      if (sx > -6 && sx < W + 6 && sy > 0 && sy < H + 6)
-        scene += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="#fff" fill-opacity="0.1"/>`;
-    }
-  }
-
-  // Bars back-to-front (gx=0 furthest, gx=2 nearest in ISO perspective)
-  for (let idx = 0; idx < heights.length; idx++) {
-    const gx = idx, gz = 0, h = Math.max(heights[idx], 0.4);
-    const isActive = idx === activeIdx;
-    const c = isActive ? color : "#ffffff";
-
-    if (isActive) {
-      // Floor glow ellipse under active bar
-      const cx = (isoX(gx, gz) + isoX(gx + 1, gz + DZ)) / 2;
-      const cy = isoY(gx + 0.5, 0, gz + DZ / 2);
-      scene += `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="28" ry="7" `
-        + `fill="${c}" fill-opacity="0.18" filter="url(#glow)"/>`;
-    }
-
-    // Side face (x=gx+1 edge, z varies 0→DZ)
-    scene += poly(
-      [pt(gx+1,0,gz), pt(gx+1,0,gz+DZ), pt(gx+1,h,gz+DZ), pt(gx+1,h,gz)],
-      c, isActive ? 0.36 : 0.04, c, isActive ? 0.72 : 0.20
-    );
-    // Front face (z=gz edge, x varies gx→gx+1)
-    scene += poly(
-      [pt(gx,0,gz), pt(gx+1,0,gz), pt(gx+1,h,gz), pt(gx,h,gz)],
-      c, isActive ? 0.55 : 0.06, c, isActive ? 0.76 : 0.22
-    );
-    // Top face — brightest
-    scene += poly(
-      [pt(gx,h,gz), pt(gx+1,h,gz), pt(gx+1,h,gz+DZ), pt(gx,h,gz+DZ)],
-      c, isActive ? 0.85 : 0.10, c, isActive ? 0.90 : 0.25
-    );
-  }
-
-  // Labels below each bar
-  const LBLS = ["R", "V1", "V2"];
-  for (let idx = 0; idx < heights.length; idx++) {
-    const lx = isoX(idx + 0.5, DZ / 2);
-    const ly = isoY(idx + 0.5, -0.15, DZ / 2);
-    if (ly < H)
-      scene += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="8" `
-        + `fill="${idx === activeIdx ? color : "#fff"}" fill-opacity="${idx === activeIdx ? 0.80 : 0.25}" `
-        + `font-family="IBM Plex Mono,monospace" font-weight="500" letter-spacing="0.08em">${LBLS[idx]}</text>`;
-  }
-
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" `
-    + `xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:100%;height:100%">${defs}${scene}</svg>`;
+interface Hand {
+  N: number; // windows summed
+  M: number; // margin, bps
+  P: number; // windows in a row
+  challenger: number; // NO_CHALLENGER (255) when none
+  streak: number;
 }
+const pipRow = (on: number, of: number, id: string) =>
+  `<span class="pips" role="img" aria-label="${on} of ${of} windows in a row">${Array.from({ length: of }, (_, k) => `<i class="${k < on ? `on s-${id}` : ""}"></i>`).join("")}</span>`;
 
-function renderArenaCards(lead: number, sums: number[], n: number, scored: number, meta: any) {
-  const el = document.getElementById("arena-cards");
-  if (!el) return;
+/** One meter per challenger: how far it is from taking the money, read live from the vault. */
+function renderMeters(lead: number, sums: number[], n: number, scored: number, h: Hand, firstDue: number) {
+  const el = $("arena-cards");
   const ids = STRATEGIES.slice(0, n);
-  const maxAbs = Math.max(Math.abs(Math.min(...sums)), Math.abs(Math.max(...sums)), 10);
-
-  const minS = Math.min(...sums.slice(0, n));
-  const maxS = Math.max(...sums.slice(0, n));
-  const scoreRange = Math.max(maxS - minS, 0.001);
-  const isoHeights = sums.slice(0, n).map(s => 0.6 + ((s - minS) / scoreRange) * 3.2);
-
-  el.innerHTML = ids.map((id, j) => {
-    const m = meta?.[id] ?? {};
-    const isLead = j === lead;
-    const sum = sums[j] ?? 0;
-    const fillPct = Math.min(94, Math.max(6, 50 + (sum / maxAbs) * 44));
-    const scoreText = scored ? bps(sum) + " bps" : "—";
-    const isoSvg = scored ? isoSceneSVG(isoHeights, j, STRAT_HEX[id]) : isoSceneSVG([2, 2, 2], j, STRAT_HEX[id]);
-    return `<div class="strategy-row strategy-${id}${isLead ? " competitor-lead" : ""}">
-      <div class="strat-info">
-        ${isLead ? `<div class="strat-leads-badge"><span class="live-dot"></span> leads</div>` : ""}
-        <p class="strat-tag">${esc(NAMES[id])}</p>
-        <p class="strat-desc">${esc(HOW[id])}</p>
-        <div class="strat-score-line">
-          <span class="strat-score">${esc(scoreText)}</span>
-          ${scored ? '<span class="strat-score-label">cumulative bps</span>' : ""}
+  const span = Math.max(2 * h.M, ...sums.map((s) => Math.abs(s - sums[lead]) * 1.15));
+  const pos = (d: number) => Math.max(0, Math.min(100, 50 + (d / span) * 50));
+  el.innerHTML = ids
+    .map((id, j) => {
+      if (j === lead)
+        return `<article class="meter holder s-${id}"><header><b class="pname s-${id}">${esc(NAMES[id])}</b><span class="stamp ok">holds the money</span></header>
+        <p class="big num">${scored ? bps(sums[j]) : "0.00"}<small> bps over the last ${h.N} windows</small></p>
+        <p class="note">${esc(HOW[id])} ${j === 0 ? "It held the money first, as every new vault starts." : ""} It keeps the money on a tie.</p></article>`;
+      const d = sums[j] - sums[lead];
+      const on = h.challenger === j ? h.streak : 0;
+      const ahead = d > h.M;
+      const state = !scored
+        ? `No window is scored yet; the first score is due by ${esc(when(firstDue))}.`
+        : `${d >= 0 ? `${bps(d)} bps ahead of` : `${bps(-d).replace("+", "")} bps behind`} ${esc(SAY[ids[lead]])} over the last ${h.N} windows. ${ahead ? `Past the line: ${on} of ${h.P} windows in a row.` : `Needs more than +${h.M}.`}`;
+      return `<article class="meter s-${id}${ahead ? " threat" : ""}"><header><b class="pname s-${id}">${esc(NAMES[id])}</b><span class="stamp">challenger</span></header>
+        <div class="track" role="img" aria-label="${esc(NAMES[id])}: ${scored ? `${d.toFixed(2)} bps against the holder` : "not scored yet"}; takeover needs more than ${h.M} bps, ${h.P} windows in a row">
+          <span class="zero" style="left:50%"><em>level</em></span>
+          <span class="line" style="left:${pos(h.M)}%"><em>takeover +${h.M}</em></span>
+          <span class="dot s-${id}" style="left:${pos(scored ? d : 0)}%"></span>
         </div>
-        <div class="strat-bar-wrap"><div class="strat-bar-fill" style="width:${fillPct}%"></div></div>
-        ${m.ens ? `<span class="strat-ens">${esc(m.ens)}</span>` : ""}
-      </div>
-      <div class="strat-vis">${isoSvg}</div>
-    </div>`;
-  }).join("");
+        <p class="meter-row">${pipRow(on, h.P, id)}<span class="num">${on} of ${h.P}</span></p>
+        <p class="note">${state}</p>
+        <p class="note dim">${esc(HOW[id])}</p></article>`;
+    })
+    .join("");
 }
 
-function renderDecisionMatrix(decisions: any[]) {
-  const el = document.getElementById("decision-matrix");
-  if (!el || !decisions.length) return;
-  const DOT = 8, GAP = 3;
-  const COLS = Math.min(Math.round(Math.sqrt(decisions.length * 4)), 56);
-  const ROWS = Math.ceil(decisions.length / COLS);
-  const W = COLS * (DOT + GAP) - GAP;
-  const H = ROWS * (DOT + GAP) - GAP;
-  const rects = decisions.map((d, i) => {
-    const id = STRATEGIES[d.lead] ?? "rule";
-    const fill = STRAT_HEX[id] ?? "rgba(242,239,232,0.15)";
-    const cx = (i % COLS) * (DOT + GAP);
-    const cy = Math.floor(i / COLS) * (DOT + GAP);
-    return `<rect x="${cx}" y="${cy}" width="${DOT}" height="${DOT}" rx="1.5" fill="${fill}" opacity="0.78"/>`;
-  }).join("");
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:100%;height:auto">${rects}</svg>`;
+/** The evaluation bar beside the board: the strongest challenger against the holder. */
+function renderEval(lead: number, sums: number[], n: number, scored: number, h: Hand) {
+  const el = $("eval");
+  const ids = STRATEGIES.slice(0, n);
+  let best = -1;
+  for (let j = 0; j < n; j++) if (j !== lead && (best < 0 || sums[j] > sums[best])) best = j;
+  if (best < 0) return void (el.innerHTML = "");
+  const d = scored ? sums[best] - sums[lead] : 0;
+  const share = Math.max(3, Math.min(97, 50 + (d / (4 * h.M)) * 100)); // the takeover line sits at 75%
+  const on = h.challenger === best ? h.streak : 0;
+  $("face-chal").className = `face s-${ids[best]}`;
+  $("clock-chal").textContent = NAMES[ids[best]];
+  $("clock-chal-v").textContent = scored ? bps(d) : "level";
+  $("clock-chal-c").textContent = `strongest challenger · ${on} of ${h.P}`;
+  el.innerHTML =
+    `<span class="eval-name s-${ids[best]}">${esc(NAMES[ids[best]])}</span>` +
+    `<div class="eval-bar${scored ? "" : " level"}" title="${esc(NAMES[ids[best]])} against ${esc(SAY[ids[lead]])}: ${d.toFixed(2)} bps over the last ${h.N} windows">` +
+    `<span class="eval-top s-${ids[best]}" style="height:${share}%;--share:${share}%"></span><span class="eval-line"><em>takeover</em></span>` +
+    `<span class="eval-val">${scored ? bps(d) : "level"}</span></div>` +
+    `<span class="eval-name s-${ids[lead]} hold">${esc(NAMES[ids[lead]])}</span>` +
+    `<span class="eval-cap">${on} of ${h.P}</span>`;
 }
 
-function initReveal() {
-  const els = document.querySelectorAll<HTMLElement>(".reveal");
-  if (!els.length) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    els.forEach(el => el.classList.add("revealed"));
+/** Every scored window as a tournament crosstable. */
+function renderCrosstable(rows: [number, { bps: number[]; hold: number; tx: string }][], n: number, decisions: DecisionMsg[], scan: string) {
+  const el = $("xtable");
+  if (!rows.length) {
+    el.innerHTML = `<p class="empty">No window scored yet. A window is scored about 5 hours after its decision, once the 4 hourly candles it covers have closed.</p>`;
     return;
   }
-  els.forEach((el, i) => {
-    gsap.set(el, { opacity: 0, y: 22 });
-    ScrollTrigger.create({
-      trigger: el,
-      start: "top 88%",
-      onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.12, ease: "power2.out" }),
-      once: true,
-    });
-  });
+  const show = rows.slice(-24);
+  const ids = STRATEGIES.slice(0, n);
+  const when = (id: number) => {
+    const d = decisions.find((x) => x.id === id);
+    return d ? utc(d.at ? Date.parse(d.at) / 1000 : d.w).slice(6) : "";
+  };
+  const tot = (j: number) => show.reduce((a, [, s]) => a + (j < 0 ? s.hold : s.bps[j]), 0) / SCORE_UNIT;
+  const head = `<tr><th>Player</th>${show.map(([id, s]) => `<th class="num"><a class="proof" href="${scan}/transaction/${s.tx}" title="decision #${id}, scored on-chain">#${id}</a><small>${esc(when(id))}</small></th>`).join("")}<th class="num">Sum</th></tr>`;
+  const row = (label: string, j: number, cls: string) =>
+    `<tr class="${cls}"><th scope="row">${label}</th>${show
+      .map(([, s]) => {
+        const v = j < 0 ? s.hold : s.bps[j];
+        const top = j >= 0 && v === Math.max(...s.bps.slice(0, n));
+        return `<td class="num${top ? " best" : ""}">${bps(v / SCORE_UNIT)}${top ? '<span class="glyph">!</span>' : ""}</td>`;
+      })
+      .join("")}<td class="num sum">${bps(tot(j))}</td></tr>`;
+  el.innerHTML = `<table class="xt"><thead>${head}</thead><tbody>${ids.map((id, j) => row(`<b class="pname s-${id}">${esc(NAMES[id])}</b>`, j, "")).join("")}${row("Just holding", -1, "ref")}</tbody></table>`;
 }
+
+/** The three registered tests as one forest plot: each comparison's mean and 95% interval against zero. */
+let forestRows: { group: string; label: string; m: number; ci: number[]; s: string; tag?: string }[] = [];
+function renderForest() {
+  const svg = document.getElementById("forest") as unknown as SVGSVGElement | null;
+  if (!svg || !forestRows.length) return;
+  const W = Math.max(320, Math.round(svg.parentElement!.clientWidth));
+  const narrow = W < 640;
+  const LW = narrow ? 0 : 300; // label column
+  const RW = narrow ? 0 : 170; // verdict column
+  const rowH = narrow ? 66 : 30;
+  const groups = [...new Set(forestRows.map((r) => r.group))];
+  const H = 60 + forestRows.length * rowH + groups.length * 30;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.height = `${H}px`;
+  const lo = Math.floor(Math.min(...forestRows.map((r) => r.ci[0])) / 5) * 5 - 2;
+  const hi = Math.ceil(Math.max(...forestRows.map((r) => r.ci[1])) / 5) * 5 + 2;
+  const x0 = LW + 12, x1 = W - RW - 12;
+  const x = (v: number) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
+  const out: string[] = [];
+  for (let v = Math.ceil(lo / 5) * 5; v <= hi; v += 5) {
+    out.push(`<line x1="${x(v)}" x2="${x(v)}" y1="22" y2="${H - 4}" class="fp-grid${v === 0 ? " zero" : ""}"/>`);
+    out.push(`<text x="${x(v)}" y="14" class="fp-axis" text-anchor="middle">${v > 0 ? "+" : ""}${v}</text>`);
+  }
+  out.push(`<text x="${x(lo) + 2}" y="${H - 8}" class="fp-axis dim">← worse than the rule</text><text x="${x(hi) - 2}" y="${H - 8}" class="fp-axis dim" text-anchor="end">better →</text>`);
+  let yy = 30;
+  for (const g of groups) {
+    yy += 22;
+    out.push(`<text x="${narrow ? x0 : 0}" y="${yy}" class="fp-group">${esc(g)}</text>`);
+    yy += 8;
+    for (const r of forestRows.filter((q) => q.group === g)) {
+      const cy = yy + (narrow ? 26 : rowH / 2);
+      const v = verdict({ ci95: r.ci });
+      if (narrow) {
+        out.push(`<text x="${x0}" y="${cy - 13}" class="fp-label">${esc(r.label)}</text>`);
+        out.push(`<text x="${x0}" y="${cy + 22}" class="fp-v ${v.split(" ")[0]}">${r.m > 0 ? "+" : ""}${r.m.toFixed(2)} · ${esc(v)}${r.tag ? `<tspan class="fp-tag"> · ${esc(r.tag)}</tspan>` : ""}</text>`);
+      }
+      else {
+        out.push(`<text x="0" y="${cy + 4}" class="fp-label">${esc(r.label)}${r.tag ? `<tspan class="fp-tag"> ${esc(r.tag)}</tspan>` : ""}</text>`);
+        out.push(`<text x="${W}" y="${cy + 4}" class="fp-v ${v.split(" ")[0]}" text-anchor="end">${r.m > 0 ? "+" : ""}${r.m.toFixed(2)} · ${esc(v)}</text>`);
+      }
+      out.push(`<line x1="${x(r.ci[0])}" x2="${x(r.ci[1])}" y1="${cy}" y2="${cy}" class="fp-ci s-${r.s}"/>`);
+      out.push(`<line x1="${x(r.ci[0])}" x2="${x(r.ci[0])}" y1="${cy - 5}" y2="${cy + 5}" class="fp-ci s-${r.s}"/><line x1="${x(r.ci[1])}" x2="${x(r.ci[1])}" y1="${cy - 5}" y2="${cy + 5}" class="fp-ci s-${r.s}"/>`);
+      out.push(`<rect x="${x(r.m) - 5}" y="${cy - 5}" width="10" height="10" class="fp-dot s-${r.s}"><title>${esc(r.label)}: ${r.m} bps per window (95% interval ${r.ci[0]} to ${r.ci[1]})</title></rect>`);
+      yy += rowH;
+    }
+  }
+  svg.innerHTML = out.join("");
+}
+window.addEventListener("resize", () => renderForest());
 
 function initSmoothScroll() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -451,79 +491,85 @@ function initSmoothScroll() {
   gsap.ticker.lagSmoothing(0);
 }
 
-function initScrollStory() {
-  const story = document.querySelector<HTMLElement>(".scroll-story");
-  if (!story) return;
-  const panels = Array.from(story.querySelectorAll<HTMLElement>(".ss-panel"));
-  if (!panels.length) return;
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    gsap.set(panels[0], { opacity: 1, y: 0 });
-    panels[0].classList.add("active");
-    return;
-  }
-
-  // Initial state: first panel visible, rest hidden
-  gsap.set(panels[0], { opacity: 1, y: 0 });
-  gsap.set(panels.slice(1), { opacity: 0, y: 28 });
-  panels[0].classList.add("active");
-
-  let currentIdx = 0;
-
+function initEntranceAnimations() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   ScrollTrigger.create({
-    trigger: story,
-    start: "top top",
-    end: "bottom bottom",
-    onUpdate: (self) => {
-      const idx = Math.min(panels.length - 1, Math.floor(self.progress * panels.length));
-      if (idx === currentIdx) return;
-      const dir = idx > currentIdx ? 1 : -1;
-      const prev = panels[currentIdx];
-      const next = panels[idx];
-      gsap.to(prev, { opacity: 0, y: -24 * dir, duration: 0.38, ease: "power2.in",
-        onComplete: () => prev.classList.remove("active") });
-      gsap.fromTo(next, { opacity: 0, y: 28 * dir }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" });
-      next.classList.add("active");
-      currentIdx = idx;
+    trigger: "#arena",
+    start: "top 82%",
+    once: true,
+    onEnter: () => {
+      gsap.from(".meter", {
+        opacity: 0,
+        y: 22,
+        duration: 0.55,
+        stagger: 0.13,
+        ease: "power2.out",
+        clearProps: "all",
+      });
+    },
+  });
+  ScrollTrigger.create({
+    trigger: "#scores",
+    start: "top 85%",
+    once: true,
+    onEnter: () => {
+      gsap.from("#xtable", { opacity: 0, y: 16, duration: 0.5, ease: "power2.out", clearProps: "all" });
     },
   });
 }
 
-function animateStrategyRows() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.querySelectorAll<HTMLElement>(".strategy-row:not(.sr-anim)").forEach((row) => {
-    row.classList.add("sr-anim");
-    const info = row.querySelector<HTMLElement>(".strat-info");
-    const vis = row.querySelector<HTMLElement>(".strat-vis");
-    const bar = row.querySelector<HTMLElement>(".strat-bar-fill");
-    const targetW = bar?.style.width ?? "0%";
-
-    gsap.set(info, { opacity: 0, y: 24 });
-    gsap.set(vis, { opacity: 0, y: 24 });
-    if (bar) bar.style.width = "0%";
-
-    ScrollTrigger.create({
-      trigger: row,
-      start: "top 82%",
-      onEnter: () => {
-        gsap.to(info, { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" });
-        gsap.to(vis, { opacity: 1, y: 0, duration: 0.65, delay: 0.12, ease: "power2.out" });
-        if (bar) gsap.to(bar, { width: targetW, duration: 1.1, delay: 0.3, ease: "power3.out" });
-      },
-      once: true,
-    });
-  });
-  ScrollTrigger.refresh();
+/** Every decision as a coloured dot grid: amber = rule, violet = v1, teal = v2. */
+function renderDecisionMatrix(decisions: DecisionMsg[]) {
+  const el = document.getElementById("decision-matrix");
+  if (!el || !decisions.length) return;
+  const HEX: Record<string, string> = { rule: "#e8a640", v1: "#93a1ff", v2: "#45d3b3" };
+  const W = 10, G = 3;
+  const perRow = Math.min(Math.ceil(Math.sqrt(decisions.length * 2.8)), 60);
+  const rows = Math.ceil(decisions.length / perRow);
+  const svgW = perRow * (W + G) - G;
+  const svgH = rows * (W + G) - G;
+  let out = `<svg viewBox="0 0 ${svgW} ${svgH}" style="max-height:160px">`;
+  for (let i = 0; i < decisions.length; i++) {
+    const d = decisions[i];
+    const col = i % perRow;
+    const row = Math.floor(i / perRow);
+    const id = STRATEGIES[d.lead];
+    out += `<rect x="${col*(W+G)}" y="${row*(W+G)}" width="${W}" height="${W}" rx="2" fill="${HEX[id] ?? "#444"}"><title>#${d.id+1} · ${NAMES[id]}</title></rect>`;
+  }
+  out += "</svg>";
+  el.innerHTML = out;
 }
 
-function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
+function initReveal() {
+  const els = document.querySelectorAll<HTMLElement>(".reveal");
+  if (!els.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    els.forEach(el => el.classList.add("revealed"));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        const delay = +(e.target as HTMLElement).dataset.delay! || 0;
+        setTimeout(() => e.target.classList.add("revealed"), delay);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.25 });
+  els.forEach((el, i) => {
+    el.dataset.delay = String(i * 160);
+    io.observe(el);
+  });
+}
+
+function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string, h: Hand) {
   const ids = STRATEGIES.slice(0, n);
   const lost1 = result1 && result1.ci95[1] < 0;
   $("board-lead").textContent =
     `${SAY[ids[lead]][0].toUpperCase()}${SAY[ids[lead]].slice(1)} manages the money now. ` +
     (scored
-      ? `Control has changed hands ${plural(changes.length, "time")}. An AI takes over only with a strictly better sum than the current leader.`
-      : "No window is scored yet, so the rule keeps the money: an AI takes over only by beating it on scored windows.");
+      ? `Control has changed hands ${plural(changes.length, "time")}. A challenger takes over only when its sum over the last ${h.N} scored windows beats the holder's by more than ${h.M} bps, ${h.P} windows in a row. A tie keeps the holder.`
+      : `No window is scored yet, so the rule keeps the money. A challenger takes over only when its sum over the last ${h.N} scored windows beats the holder's by more than ${h.M} bps, ${h.P} windows in a row. A tie keeps the holder.`);
   ($("board").querySelector("tbody") as HTMLElement).innerHTML = ids
     .map((id, j) => {
       const m = meta?.[id] ?? {};
@@ -532,7 +578,7 @@ function renderBoard(lead: number, sums: number[], n: number, scored: number, ch
         m.erc8004 ? `<a href="${scan}/contract/${esc(m.registry)}">ERC-8004 #${esc(m.erc8004)}</a> on Hedera` : null,
       ].filter(Boolean);
       const how = HOW[id] + (id === "v1" && lost1 ? " It lost to the rule in test 1 (below)." : "");
-      return `<tr class="${j === lead ? "leadrow" : ""}"><td><b>${esc(NAMES[id])}</b>${j === lead ? ' <span class="tag">manages the money</span>' : ""}</td><td class="why">${esc(how)}</td><td class="num">${scored ? bps(sums[j]) : "–"}</td><td class="num">${scored}</td><td>${ident.join("<br>") || "–"}</td></tr>`;
+      return `<tr class="${j === lead ? "leadrow" : ""}"><td><b class="pname s-${id}">${esc(NAMES[id])}</b>${j === lead ? ' <span class="tag">manages the money</span>' : ""}</td><td class="why">${esc(how)}</td><td class="num">${scored ? bps(sums[j]) : "–"}</td><td class="num">${scored}</td><td>${ident.join("<br>") || "–"}</td></tr>`;
     })
     .join("");
 }
@@ -580,14 +626,15 @@ function renderIdentity(rec: Record<string, string>, gov: any) {
   const txs = gov?.txs ? Object.entries(gov.txs as Record<string, any>) : [];
   el.innerHTML =
     `<p class="lead">The agents read their limits from <b>${esc(ENS.name)}</b> (Sepolia, ENSv2) every window, and this page found the vault and the log from the same name. Each record has its own writer.</p>` +
-    `<div class="scroll"><table><thead><tr><th>Record</th><th>Value</th><th>Who may change it</th></tr></thead><tbody>${rows
+    `<p class="mandate"><b>The mandate now:</b> ${esc(mandate)}.<small>Only the governed account may change it, after a 1-day time lock.</small></p>` +
+    `<details class="fold dark"><summary>The ${rows.length} records on ${esc(ENS.name)}, and who may change each</summary><div class="scroll"><table><thead><tr><th>Record</th><th>Value</th><th>Who may change it</th></tr></thead><tbody>${rows
       .map(([k, v, w]) => `<tr><td><code>${esc(k)}</code></td><td class="why">${esc(v)}</td><td>${esc(w)}</td></tr>`)
-      .join("")}</tbody></table></div>` +
+      .join("")}</tbody></table></div></details>` +
     (txs.length
-      ? `<h3>Allowed and refused on-chain</h3><div class="scroll"><table><thead><tr><th>Action</th><th>What happened</th><th>Proof</th></tr></thead><tbody>${txs
+      ? `<details class="fold dark"><summary>Changes allowed and refused on-chain, with proof</summary><div class="scroll"><table><thead><tr><th>Action</th><th>What happened</th><th>Proof</th></tr></thead><tbody>${txs
           .filter(([k]) => /allowed|rejected|mandate/.test(k))
           .map(([k, v]) => `<tr><td>${esc(k)}</td><td class="why">${esc(v.note)}</td><td><a class="proof" href="${ES}${esc(v.hash)}">${esc(String(v.hash).slice(0, 10))}…</a></td></tr>`)
-          .join("")}</tbody></table></div>`
+          .join("")}</tbody></table></div></details>`
       : "");
 }
 
@@ -612,9 +659,9 @@ function renderReplayWindows(data: { model: string; total: number; aiWins: numbe
     const verdict = Math.abs(diff) < 0.05 ? "Same result for both." : diff > 0 ? `v1 did better, by ${diff.toFixed(1)} bps.` : `The rule did better, by ${(-diff).toFixed(1)} bps.`;
     $("rw").innerHTML =
       `<div class="rw-top"><p class="when">Window starting ${esc(new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " "))} UTC · ${k + 1} of ${ws.length}</p>` +
-      `<div class="rw-nav"><button type="button" id="rw-prev"${k === 0 ? " disabled" : ""}>‹ Earlier</button><button type="button" id="rw-next"${k === ws.length - 1 ? " disabled" : ""}>Later ›</button></div></div>` +
-      `<div class="agents two"><div class="agent"><p class="label">Rule</p><p class="act">${esc(said(rule))}</p><p class="rw-bps ${w.ruleBps >= w.aiBps ? "win" : ""}">${bps(w.ruleBps)} bps in the next 4 h</p></div>` +
-      `<div class="agent"><p class="label">v1</p><p class="act">${esc(said(ai))}</p><blockquote>${esc(w.why)}</blockquote><p class="rw-bps ${w.aiBps > w.ruleBps ? "win" : ""}">${bps(w.aiBps)} bps in the next 4 h</p></div></div>` +
+      `<div class="rw-nav"><button type="button" id="rw-prev"${k === 0 ? " disabled" : ""}>Earlier</button><button type="button" id="rw-next"${k === ws.length - 1 ? " disabled" : ""}>Later</button></div></div>` +
+      `<div class="quotes two"><div class="quote s-rule"><p class="label"><b class="pname s-rule">Rule</b></p><p class="act">${esc(said(rule))}</p><p class="rw-bps ${w.ruleBps >= w.aiBps ? "win" : ""}">${bps(w.ruleBps)} bps in the next 4 h</p></div>` +
+      `<div class="quote s-v1"><p class="label"><b class="pname s-v1">v1</b></p><p class="act">${esc(said(ai))}</p><blockquote>${esc(w.why)}</blockquote><p class="rw-bps ${w.aiBps > w.ruleBps ? "win" : ""}">${bps(w.aiBps)} bps in the next 4 h</p></div></div>` +
       `<svg class="rw-chart" viewBox="0 0 1000 170" role="img" aria-label="HBAR price around this window, with the range each side moved to"></svg>` +
       `<p class="outcome">${esc(verdict)}</p>`;
     drawWindow($("rw").querySelector("svg") as unknown as SVGSVGElement, w, ai, rule);
@@ -640,13 +687,13 @@ function drawWindow(svg: SVGSVGElement, w: any, ai: any, rule: any) {
   const y = (v: number) => Math.max(T, Math.min(H - B, T + (1 - (v - lo) / (hi - lo)) * (H - T - B)));
   const el: string[] = [];
   el.push(`<rect x="${x(w.t)}" y="${T}" width="${W - R - x(w.t)}" height="${H - T - B}" class="rw-scored"/>`);
-  el.push(`<text x="${W - R - 4}" y="${T + 13}" class="mk-axis" text-anchor="end">the 4 scored hours</text>`);
+  el.push(`<text x="${W - R - 4}" y="${T - 6}" class="mk-axis" text-anchor="end">the 4 scored hours</text>`);
   [ai, rule].forEach((c, j) => {
     if (c.act !== "move") return;
     // a higher tick is a higher pool price, which is a LOWER HBAR price in USD
     const top = y(USD(c.lo)), bot = y(USD(c.hi));
-    el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" fill="${j === 0 ? "#A46FF3" : "#E09217"}" fill-opacity="0.13" stroke="${j === 0 ? "#A46FF3" : "#E09217"}" stroke-opacity=".6" stroke-dasharray="3 3"/>`);
-    el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? bot - 5 : top + 13}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
+    el.push(`<rect x="${x(w.t)}" y="${top}" width="${W - R - x(w.t)}" height="${Math.max(2, bot - top)}" class="rw-band s-${j === 0 ? "v1" : "rule"}"/>`);
+    el.push(`<text x="${x(w.t) + 4}" y="${j === 0 ? top + 16 : bot - 8}" class="mk-band">${j === 0 ? "v1's new range" : "the rule's new range"}</text>`);
   });
   el.push(`<line x1="${x(w.t)}" x2="${x(w.t)}" y1="${T}" y2="${H - B}" class="mk-dec"/>`);
   el.push(`<path d="${p.map((q, i) => `${i ? "L" : "M"}${x(q[0]).toFixed(1)},${y(q[1]).toFixed(1)}`).join("")}" class="mk-line"/>`);
@@ -668,7 +715,7 @@ async function renderAgentNames(meta: Record<string, any>) {
     $("ens").after(box);
   }
   box.innerHTML =
-    `<h3>One name per agent</h3><p class="lead">Each agent is a resolver-only subname of ${esc(ENS.name)}, linked (ENSIP-25) to its ERC-8004 identity on Hedera testnet. Its score record is written after every window by its own score writer, which only the governed account can call, for the scorer.</p>` +
+    `<p class="lead">Each agent is a resolver-only subname of ${esc(ENS.name)}, linked (ENSIP-25) to its ERC-8004 identity on Hedera testnet. Its score record is written after every window by its own score writer, which only the governed account can call, for the scorer.</p>` +
     `<div class="scroll"><table><thead><tr><th>Name</th><th>ERC-8004 on Hedera</th><th>trikal.score (live from ENS)</th></tr></thead><tbody>${ids
       .map((id, j) => `<tr><td><code>${esc(meta[id].ens)}</code></td><td>#${esc(meta[id].erc8004)}</td><td class="why">${esc(recs[j]["trikal.score"] || "not written yet")}</td></tr>`)
       .join("")}</tbody></table></div>`;
@@ -734,14 +781,182 @@ function renderReplay3(pre: any, r: any) {
     `${r.deploy ? "The registered rule said deploy, so the fixed arena is the live vault since 2026-12-06." : "The registered rule said do not deploy."} Every strategy still lost to simply holding.`;
 }
 
+
+// ---------------------------------------------------------------- try it yourself
+// Three hands-on tools, all read-only: a proposal checked by the live vault contract, a tamper test
+// on the decision log's hash chain, and trikal's MCP endpoint.
+interface TryCtx {
+  mirror: string;
+  vault: string;
+  scan: string;
+  msgs: { body: string; json: any }[];
+  ruleLo: number | null;
+  ruleHi: number | null;
+}
+let tryCtx: TryCtx | null = null;
+let tryWired = false;
+const CHECKS: [string, number][] = [
+  ["Does this player hold the money?", 10],
+  ["Is the range well formed (on the pool's tick grid)?", 2],
+  ["Is it at least the minimum width?", 3],
+  ["Is it at most the maximum width?", 4],
+  ["While the rule holds the money, is it exactly the rule's range?", 8],
+];
+const pctOfHalf = (ticks: number) => (1.0001 ** ticks - 1) * 100;
+
+function setupTry(ctx: TryCtx) {
+  tryCtx = ctx;
+  const rule = ctx.ruleLo !== null && ctx.ruleHi !== null ? pctOfHalf((ctx.ruleHi - ctx.ruleLo) / 2) : null;
+  $("pp-rule").textContent = rule === null ? "not set yet" : `±${rule.toFixed(1)}%`;
+  ($("pp-go") as HTMLButtonElement).disabled = false;
+  ($("pp-own") as HTMLButtonElement).disabled = rule === null;
+  if (!$("pp-out").dataset.used) $("pp-out").innerHTML = `<p class="note">Pick a player and a width, then ask.</p>`;
+  const k0 = pickTamper(ctx.msgs);
+  if (k0 >= 0 && !$("tp-out").dataset.used) {
+    $("tp-msg").textContent = pretty(ctx.msgs[k0].body);
+    ($("tp-go") as HTMLButtonElement).disabled = false;
+  }
+  if (tryWired) return;
+  tryWired = true;
+
+  const range = $("pp-range") as HTMLInputElement;
+  const showW = () => ($("pp-w").textContent = `±${(+range.value).toFixed(1)}%`);
+  range.addEventListener("input", showW);
+  let own = false;
+  range.addEventListener("input", () => (own = false));
+  $("pp-own").addEventListener("click", () => {
+    own = true;
+    (document.querySelector('input[name="who"][value="0"]') as HTMLInputElement).checked = true;
+    if (rule !== null) range.value = String(Math.min(15, Math.max(0.2, +pctOfHalf(((tryCtx!.ruleHi ?? 0) - (tryCtx!.ruleLo ?? 0)) / 2).toFixed(1))));
+    showW();
+    ask();
+  });
+  $("pp-go").addEventListener("click", () => ask());
+
+  async function ask() {
+    const c = tryCtx!;
+    const out = $("pp-out");
+    out.dataset.used = "1";
+    out.innerHTML = `<p class="note">Asking the vault on Hedera testnet…</p>`;
+    try {
+      const who = Number((document.querySelector('input[name="who"]:checked') as HTMLInputElement).value);
+      const [tickR, spR] = await Promise.all([call(c.mirror, c.vault, "currentTick"), call(c.mirror, c.vault, "tickSpacing")]);
+      const tick = Number(tickR[0]);
+      const sp = Number(spR[0]);
+      let lower: number, upper: number;
+      if (own && c.ruleLo !== null && c.ruleHi !== null) [lower, upper] = [c.ruleLo, c.ruleHi];
+      else {
+        // the width snaps to the pool's tick grid, so very narrow ranges stay narrow
+        const width = Math.max(sp, Math.round((2 * Math.log(1 + +range.value / 100)) / Math.log(1.0001) / sp) * sp);
+        const mid = Math.round(tick / sp) * sp;
+        lower = mid - Math.floor(width / 2 / sp) * sp;
+        upper = lower + width;
+      }
+      const code = Number((await call(c.mirror, c.vault, "checkStatic", [who, lower, upper, c.ruleLo ?? lower, c.ruleHi ?? upper]))[0]);
+      const failAt = CHECKS.findIndex(([, r]) => r === code);
+      const ok = code === 0;
+      const name = NAMES[STRATEGIES[who]];
+      out.innerHTML =
+        `<p class="verdict-line ${ok ? "ok" : "no"}">${ok ? `Accepted. The vault would take ${esc(name)}'s range.` : `Refused: ${esc(REASONS[code] ?? `reason ${code}`)}.`}</p>` +
+        `<p class="note">Sent: ${esc(name)}, ticks ${lower} to ${upper}, a ±${pctOfHalf((upper - lower) / 2).toFixed(2)}% range on the pool's ${sp}-tick grid.</p>` +
+        `<ol class="checks">${CHECKS.map(([q], i) => `<li class="${ok || i < failAt ? "pass" : i === failAt ? "fail" : "skip"}">${esc(q)}</li>`).join("")}</ol>` +
+        `<p class="note dim">The live contract answered <code>checkStatic(${who}, ${lower}, ${upper}, ${c.ruleLo ?? lower}, ${c.ruleHi ?? upper})</code> = ${code}, a read-only call to <a href="${c.scan}/contract/${esc(c.vault)}" target="_blank" rel="noopener">the vault</a>. At execution, after a 60-second delay, it also checks that the price is inside the range, the cooldown and the daily cap.</p>`;
+    } catch (e: any) {
+      out.innerHTML = `<p class="verdict-line no">The Hedera mirror node did not answer (${esc(e.message)}). Try again in a moment.</p>`;
+    }
+  }
+
+  // tamper: change one digit in the first message and re-check the chain
+  let tampered: string | null = null;
+  $("tp-go").addEventListener("click", () => {
+    const c = tryCtx!;
+    const k = pickTamper(c.msgs);
+    const body = c.msgs[k].body;
+    // change one letter of an agent's stated reason if there is one, else the first digit
+    const w = body.indexOf('"why":"');
+    const j = w >= 0 ? w + 7 + body.slice(w + 7).search(/[a-z]/) : body.search(/\d/);
+    const ch = body[j];
+    tampered = /\d/.test(ch) ? body.slice(0, j) + ((+ch + 1) % 10) + body.slice(j + 1) : body.slice(0, j) + (ch === "x" ? "y" : "x") + body.slice(j + 1);
+    const real = sha256(toUtf8Bytes(body)).slice(2);
+    const fake = sha256(toUtf8Bytes(tampered)).slice(2);
+    const expected = c.msgs[k + 1].json?.prev;
+    $("tp-msg").textContent = pretty(tampered);
+    $("tp-out").dataset.used = "1";
+    $("tp-out").innerHTML =
+      `<p class="verdict-line no">Caught. The chain breaks at message ${k + 2}.</p>` +
+      `<p class="note">You changed one character: “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
+      `<ol class="checks"><li class="pass">Message ${k + 1}, as published, hashes to <code>${real.slice(0, 16)}…</code></li>` +
+      `<li class="fail">Your edited message ${k + 1} hashes to <code>${fake.slice(0, 16)}…</code></li>` +
+      `<li class="pass">Message ${k + 2} says the one before it hashed to <code>${String(expected).slice(0, 16)}…</code>, so the edit cannot go unnoticed</li></ol>` +
+      `<p class="note dim">The same check runs on every message each time this page loads. The vault also stores each proposal's reason hash, so an edited reason would not match the chain either.</p>`;
+    ($("tp-undo") as HTMLButtonElement).disabled = false;
+    ($("tp-go") as HTMLButtonElement).disabled = true;
+  });
+  $("tp-undo").addEventListener("click", () => {
+    tampered = null;
+    $("tp-msg").textContent = pretty(tryCtx!.msgs[pickTamper(tryCtx!.msgs)].body);
+    $("tp-out").innerHTML = `<p class="verdict-line ok">Restored. The chain is whole again.</p>`;
+    ($("tp-undo") as HTMLButtonElement).disabled = true;
+    ($("tp-go") as HTMLButtonElement).disabled = false;
+  });
+
+  // MCP: the same endpoint AI clients use, same origin as this page
+  document.querySelectorAll<HTMLButtonElement>("#try [data-tool]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const out = $("mcp-out");
+      document.querySelectorAll("#try [data-tool]").forEach((x) => x.classList.toggle("ghost", x !== b));
+      out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n…`;
+      try {
+        const r = await fetch("/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: b.dataset.tool, arguments: JSON.parse(b.dataset.args ?? "{}") } }),
+        });
+        const j = await r.json();
+        const txt = j.result?.content?.[0]?.text ?? JSON.stringify(j.error ?? j, null, 1);
+        out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n\n${txt}`;
+      } catch (e: any) {
+        out.textContent = `The MCP endpoint did not answer: ${e.message}`;
+      }
+    }),
+  );
+}
+/** The first decision message that has a successor (so its edit is detectable); else the first message. */
+function pickTamper(msgs: { json: any }[]) {
+  const k = msgs.findIndex((m, i) => m.json?.type === "decision" && i < msgs.length - 1);
+  return k >= 0 ? k : msgs.length > 1 ? 0 : -1;
+}
+function pretty(body: string) {
+  try {
+    return JSON.stringify(JSON.parse(body), null, 1).slice(0, 900);
+  } catch {
+    return body.slice(0, 900);
+  }
+}
+
 let lastSeen: number | null = null;
 let replayStarted = false;
 initSmoothScroll();
 initReveal();
-initScrollStory();
+initEntranceAnimations();
 startMarket($("market"), () => nextDecision());
-main().catch((e) => {
-  $("where").textContent = `Could not load live state: ${e.message}`;
-});
-// keep the page live: re-read the log, the vault and the scores every 3 minutes
-setInterval(() => main().catch(() => {}), 180_000);
+// keep the page live: re-read the log, the vault and the scores every 3 minutes; after a failed read
+// (the public testnet mirror node sometimes answers 500 or 503), try again in 30 seconds
+let retry: number | undefined;
+const load = () =>
+  main()
+    .then(() => $("where").classList.remove("down"))
+    .catch((e) => {
+      const msg = `The Hedera mirror node did not answer (${/\b[45]\d\d\b/.exec(e.message)?.[0] ?? e.message}), so nothing could be checked this time. Trying again in 30 seconds.`;
+      if (!$("verify").classList.contains("ok")) {
+        $("verify").className = "verify";
+        $("verify").textContent = msg;
+        $("verify-mini").className = "mini-verify";
+        $("verify-mini").textContent = "The Hedera mirror node is not answering; retrying in 30 seconds.";
+      }
+      $("where").textContent = msg;
+      clearTimeout(retry);
+      retry = window.setTimeout(load, 30_000);
+    });
+load();
+setInterval(load, 180_000);
