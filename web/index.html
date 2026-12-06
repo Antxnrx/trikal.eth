@@ -48,27 +48,62 @@
   </div>
 </section>
 
-<!-- ── Stat band ─────────────────────────────────────────────────────────── -->
-<div class="stats-section">
-  <div class="stats-grid">
-    <div class="stat-item">
-      <span class="stat-num-lg" id="pill-windows">—</span>
-      <span class="stat-lbl-sm">decision windows</span>
+<!-- ── Scroll story ────────────────────────────────────────────────────────── -->
+<section class="scroll-story" aria-label="What trikal does">
+  <div class="ss-stage">
+    <div class="ss-bg" role="presentation"></div>
+    <div class="ss-legend" aria-hidden="true">
+      <div class="ss-leg-item"><span class="ss-leg-dot rule"></span><span>Rule</span></div>
+      <div class="ss-leg-item"><span class="ss-leg-dot v1"></span><span>v1</span></div>
+      <div class="ss-leg-item"><span class="ss-leg-dot v2"></span><span>v2</span></div>
     </div>
-    <div class="stat-item">
-      <span class="stat-num-lg" id="pill-leader">—</span>
-      <span class="stat-lbl-sm">manages the money</span>
+    <div class="ss-panel active" data-panel="0">
+      <p class="ss-panel-kicker">Open Arena &middot; Hedera Testnet</p>
+      <p class="ss-panel-h">Three strategies.<br><em>One vault.</em></p>
     </div>
-    <div class="stat-item">
-      <span class="stat-num-lg" id="pill-refused">—</span>
-      <span class="stat-lbl-sm">proposals refused</span>
+    <div class="ss-panel" data-panel="1">
+      <p class="ss-panel-kicker">Every 4 hours &middot; scored live</p>
+      <p class="ss-panel-h">The score <em>decides</em><br>who manages<br>the money.</p>
     </div>
-    <div class="stat-item">
-      <span class="stat-num-lg">4 h</span>
-      <span class="stat-lbl-sm">decision interval</span>
+    <div class="ss-panel" data-panel="2">
+      <p class="ss-panel-kicker">Every decision on-chain via HCS</p>
+      <p class="ss-panel-h">Every decision<br><em>is on-chain.</em><br>Every score is yours.</p>
     </div>
   </div>
-</div>
+</section>
+
+<!-- ── Decision matrix ────────────────────────────────────────────────────── -->
+<section class="matrix-section">
+  <div class="matrix-inner">
+    <div class="matrix-left">
+      <span class="matrix-num" id="pill-windows">—</span>
+      <p class="matrix-label">decision windows</p>
+      <p class="matrix-sub">Every 4 hours, three strategies compete for the right to manage the vault. Each dot below is one cycle, coloured by who was running the money.</p>
+    </div>
+    <div class="matrix-right">
+      <div id="decision-matrix" role="img" aria-label="Decision windows coloured by leading strategy"></div>
+      <div class="matrix-legend" aria-hidden="true">
+        <span class="ml-item"><span class="ml-dot rule"></span>Rule</span>
+        <span class="ml-item"><span class="ml-dot v1"></span>v1</span>
+        <span class="ml-item"><span class="ml-dot v2"></span>v2</span>
+      </div>
+    </div>
+  </div>
+  <div class="meta-band">
+    <div class="meta-item">
+      <span class="stat-num-lg" id="pill-leader">—</span>
+      <span class="meta-lbl">manages the money</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-num" id="pill-refused">—</span>
+      <span class="meta-lbl">proposals refused</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-num">4 h</span>
+      <span class="meta-lbl">decision interval</span>
+    </div>
+  </div>
+</section>
 <p id="where">Loading live state…</p>
 
 <!-- ── Marquee ───────────────────────────────────────────────────────────── -->
@@ -97,18 +132,6 @@
   </div>
 </div>
 
-<!-- ── Editorial ─────────────────────────────────────────────────────────── -->
-<section class="editorial-section" aria-label="What trikal does">
-  <div class="ed-col-left">
-    <h2 class="ed-heading reveal">Agents propose.<br>The contract <em>decides.</em></h2>
-  </div>
-  <div class="ed-col-right">
-    <p class="ed-line reveal">Every 4 hours, three strategies submit a range proposal to the vault. The vault's on-chain limits reject anything that moves too far, too fast — no human in the loop.</p>
-    <p class="ed-line reveal">Every reason is logged to HCS. The score is recomputed from public market data in your browser. No promises. Only proof.</p>
-    <p class="ed-line reveal">The rule holds the position until an AI earns it by beating it on scored windows. The arena is open and the race is live.</p>
-  </div>
-</section>
-
 <!-- ── Main content ──────────────────────────────────────────────────────── -->
 <main>
 
@@ -118,7 +141,7 @@
       <h2 id="arena-h">The arena</h2>
       <p class="lead">Three strategies compete every 4 hours. The vault follows whichever has the best recent 6-window record — the rule holds the position until an AI earns it.</p>
       <p class="lead" id="board-lead"></p>
-      <div id="arena-cards" class="competitors"></div>
+      <div id="arena-cards"></div>
       <div class="scroll">
         <table id="board">
           <thead><tr>

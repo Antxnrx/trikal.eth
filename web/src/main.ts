@@ -6,6 +6,11 @@ import { recentCandles } from "../../agent/src/market.js";
 import vaultAbi from "./vault-abi.json";
 import { ENS, readRecords, sepoliaClient } from "../../agent/src/ensread.js";
 import { startMarket, setArena, rangesFrom, type Marker } from "./live.js";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const MIRRORS: Record<string, string> = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 const HASHSCAN: Record<string, string> = { testnet: "https://hashscan.io/testnet", mainnet: "https://hashscan.io/mainnet" };
@@ -191,6 +196,8 @@ async function main() {
   setArena(rangesFrom(decisions), STRATEGIES[lead], markers);
   renderBoard(lead, sums, nStrat, settled.size, leaderChanges, agentsMeta, result1, scan);
   renderArenaCards(lead, sums, nStrat, settled.size, agentsMeta);
+  renderDecisionMatrix(decisions);
+  requestAnimationFrame(() => animateStrategyRows());
 
   // Hero pills — dynamic update
   const pillLeader = document.getElementById("pill-leader");
@@ -202,7 +209,12 @@ async function main() {
     pillLeader.className = `stat-num-lg ${leadId}`;
   }
   if (pillRefused) pillRefused.textContent = String(refused.length);
-  if (pillWindows) pillWindows.textContent = String(decisions.length);
+  if (pillWindows && pillWindows.textContent === "—") {
+    const counter = { n: 0 };
+    gsap.to(counter, { n: decisions.length, duration: 1.8, ease: "power2.out", onUpdate: () => { pillWindows.textContent = String(Math.round(counter.n)); } });
+  } else if (pillWindows) {
+    pillWindows.textContent = String(decisions.length);
+  }
 
   // every decision
   ($("all").querySelector("tbody") as HTMLElement).innerHTML = decisions.length
@@ -366,7 +378,6 @@ function renderArenaCards(lead: number, sums: number[], n: number, scored: numbe
   const ids = STRATEGIES.slice(0, n);
   const maxAbs = Math.max(Math.abs(Math.min(...sums)), Math.abs(Math.max(...sums)), 10);
 
-  // Normalize scores → bar heights [0.6 … 3.8] for the iso scene
   const minS = Math.min(...sums.slice(0, n));
   const maxS = Math.max(...sums.slice(0, n));
   const scoreRange = Math.max(maxS - minS, 0.001);
@@ -378,24 +389,40 @@ function renderArenaCards(lead: number, sums: number[], n: number, scored: numbe
     const sum = sums[j] ?? 0;
     const fillPct = Math.min(94, Math.max(6, 50 + (sum / maxAbs) * 44));
     const scoreText = scored ? bps(sum) + " bps" : "—";
-    const letter = id === "rule" ? "R" : id.toUpperCase();
     const isoSvg = scored ? isoSceneSVG(isoHeights, j, STRAT_HEX[id]) : isoSceneSVG([2, 2, 2], j, STRAT_HEX[id]);
-    return `<div class="competitor strategy-${id}${isLead ? " competitor-lead" : ""}">
-      <div class="comp-iso">${isoSvg}</div>
-      <div class="comp-body">
-        <div class="comp-name-wrap">
-          <strong class="comp-name">${esc(NAMES[id])}</strong>
-          ${isLead ? '<span class="comp-leads">leads</span>' : ""}
+    return `<div class="strategy-row strategy-${id}${isLead ? " competitor-lead" : ""}">
+      <div class="strat-info">
+        ${isLead ? `<div class="strat-leads-badge"><span class="live-dot"></span> leads</div>` : ""}
+        <p class="strat-tag">${esc(NAMES[id])}</p>
+        <p class="strat-desc">${esc(HOW[id])}</p>
+        <div class="strat-score-line">
+          <span class="strat-score">${esc(scoreText)}</span>
+          ${scored ? '<span class="strat-score-label">cumulative bps</span>' : ""}
         </div>
-        <p class="comp-desc">${esc(HOW[id])}</p>
-        <div class="comp-score-line">
-          <span class="comp-score">${esc(scoreText)}</span>
-        </div>
-        <div class="comp-bar"><div class="comp-fill" style="width:${fillPct}%"></div></div>
-        ${m.ens ? `<span class="comp-ens">${esc(m.ens)}</span>` : ""}
+        <div class="strat-bar-wrap"><div class="strat-bar-fill" style="width:${fillPct}%"></div></div>
+        ${m.ens ? `<span class="strat-ens">${esc(m.ens)}</span>` : ""}
       </div>
+      <div class="strat-vis">${isoSvg}</div>
     </div>`;
   }).join("");
+}
+
+function renderDecisionMatrix(decisions: any[]) {
+  const el = document.getElementById("decision-matrix");
+  if (!el || !decisions.length) return;
+  const DOT = 8, GAP = 3;
+  const COLS = Math.min(Math.round(Math.sqrt(decisions.length * 4)), 56);
+  const ROWS = Math.ceil(decisions.length / COLS);
+  const W = COLS * (DOT + GAP) - GAP;
+  const H = ROWS * (DOT + GAP) - GAP;
+  const rects = decisions.map((d, i) => {
+    const id = STRATEGIES[d.lead] ?? "rule";
+    const fill = STRAT_HEX[id] ?? "rgba(242,239,232,0.15)";
+    const cx = (i % COLS) * (DOT + GAP);
+    const cy = Math.floor(i / COLS) * (DOT + GAP);
+    return `<rect x="${cx}" y="${cy}" width="${DOT}" height="${DOT}" rx="1.5" fill="${fill}" opacity="0.78"/>`;
+  }).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:100%;height:auto">${rects}</svg>`;
 }
 
 function initReveal() {
@@ -405,19 +432,88 @@ function initReveal() {
     els.forEach(el => el.classList.add("revealed"));
     return;
   }
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) {
-        const delay = +(e.target as HTMLElement).dataset.delay! || 0;
-        setTimeout(() => e.target.classList.add("revealed"), delay);
-        io.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.25 });
   els.forEach((el, i) => {
-    el.dataset.delay = String(i * 160);
-    io.observe(el);
+    gsap.set(el, { opacity: 0, y: 22 });
+    ScrollTrigger.create({
+      trigger: el,
+      start: "top 88%",
+      onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.12, ease: "power2.out" }),
+      once: true,
+    });
   });
+}
+
+function initSmoothScroll() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const lenis = new Lenis({ lerp: 0.09 });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+function initScrollStory() {
+  const story = document.querySelector<HTMLElement>(".scroll-story");
+  if (!story) return;
+  const panels = Array.from(story.querySelectorAll<HTMLElement>(".ss-panel"));
+  if (!panels.length) return;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    gsap.set(panels[0], { opacity: 1, y: 0 });
+    panels[0].classList.add("active");
+    return;
+  }
+
+  // Initial state: first panel visible, rest hidden
+  gsap.set(panels[0], { opacity: 1, y: 0 });
+  gsap.set(panels.slice(1), { opacity: 0, y: 28 });
+  panels[0].classList.add("active");
+
+  let currentIdx = 0;
+
+  ScrollTrigger.create({
+    trigger: story,
+    start: "top top",
+    end: "bottom bottom",
+    onUpdate: (self) => {
+      const idx = Math.min(panels.length - 1, Math.floor(self.progress * panels.length));
+      if (idx === currentIdx) return;
+      const dir = idx > currentIdx ? 1 : -1;
+      const prev = panels[currentIdx];
+      const next = panels[idx];
+      gsap.to(prev, { opacity: 0, y: -24 * dir, duration: 0.38, ease: "power2.in",
+        onComplete: () => prev.classList.remove("active") });
+      gsap.fromTo(next, { opacity: 0, y: 28 * dir }, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" });
+      next.classList.add("active");
+      currentIdx = idx;
+    },
+  });
+}
+
+function animateStrategyRows() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll<HTMLElement>(".strategy-row:not(.sr-anim)").forEach((row) => {
+    row.classList.add("sr-anim");
+    const info = row.querySelector<HTMLElement>(".strat-info");
+    const vis = row.querySelector<HTMLElement>(".strat-vis");
+    const bar = row.querySelector<HTMLElement>(".strat-bar-fill");
+    const targetW = bar?.style.width ?? "0%";
+
+    gsap.set(info, { opacity: 0, y: 24 });
+    gsap.set(vis, { opacity: 0, y: 24 });
+    if (bar) bar.style.width = "0%";
+
+    ScrollTrigger.create({
+      trigger: row,
+      start: "top 82%",
+      onEnter: () => {
+        gsap.to(info, { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" });
+        gsap.to(vis, { opacity: 1, y: 0, duration: 0.65, delay: 0.12, ease: "power2.out" });
+        if (bar) gsap.to(bar, { width: targetW, duration: 1.1, delay: 0.3, ease: "power3.out" });
+      },
+      once: true,
+    });
+  });
+  ScrollTrigger.refresh();
 }
 
 function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
@@ -640,7 +736,9 @@ function renderReplay3(pre: any, r: any) {
 
 let lastSeen: number | null = null;
 let replayStarted = false;
+initSmoothScroll();
 initReveal();
+initScrollStory();
 startMarket($("market"), () => nextDecision());
 main().catch((e) => {
   $("where").textContent = `Could not load live state: ${e.message}`;
