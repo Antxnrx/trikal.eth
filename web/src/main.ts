@@ -81,6 +81,7 @@ async function main() {
   renderReplay(pre, await json("data/baselines.json"), result1, await json("data/vault-replay.json").catch(() => null));
   const has = (f: string) => (fallback.files ?? []).includes(f);
   renderReplay2(has("preregistration-v2.json") ? await json("data/preregistration-v2.json") : null, has("result-v2.json") ? await json("data/result-v2.json") : null);
+  if (has("result-v3.json")) renderReplay3(await json("data/preregistration-v3.json"), await json("data/result-v3.json"));
   const agentsMeta = has("agents.json") ? await json("data/agents.json") : {};
   renderAgentNames(agentsMeta).catch(() => {});
   if (has("replay-windows.json") && !replayStarted) {
@@ -531,6 +532,21 @@ function renderReplay2(pre: any, r: any) {
         .join(", ")}.`,
     );
   $("rep2-note").textContent = parts.join(" ");
+}
+
+function renderReplay3(pre: any, r: any) {
+  const h = r.handover;
+  $("rep3-lead").textContent =
+    `Test 2 showed the first arena lost to the rule by switching leaders on noise (136 changes). The fix: a challenger takes the money only when its sum over the last ${h.N} windows beats the leader's by more than ${h.M} bps, ${h.P} scored windows in a row. ` +
+    `Tuned on test 2's span only, registered ${String(pre.registeredAt ?? "").slice(0, 16).replace("T", " ")} UTC before any model call, with the rule "deploy unless the whole interval against the rule is below zero". Test span ${r.testSpan[0].slice(0, 10)} to ${r.testSpan[1].slice(0, 10)}.`;
+  $("rep3-wrap").hidden = false;
+  table("rep3", r.table);
+  const a = r.arenaMinusRule;
+  $("rep3-note").textContent =
+    `Fixed arena minus rule: ${a.meanBpsPerWindow} bps per window (95% interval ${a.ci95[0]} to ${a.ci95[1]}), ${verdict(a)}; leader changes fell from ${r.test2HandoverMinusRule.leaderChanges} to ${r.arena.leaderChanges}. ` +
+    `The old handover on the same days: ${r.test2HandoverMinusRule.meanBpsPerWindow} (${r.test2HandoverMinusRule.ci95[0]} to ${r.test2HandoverMinusRule.ci95[1]}), ${verdict(r.test2HandoverMinusRule)}. ` +
+    `v2 minus rule: ${r.v2MinusRule.meanBpsPerWindow} (${r.v2MinusRule.ci95[0]} to ${r.v2MinusRule.ci95[1]}), ${verdict(r.v2MinusRule)}; v1: ${r.v1MinusRule.meanBpsPerWindow} (${r.v1MinusRule.ci95[0]} to ${r.v1MinusRule.ci95[1]}), ${verdict(r.v1MinusRule)}. ` +
+    `${r.deploy ? "The registered rule said deploy, so the fixed arena is the live vault since 2026-12-06." : "The registered rule said do not deploy."} Every strategy still lost to simply holding.`;
 }
 
 let lastSeen: number | null = null;

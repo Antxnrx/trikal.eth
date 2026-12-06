@@ -27,7 +27,7 @@ if (existsSync("web/agents")) {
   mkdirSync(`${out}/agents`, { recursive: true });
   for (const f of ["rule", "v1", "v2"]) if (existsSync(`web/agents/${f}.json`)) copyFileSync(`web/agents/${f}.json`, `${out}/agents/${f}.json`);
 }
-for (const f of ["preregistration.json", "baselines.json", "result.json", "vault-replay.json", "preregistration-v2.json", "result-v2.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
+for (const f of ["preregistration.json", "baselines.json", "result.json", "vault-replay.json", "preregistration-v2.json", "result-v2.json", "preregistration-v3.json", "result-v3.json"]) if (existsSync(`replay/data/${f}`)) copyFileSync(`replay/data/${f}`, `${out}/data/${f}`);
 const dep = existsSync(`deployments/${net}.json`) ? JSON.parse(readFileSync(`deployments/${net}.json`, "utf8")) : {};
 const ens = existsSync("deployments/ens.json") ? JSON.parse(readFileSync("deployments/ens.json", "utf8")) : {};
 // test 1's disagreements, each with the hourly price path around it (8 h before, the 4 scored hours after)

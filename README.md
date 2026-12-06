@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/Antxnrx/trikal.eth/actions/workflows/ci.yml)
 
-> On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has the best recent record.
+> On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has a clearly better recent record. **No AI gets your money until it proves it's better.**
 
 [Live page](https://trikal.aexiz.in/) · demo video: TODO(live) · [arena vault on HashScan](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) · [decision log on HCS](https://hashscan.io/testnet/topic/0.0.11761937) · agents `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`, each an ERC-8004 identity on Hedera (#371, #372, #373) · [governed account](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2)
 
@@ -37,9 +37,10 @@ Hedera's own track brief names the gap: *"Most DeFi apps follow rules. We want o
 
 We have no users and no mainnet funds under management. What we do have:
 
-- **Two tests registered before the AI saw the data.** Test 1: commit [`f1e09e0`](../../commit/f1e09e0). Test 2: commit [`5c6c5d9`](../../commit/5c6c5d9), on 90 days no version was built or tuned on.
-- **A live arena on Hedera testnet,** with every decision on-chain and on HCS, and three on-chain refusals in the arena vault.
-- **Tests.** 56 Foundry tests (the arena, the first vault and the score writer, including fuzz tests) and 21 TypeScript tests. CI runs them on every push, re-runs test 1 from the saved model answers and fails if the result differs by one byte, and checks the live deployment every 6 hours.
+- **Three tests registered before the AI saw the data.** Test 1: commit [`f1e09e0`](../../commit/f1e09e0). Test 2: commit [`5c6c5d9`](../../commit/5c6c5d9), on 90 days no version was built or tuned on. Test 3: commit [`715303f`](../../commit/715303f), the fixed arena on 90 more unseen days.
+- **The tests changed what we run.** Test 2 found that our own arena lost to the rule by switching leaders on noise. We registered a fix, test 3 passed its registered deploy rule, and the fixed arena replaced the first one on 2026-12-06.
+- **A live arena on Hedera testnet,** with every decision on-chain and on HCS, and three on-chain refusals in the first arena vault.
+- **Tests.** 62 Foundry tests (the arena, the first vault and the score writer, including fuzz tests; one checks that the contract picks the same leader as test 3's simulator) and 23 TypeScript tests. CI runs them on every push, re-runs tests 1, 2 and 3 from the saved model answers and fails if a result differs by one byte, and checks the live deployment every 6 hours.
 - **A public checker** that needs no keys: `npm run verify`. The live page runs the same code in your browser.
 
 ## Results
@@ -87,13 +88,38 @@ Registered in [`replay/data/preregistration-v2.json`](replay/data/preregistratio
 - The market was flat (hold −0.6%), unlike test 1's falling one, and every liquidity strategy still lost to simply holding.
 - CI re-runs this test from the saved answers and fails if the result changes.
 
+### Test 3: the arena with a sticky handover, on 90 more unseen days
+
+Test 2's lesson, turned into a rule: **a challenger takes the money only when its sum over the last 12 windows beats the leader's by more than 100 bps (about three moves' cost), for 3 scored windows in a row.** Otherwise the leader keeps it. The setting was tuned on test 2's span only, then registered in [`replay/data/preregistration-v3.json`](replay/data/preregistration-v3.json) and committed ([`715303f`](../../commit/715303f)) before any model call, with its deploy rule: **deploy unless the whole interval against the rule is below zero.**
+
+**Result (run 2026-12-06, span 2026-03-03 to 2026-06-01, 539 windows, gpt-oss-120b on Groq; every answer saved in `replay/data/*-oldest.jsonl`, summary in [`replay/data/result-v3.json`](replay/data/result-v3.json)):**
+
+| Strategy | Return | Fees | Costs | Moves | Time in range |
+|---|---|---|---|---|---|
+| v2 | −3.8% | $6.37 | $1.22 | 7 | 77.5% |
+| Rule | −9.7% | $9.52 | $3.64 | 21 | 98.9% |
+| **Arena, sticky handover** | −19.3% | $8.15 | $5.41 | 31 | 92.9% |
+| Arena, test 2's handover (same days) | −50.8% | $7.19 | $22.89 | 138 | 92.9% |
+| v1 | −26.2% | $10.86 | $8.82 | 50 | 92.4% |
+| Hold 50/50 | −0.5% | | | | |
+
+- **Arena minus rule: −2.03 bps per window, interval −4.64 to +1.47: no clear difference.** Test 2's handover on the same days: −11.19 (−13.52 to −7.97), clearly worse. Leader changes fell from 122 to 12. **The registered rule says deploy, so we did** (below).
+- **v2 minus rule: +1.31 (−1.26 to +5.31).** Ahead of the rule for the second test in a row, but again not a clear win.
+- **v1 minus rule: −3.68 (−6.14 to −1.67): clearly worse,** as in test 1.
+- The arena does not match v2 alone: it cannot know in advance which strategy will do best, and every handover costs a move. What the fix bought is an arena that no longer loses clearly to the rule.
+- **Every strategy lost to simply holding, in all three tests.** In test 3 each one earned more in fees than it paid to move (in test 1, v1 did not); the losses come mostly from the price moving against the position (loss-versus-rebalancing), which on volatile HBAR outweighed the fees. That is normal for concentrated liquidity: about half of Uniswap v3 liquidity providers did worse than holding (Topaze Blue and Bancor, 2021). The next registered test (test 4, [`replay/data/preregistration-v4.json`](replay/data/preregistration-v4.json)) adds "hold" as a fourth competitor, so the vault can sit out when fees cannot beat volatility. It has not been run.
+- CI re-runs this test from the saved answers and fails if the result changes.
+
 ### The live arena on Hedera testnet
 
-Running since 2026-12-05 in [`TrikalArena`](contracts/src/TrikalArena.sol) (`0xeE78…7ee6`). Every 4 hours (UTC 00, 04, 08, …) each strategy decides for its own position, and the scorer posts every strategy's result once a window has closed. Live counts are on the [live page](https://trikal.aexiz.in/), read from the chain, not from this file.
+**Now:** the sticky-handover arena, [`TrikalArena`](contracts/src/TrikalArena.sol) at `0xa1ce…c6Ad`, since 2026-12-06 12:07 UTC ([handover switched on](https://hashscan.io/testnet/transaction/0x56dcc453d468fd9fc2792414897eed9f2102a71f90c2a0f669c306497b710729), [opening move executed](https://hashscan.io/testnet/transaction/0x2bbc284dcaaf6abf99bee99a70985537dd561e36d890efbcc86542df97eae942)). Every 4 hours (UTC 00, 04, 08, …) each strategy decides for its own position, and the scorer posts every strategy's result once a window has closed. Live counts are on the [live page](https://trikal.aexiz.in/), read from the chain, not from this file.
 
-- First decision: the rule led and opened the position ([proposal](https://hashscan.io/testnet/transaction/0xbdac546751a53faaec51105e2f9c933b7a03d89f4dadac4c5cb757e86bc95823), [execution](https://hashscan.io/testnet/transaction/0x10ae41481830a45487a187413e5d58f4c536b21734845c82643aad52025b0710)).
-- The money moved from the first vault (two-way, AI against rule; kept as history in [`deployments/testnet-v1.json`](deployments/testnet-v1.json)) on 2026-12-05: [withdrawal](https://hashscan.io/testnet/transaction/0x13da5de20ba815e44d82493abefd37ada828bf834ff75218710c21f2d3f282e1).
-- TODO(live): windows decided, disagreements, scores and changes of leader at submission.
+**The first arena** (`0xeE78…7ee6`, switch on any lead over 6 windows) ran from 2026-12-05 16:22 UTC to 2026-12-06 12:05 UTC, then its money moved to the new vault ([withdrawal](https://hashscan.io/testnet/transaction/0xa6817c3c7ff4de59b6b9db9a7b64f3c01be60f19c9943ea00b9fee0454eb6ec7)). History in [`deployments/testnet-arena1.json`](deployments/testnet-arena1.json):
+- 7 decisions, 6 scored windows, 3 disagreements, 2 executed moves, no change of leader: the rule managed the money throughout. Final 6-window sums: rule −298.41 bps, v2 −298.41, v1 −388.50; holding would have made +539.79 (HBAR rallied).
+- **Decision #5, the first disagreement** ([proposal](https://hashscan.io/testnet/transaction/0x16d27dc3e95fc1bc75395ed8b5ffc08c915ef80ca714accae82eb42417568125)): v1 wanted to move ("price near upper bound": it was at 40% of the range). v2 waited: *"feeBps4hIfMove equals feeBps4hIfWait (16.3), so moving adds no extra fees but costs 30 bps"*. Scored: v2 +168.12, v1 +102.82.
+- **Decision #6:** HBAR rose 16% in 4 hours and left the range; all three moved and the vault executed ([execution](https://hashscan.io/testnet/transaction/0x08760f415aee009fbf07e72e7b4dc2d9091a3dc0c0b527ac6fc8c9dc9ba93dda)).
+- **Decision #7:** v1 moved early and was right this time (−150.37 against −218.85).
+- The first vault before it (two-way, AI against rule) is kept as history in [`deployments/testnet-v1.json`](deployments/testnet-v1.json).
 
 ### Break tests
 
@@ -198,7 +224,7 @@ What would have saved us hours (each one we hit):
 
 ```bash
 git clone https://github.com/Antxnrx/trikal.eth && cd trikal.eth && npm ci
-npm test                                          # 21 TypeScript + 56 Foundry tests
+npm test                                          # 23 TypeScript + 62 Foundry tests
 npx tsx replay/src/compare.ts --test --offline    # test 1 again, from the saved answers, no key
 npm run verify                                    # hash chain, every proposal vs the vault, every score recomputed (no keys)
 ```
@@ -214,6 +240,7 @@ npm run verify                                    # hash chain, every proposal v
 | Agents | `rule.trikal.eth`, `v1.trikal.eth`, `v2.trikal.eth`; ERC-8004 #371, #372, #373 on Hedera testnet ([`deployments/agents.json`](deployments/agents.json)) |
 | Test 1 | [`replay/data/preregistration.json`](replay/data/preregistration.json) (commit `f1e09e0`), [`replay/data/result.json`](replay/data/result.json) |
 | Test 2 | [`replay/data/preregistration-v2.json`](replay/data/preregistration-v2.json) (commit `5c6c5d9`), [`replay/data/result-v2.json`](replay/data/result-v2.json) |
+| Test 3 | [`replay/data/preregistration-v3.json`](replay/data/preregistration-v3.json) (commit `715303f`), [`replay/data/result-v3.json`](replay/data/result-v3.json) |
 | trikal.eth (Sepolia ENSv2) | resolver [`0x59c4…2236`](https://sepolia.etherscan.io/address/0x59c4aB0677AFFF0d1ea724ADf49c2a49b9C72236), score writer [`0x9c1b…50e1`](https://sepolia.etherscan.io/address/0x9c1b609d077b869b4e125bfb323954613d0b50e1), records: `npx tsx agent/src/ens.ts read` |
 | Bloxchain account and transactions | [`0xDAfe…AFd2`](https://sepolia.etherscan.io/address/0xDAfe72439F79EF746DE79f0088df83E85b25AFd2), all transactions in [`deployments/governed.json`](deployments/governed.json) |
 | Bloxchain feedback | [`FEEDBACK.md`](FEEDBACK.md) |
@@ -235,7 +262,8 @@ How the agent decides, step by step, and how the parts fit together (Hedera vaul
 
 ## What doesn't work yet
 
-- **The arena's handover reacts to noise.** In test 2 the lead changed 136 times in 539 windows and the arena lost to the rule (−12.18 bps per window). The live arena uses the same registered rule. A fix (switch only on a clear, lasting lead) would be a new design and needs its own registered test.
+- **No strategy beats holding yet, and no AI clearly beats the rule.** That is why the rule still manages the money. The sticky handover (test 3) fixed the first arena's churn, but it does not make the arena better than the rule; it stops it being clearly worse. "Hold" as a competitor is registered as test 4 but not run.
+- **A single-owner vault, on purpose.** There are no outside deposits: no AI should manage other people's money before it has proven itself on a registered test.
 - **Testnet only.** The testnet pool does not track the market, so the agents decide on real mainnet data and the vault applies the leader's range at the same offsets around the testnet pool's own price.
 - **Scores are simulated.** Real fees on the testnet pool would be noise, so each window is scored by replaying each strategy's logged choices through the same simulator as the tests. The simulator estimates fees from pool-wide volume and measured concentration; it does not see individual swaps.
 - **The live leader can react one window later than in the replay.** A window is scored once its last hourly candle closes, which is usually just after the next decision has been made.
