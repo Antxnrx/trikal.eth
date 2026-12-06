@@ -858,10 +858,12 @@ const VERB: Record<string, string> = { move: "set a new price band", keep: "stay
 const bandPct = (lo: number, hi: number) => `±${pctOfHalf((hi - lo) / 2).toFixed(1)}%`;
 const RESULT: Record<string, string> = { executed: "and the move went through", refused: "but the vault refused the move", held: "and nothing needed to move" };
 /** One player's choice as a sentence; `mark` highlights one character of the reason. */
-function choiceLine(id: string, act: string, lo: number | null, hi: number | null, why: string, mark = -1) {
+const PLAIN_ERR: Record<string, string> = { "keep with no position open": "it wanted to stay put, but there was nothing to keep yet" };
+function choiceLine(id: string, act: string, lo: number | null, hi: number | null, why: string, mark = -1, err: string | null = null) {
   const band = act === "move" && lo !== null && hi !== null && hi > lo ? ` (a ${bandPct(lo, hi)} band)` : "";
+  const fell = err ? `${esc(PLAIN_ERR[err] ?? `its own choice could not be used (${err})`)}, so it ` : "";
   const reason = mark >= 0 ? esc(why.slice(0, mark)) + `<mark>${esc(why[mark])}</mark>` + esc(why.slice(mark + 1)) : esc(why);
-  return `<li><b class="s-${id}">${esc(NAMES[id] ?? id)}</b> ${esc(VERB[act] ?? act)}${band}.<q>${reason}</q></li>`;
+  return `<li><b class="s-${id}">${esc(NAMES[id] ?? id)}</b>: ${fell}${esc(VERB[act] ?? act)}${band}.<q>${reason}</q></li>`;
 }
 /** A decision record from the log, as English. `orig` lets an edited copy show which letter changed. */
 function decisionText(j: any, orig?: any) {
@@ -871,9 +873,9 @@ function decisionText(j: any, orig?: any) {
     const ow = orig?.agents?.[i]?.why ?? a.why;
     let m = -1;
     if (ow !== a.why) for (let k = 0; k < a.why.length; k++) if (a.why[k] !== ow[k]) { m = k; break; }
-    return choiceLine(a.id, a.act, a.lo ?? null, a.hi ?? null, String(a.why ?? ""), m);
+    return choiceLine(a.id, a.act, a.lo ?? null, a.hi ?? null, String(a.why ?? ""), m, a.ok === false ? a.err : null);
   });
-  return `<p class="said-h">Round starting ${esc(t.toUTCString().slice(5, 22))} UTC · the money was with ${esc(SAY[STRATEGIES[j.lead]] ?? "the rule")}</p><ul class="said-list">${rows.join("")}</ul>`;
+  return `<p class="said-h">Round starting ${esc(when(t.getTime() / 1000))} · the money was with ${esc(SAY[STRATEGIES[j.lead]] ?? "the rule")}</p><ul class="said-list">${rows.join("")}</ul>`;
 }
 function mcpText(tool: string, txt: string): string {
   let j: any;
@@ -895,7 +897,7 @@ function mcpText(tool: string, txt: string): string {
     if (!d) return `<p>No decision yet.</p>`;
     const t = new Date(d.window_start_utc);
     const res = RESULT[d.vault_result] ?? `(${esc(d.vault_result)})`;
-    return `<p class="said-h">Decision ${d.decision + 1} · round starting ${esc(t.toUTCString().slice(5, 22))} UTC</p>
+    return `<p class="said-h">Decision ${d.decision + 1} · round starting ${esc(when(t.getTime() / 1000))}</p>
       <ul class="said-list">${(d.choices ?? []).map((c: any) => choiceLine(c.strategy, c.action, c.range?.[0] ?? null, c.range?.[1] ?? null, String(c.why ?? ""))).join("")}</ul>
       <p>The vault followed <b class="s-${esc(d.vault_followed)}">${esc(SAY[d.vault_followed] ?? d.vault_followed)}</b>, ${res}.</p>`;
   }
@@ -904,7 +906,12 @@ function mcpText(tool: string, txt: string): string {
       .map((a: any) => {
         const id = String(a.name).split(".")[0];
         const m = /score=(-?[\d.]+)bps over the last (\d+) windows; ([^;]+);.*at=(\S+)/.exec(a.score ?? "");
-        const score = m ? `Score written on its name: ${(+m[1] / 100).toFixed(2)}% over the last ${m[2]} rounds (${esc(m[3])}, as of ${esc(m[4].replace("T", " ").replace("Z", " UTC"))}).` : esc(a.score ?? "");
+        const at = m ? Date.parse(m[4].replace(/Z$/, ":00Z")) : NaN;
+        const start = Date.parse(tryCtx?.msgs[0]?.json?.at ?? "");
+        const old = at < start;
+        const score = m
+          ? `Score on its name: ${(+m[1] / 100).toFixed(2)}% over ${m[2]} rounds${old ? ", from the first arena, retired today; the new vault's first score replaces it" : ""}.`
+          : esc(a.score ?? "");
         return `<li><b class="s-${esc(id)}">${esc(a.name)}</b> ${esc(HOW[id] ?? "")}<br><span class="note">${score} <a href="${esc(a.registration)}" target="_blank" rel="noopener">Its ID card</a>.</span></li>`;
       })
       .join("")}</ul>`;
