@@ -149,7 +149,7 @@ h1 { margin: 0 0 var(--sp-3); font: 760 clamp(1.9rem, 3.2vw, 3.1rem)/1.02 var(--
 
 /* the evaluation bar */
 .eval { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 0 30px; }
-.eval-bar { position: relative; flex: 1; width: 22px; min-height: 160px; background: var(--c, var(--rule)); background: color-mix(in srgb, var(--ink-3) 30%, var(--on-ink) 0%); border: 1px solid var(--ink-line); overflow: visible; }
+.eval-bar { position: relative; flex: 1; width: 22px; min-height: 160px; border: 1px solid var(--ink-line); overflow: visible; }
 .eval-bar::before { content: ""; position: absolute; inset: 0; background: var(--ink-3); }
 .eval-bar.level .eval-top { opacity: .35; }
 .eval-top { position: absolute; left: 0; right: 0; top: 0; background: var(--c); transition: height 1.2s var(--ease); opacity: .9; }
