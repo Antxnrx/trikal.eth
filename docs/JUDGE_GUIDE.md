@@ -8,7 +8,7 @@ Two minutes, no wallet, nothing to install. Everything below runs against the li
 
 ## What trikal is, in one paragraph
 
-Three players compete to manage one pot of money in a liquidity vault on Hedera: a simple rule and two AIs. Every 4 hours each says what it would do and why. The money stays with the rule until an AI does clearly better: more than 1% better over the last 12 rounds, three rounds in a row. The AIs only suggest; the vault contract decides, and it refuses anything outside the owner's limits. Every choice, every reason and every score is public, and the page checks all of it in your browser.
+Every 4 hours, two AI agents read the live SaucerSwap pool and decide whether moving a liquidity position will earn more in fees than the 30 bps the move costs, and where to put it, and they write down why. A vault contract on Hedera follows whichever player has the better public record, within the owner's limits. The third player is a simple volatility rule, which holds the money first: an AI takes over only by beating the holder by more than 1% over the last 12 rounds, three rounds in a row. Every choice, every reason and every score is public, and the page checks all of it in your browser.
 
 ## 1. Open the page (30 seconds)
 
