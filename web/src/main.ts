@@ -229,7 +229,8 @@ async function main() {
   renderMeters(lead, sums, nStrat, settled.size, hand, firstDue);
   // a fresh vault has no scores yet: say so plainly, so an empty scoreboard reads as live, not broken
   const note = $("live-note");
-  const born = msgs[0]?.json?.at ? Date.parse(msgs[0].json.at) / 1000 : null;
+  const firstDec = msgs.find((m) => m.json?.type === "decision")?.json;
+  const born = firstDec?.at ? Date.parse(firstDec.at) / 1000 : null;
   note.hidden = settled.size > 0;
   if (!settled.size)
     note.innerHTML = `<b>New vault, live${born ? ` since ${esc(when(born))}` : ""}.</b> Its first score lands at <b>${esc(when(firstDue))}</b>. Until then the scores are empty by design: a round is scored only once its 4 hours of market data are complete. The vault's moves and the agents' reasons are already on-chain below.`;
