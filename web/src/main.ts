@@ -353,7 +353,7 @@ function isoSceneSVG(heights: number[], activeIdx: number, color: string): strin
     if (ly < H)
       scene += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="8" `
         + `fill="${idx === activeIdx ? color : "#fff"}" fill-opacity="${idx === activeIdx ? 0.80 : 0.25}" `
-        + `font-family="Barlow Condensed,sans-serif" font-weight="700" letter-spacing="0.06em">${LBLS[idx]}</text>`;
+        + `font-family="IBM Plex Mono,monospace" font-weight="500" letter-spacing="0.08em">${LBLS[idx]}</text>`;
   }
 
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" `
