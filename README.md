@@ -288,7 +288,9 @@ Third-party code: forge-std, ethers, viem, @hashgraph/sdk, @bloxchain/sdk and @b
 
 ## Team
 
-| Name | GitHub |
-|---|---|
-| Anton | [@Antxnrx](https://github.com/Antxnrx) |
-| Megh Vyas | [@MeghVyas3132](https://github.com/MeghVyas3132) |
+| Name | Role | GitHub |
+|---|---|---|
+| Megh Vyas | Smart contracts, infrastructure and product | [@MeghVyas3132](https://github.com/MeghVyas3132) |
+| Anton | Full stack | [@Antxnrx](https://github.com/Antxnrx) |
+| Aman Kumar | Backend | [@Aman16-07](https://github.com/Aman16-07) |
+| Parth Pawar | Visual design | [@parthpawar1117](https://github.com/parthpawar1117) |
