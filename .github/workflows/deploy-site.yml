@@ -1,0 +1,58 @@
+# Publishes the live page (https://trikal.aexiz.in) on every push to main that changes it.
+# Site only: the agent, scorer and MCP server on the host are updated by hand, because restarting
+# the live agent at the wrong moment could skip or repeat a decision.
+# The deploy key can only write into the site folder on the host (rrsync -wo), nothing else.
+# Runs only in the repository that holds the deploy secrets.
+name: deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "agent/src/**"
+      - "contracts/src/**"
+      - "replay/data/*.json"
+      - "deployments/**"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'MeghVyas3132/Trikal.eth'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge build
+        working-directory: contracts
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Build the page
+        run: node web/build.mjs
+      - name: Publish to the host
+        env:
+          KEY: ${{ secrets.OCI_SITE_KEY }}
+          KNOWN: ${{ secrets.OCI_KNOWN_HOSTS }}
+          HOST: ${{ secrets.OCI_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/site_key && chmod 600 ~/.ssh/site_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          rsync -az --delete -e "ssh -i ~/.ssh/site_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" web/dist/ "$HOST:/"
+      - name: Check the live page
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://trikal.aexiz.in/)
+          echo "live page: $code"
+          test "$code" = 200
