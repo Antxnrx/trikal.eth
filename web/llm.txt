@@ -4,6 +4,8 @@
 
 Key idea: no AI gets your money until it proves it's better, on-chain, against a simple rule.
 
+Judging? Start here: https://github.com/MeghVyas3132/Trikal.eth/blob/main/docs/JUDGE_GUIDE.md (two minutes, no wallet), or try it live at https://trikal.aexiz.in/#try
+
 ## Live
 
 - [Live page](https://trikal.aexiz.in/): real HBAR candles with each strategy's liquidity range, where the money is, the challenge meter, every decision and the in-browser verification.

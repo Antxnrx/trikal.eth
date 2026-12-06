@@ -1,5 +1,7 @@
 # trikal
 
+> **Judging? Start here:** the [two-minute judge guide](docs/JUDGE_GUIDE.md), or go straight to [try it live](https://trikal.aexiz.in/#try), no wallet needed.
+
 [![CI](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml/badge.svg)](https://github.com/MeghVyas3132/Trikal.eth/actions/workflows/ci.yml)
 
 > On 28 September 2026, at 09:00 UTC, HBAR rose 11% against USDC in one hour ([data](replay/data/pool9-hourly.json)). A liquidity range set an hour earlier was suddenly out of range and earning nothing. Re-centre now and pay to lock the move in, or wait for it to come back? **Who should make that call with your money: an AI, or a simple rule?** In trikal, a rule and two AI agents each make that call every 4 hours, every decision and every score is public and checkable, and the vault gives the money to whichever has a clearly better recent record. **No AI gets your money until it proves it's better.**
@@ -10,7 +12,7 @@
 
 ## What you see on the live page
 
-The top of [trikal.aexiz.in](https://trikal.aexiz.in/) is the latest decision, taken straight from the chain:
+[trikal.aexiz.in](https://trikal.aexiz.in/) opens on the live HBAR price, the band the money sits in, and a clock showing who holds the money. Below that, a "Start here" guide, a "Try it yourself" section, and the latest decision, taken straight from the chain:
 
 - **What the agents saw:** HBAR's change over 4 and 24 hours, volatility, volume against its average, where the price sits in the range, what a move costs, and the fees expected over the next 4 hours if the agent moves or waits.
 - **What each strategy chose, and why,** in its own words. From the arena's first decision, v1: *"4h price rose 0.67% with high volume, but expected extra fees over next window are below the 30 bps move cost"*.

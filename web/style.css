@@ -411,3 +411,7 @@ pre.reply { max-height: 300px; flex: 1; }
 .said-list b { color: var(--c, var(--fg)); }
 .said-list q { display: block; margin-top: 3px; color: var(--fg-2); font-style: italic; }
 .said mark { background: var(--flag); color: var(--ink); padding: 0 2px; font-style: normal; font-weight: 700; }
+.nav-judge { color: var(--fg) !important; outline: 1px solid #e8a640; outline-offset: 5px; }
+.judge-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: var(--sp-4); padding: 8px 14px; font: 600 14px var(--text); color: var(--ink); background: #e8a640; text-decoration: none; }
+.judge-link:hover { background: var(--fg); }
+.judge-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
