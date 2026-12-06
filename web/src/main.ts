@@ -394,9 +394,12 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
   const share = Math.max(3, Math.min(97, 50 + (d / (4 * h.M)) * 100)); // the takeover line sits at 75%
   const on = h.challenger === best ? h.streak : 0;
   $("face-chal").className = `face s-${ids[best]}`;
-  $("clock-chal").textContent = NAMES[ids[best]];
-  $("clock-chal-v").textContent = scored ? bps(d) : "level";
-  $("clock-chal-c").textContent = `strongest challenger · ${on} of ${h.P}`;
+  // before any round is scored there is no challenger yet: say so instead of naming one arbitrarily
+  $("clock-chal").textContent = scored ? NAMES[ids[best]] : "AIs";
+  $("clock-chal-v").textContent = scored ? `${d >= 0 ? "+" : "−"}${Math.abs(d / 100).toFixed(2)}%` : "no score yet";
+  $("clock-chal-c").textContent = scored
+    ? `best AI vs holder · ${on} of ${h.P} rounds ahead by >1%`
+    : `challenging · first score tonight`;
   el.innerHTML =
     `<span class="eval-name s-${ids[best]}">${esc(NAMES[ids[best]])}</span>` +
     `<div class="eval-bar${scored ? "" : " level"}" title="${esc(NAMES[ids[best]])} against ${esc(SAY[ids[lead]])}: ${d.toFixed(2)} bps over the last ${h.N} windows">` +
@@ -415,12 +418,12 @@ function renderCrosstable(rows: [number, { bps: number[]; hold: number; tx: stri
   }
   const show = rows.slice(-24);
   const ids = STRATEGIES.slice(0, n);
-  const when = (id: number) => {
+  const whenOf = (id: number) => {
     const d = decisions.find((x) => x.id === id);
     return d ? utc(d.at ? Date.parse(d.at) / 1000 : d.w).slice(6) : "";
   };
   const tot = (j: number) => show.reduce((a, [, s]) => a + (j < 0 ? s.hold : s.bps[j]), 0) / SCORE_UNIT;
-  const head = `<tr><th>Player</th>${show.map(([id, s]) => `<th class="num"><a class="proof" href="${scan}/transaction/${s.tx}" title="decision #${id}, scored on-chain">#${id}</a><small>${esc(when(id))}</small></th>`).join("")}<th class="num">Sum</th></tr>`;
+  const head = `<tr><th>Player</th>${show.map(([id, s]) => `<th class="num"><a class="proof" href="${scan}/transaction/${s.tx}" title="decision #${id}, scored on-chain">#${id}</a><small>${esc(whenOf(id))}</small></th>`).join("")}<th class="num">Sum</th></tr>`;
   const row = (label: string, j: number, cls: string) =>
     `<tr class="${cls}"><th scope="row">${label}</th>${show
       .map(([, s]) => {
