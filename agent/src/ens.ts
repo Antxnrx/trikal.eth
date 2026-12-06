@@ -100,6 +100,7 @@ function ownerRecords(): Hex[] {
   const calls: Hex[] = [
     T("agent-context", readFileSync("ens/agent-context.md", "utf8").trim()),
     T("agent-endpoint[web]", SITE),
+    T("agent-endpoint[mcp]", `${SITE}/mcp`), // read-only MCP tools (agent/src/mcp.ts)
     T("url", SITE),
     T("description", "An arena on Hedera: a volatility rule and two AI agents manage the same SaucerSwap V2 liquidity position. The vault follows whichever has the best recent record; the rule keeps the money until an AI beats it."),
     T("trikal.rule", JSON.stringify({ k: pre.rule.k, trigger: pre.rule.trigger, windowHours: pre.rule.windowHours })),

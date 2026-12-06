@@ -175,7 +175,9 @@ The contract tests cover every other refusal: off tick spacing, price at the edg
 - `rule.trikal.eth`, `v1.trikal.eth` and `v2.trikal.eth` are resolver-only subnames. Each links (ENSIP-25) to the agent's ERC-8004 identity on Hedera testnet: #371, #372 and #373 ([registrations](https://hashscan.io/testnet/transaction/0x8b2306c37ce322cd14141b1ca23f38aab1e0ec713730e14c02afdbf792cb25ce)), with a public registration file at `trikal.aexiz.in/agents/<id>.json`.
 - ENSv2 per-record roles: `trikal.score` can be written only by the score writer, and `trikal.mandate` only by the governed account.
 - Each agent name carries its own live `trikal.score`, written after every window by that name's own score writer, which only the governed account can call (for example [v2.trikal.eth](https://sepolia.etherscan.io/tx/0x79fb2959a2614f8b9400f39308ad9242b84c069474b9a24795dab967798ee4d1)).
-- Also set: ENSIP-26 `agent-context` and `agent-endpoint[web]`; ENSIP-28 `accounts[296]` and `accounts[11155111]` with the agent's signed consent; ENSIP-31 `payment-preference`.
+- **Ask it over MCP:** `agent-endpoint[mcp]` on `trikal.eth` points to https://trikal.aexiz.in/mcp, a read-only MCP server ([`agent/src/mcp.ts`](agent/src/mcp.ts)) with four tools: `who_manages_the_money`, `latest_decisions` (each agent's reasons), `scores` and `agents`. Like the page, it finds the vault and the log through `trikal.eth`; it holds no key.
+- **The fleet is a subtree, and the arena is its selection step.** Money flows to the agent with the proven record and away from the rest; v2 was built from v1's recorded failures. Pruning and respawning names automatically is the next step, not built yet.
+- Also set: ENSIP-26 `agent-context`, `agent-endpoint[web]` and `agent-endpoint[mcp]`; ENSIP-28 `accounts[296]` and `accounts[11155111]` with the agent's signed consent; ENSIP-31 `payment-preference`.
 
 **Bloxchain: who may change what.** See [`agent/src/governed.ts`](agent/src/governed.ts) and [`FEEDBACK.md`](FEEDBACK.md).
 - A governed account (official BasicFactory, 1-day time lock) holds the write rights.
@@ -232,6 +234,7 @@ npm run verify                                    # hash chain, every proposal v
 | Resource | Where |
 |---|---|
 | Live page | https://trikal.aexiz.in/ |
+| MCP endpoint (read-only) | https://trikal.aexiz.in/mcp (listed on trikal.eth as `agent-endpoint[mcp]`) |
 | Demo video | TODO(live) |
 | Arena vault (Hedera testnet), sticky handover (test 3) | [`0xa1ce…c6Ad`](https://hashscan.io/testnet/contract/0xa1cef9c996f0dFeC5a7b607A0af5dC9FddD2c6Ad) |
 | Arena decision log (HCS) | topic [`0.0.11761937`](https://hashscan.io/testnet/topic/0.0.11761937) |

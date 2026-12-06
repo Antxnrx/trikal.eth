@@ -15,7 +15,7 @@ export const ENS = {
   universalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe" as Address,
   identityRegistry: "0x8004A818BFB912233c491871b3d84c89A494BD9e" as Address,
 };
-export const TEXT_KEYS = ["description", "url", "agent-context", "agent-endpoint[web]", "trikal.mandate", "trikal.score", "trikal.vault", "trikal.topic", "trikal.rule", "trikal.prompt", "trikal.governance"];
+export const TEXT_KEYS = ["description", "url", "agent-context", "agent-endpoint[web]", "agent-endpoint[mcp]", "trikal.mandate", "trikal.score", "trikal.vault", "trikal.topic", "trikal.rule", "trikal.prompt", "trikal.governance"];
 
 export const dns = (n: string) => toHex(packetToBytes(n));
 
