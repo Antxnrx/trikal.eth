@@ -1,0 +1,106 @@
+{
+ "registration": "replay/data/preregistration-v3.json",
+ "model": "openai/gpt-oss-120b",
+ "testSpan": [
+  "2026-03-03T13:00:00.000Z",
+  "2026-06-01T12:00:00.000Z"
+ ],
+ "windows": 539,
+ "handover": {
+  "N": 12,
+  "M": 100,
+  "P": 3
+ },
+ "arenaMinusRule": {
+  "meanBpsPerWindow": -2.03,
+  "ci95": [
+   -4.64,
+   1.47
+  ],
+  "verdict": "no clear difference",
+  "windows": 539
+ },
+ "arena": {
+  "leaderChanges": 12,
+  "windowsLedBy": {
+   "rule": 311,
+   "v1": 53,
+   "v2": 175
+  }
+ },
+ "deploy": true,
+ "v2MinusRule": {
+  "meanBpsPerWindow": 1.31,
+  "ci95": [
+   -1.26,
+   5.31
+  ],
+  "verdict": "no clear difference",
+  "windows": 539
+ },
+ "v1MinusRule": {
+  "meanBpsPerWindow": -3.68,
+  "ci95": [
+   -6.14,
+   -1.67
+  ],
+  "verdict": "worse",
+  "windows": 539
+ },
+ "test2HandoverMinusRule": {
+  "meanBpsPerWindow": -11.19,
+  "ci95": [
+   -13.52,
+   -7.97
+  ],
+  "verdict": "worse",
+  "windows": 539,
+  "leaderChanges": 122
+ },
+ "table": [
+  {
+   "strategy": "arena, sticky handover (N=12, M=100, P=3)",
+   "return bps": "-1934.6",
+   "fees $": "8.147",
+   "costs $": "5.411",
+   "moves": 31,
+   "time in range": "92.9%"
+  },
+  {
+   "strategy": "arena, test-2 handover",
+   "return bps": "-5082.8",
+   "fees $": "7.194",
+   "costs $": "22.889",
+   "moves": 138,
+   "time in range": "92.9%"
+  },
+  {
+   "strategy": "rule",
+   "return bps": "-965.0",
+   "fees $": "9.521",
+   "costs $": "3.643",
+   "moves": 21,
+   "time in range": "98.9%"
+  },
+  {
+   "strategy": "v1",
+   "return bps": "-2623.4",
+   "fees $": "10.858",
+   "costs $": "8.821",
+   "moves": 50,
+   "time in range": "92.4%"
+  },
+  {
+   "strategy": "v2",
+   "return bps": "-377.9",
+   "fees $": "6.366",
+   "costs $": "1.222",
+   "moves": 7,
+   "time in range": "77.5%"
+  },
+  {
+   "strategy": "hold 50/50",
+   "return bps": "-53.3"
+  }
+ ]
+}
