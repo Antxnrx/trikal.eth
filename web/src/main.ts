@@ -420,7 +420,7 @@ function renderEval(lead: number, sums: number[], n: number, scored: number, h: 
   $("clock-chal-v").textContent = scored ? `${d >= 0 ? "+" : "−"}${Math.abs(d / 100).toFixed(2)}%` : "no score yet";
   $("clock-chal-c").textContent = scored
     ? `best AI vs holder · ${on} of ${h.P} rounds ahead by >1%`
-    : `challenging · first score tonight`;
+    : `challenging · first score 17:00 UTC, 6 Dec`;
   el.innerHTML =
     `<span class="eval-name s-${ids[best]}">${esc(NAMES[ids[best]])}</span>` +
     `<div class="eval-bar${scored ? "" : " level"}" title="${esc(NAMES[ids[best]])} against ${esc(SAY[ids[lead]])}: ${d.toFixed(2)} bps over the last ${h.N} windows">` +
@@ -554,6 +554,108 @@ function initEntranceAnimations() {
         clearProps: "all",
       });
     },
+  });
+}
+
+/** Canvas 2D animated particle field for the hero background. */
+function initHeroCanvas() {
+  const canvas = document.getElementById("hero-canvas") as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const resize = () => {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  // strategy-coloured particles are rare; most are very dim neutrals
+  const COLS = [
+    "rgba(237,232,220,0.04)", "rgba(237,232,220,0.03)", "rgba(237,232,220,0.06)",
+    "rgba(237,232,220,0.03)", "rgba(237,232,220,0.05)", "rgba(237,232,220,0.03)",
+    "rgba(237,232,220,0.04)", "rgba(237,232,220,0.07)", "rgba(237,232,220,0.03)",
+    "rgba(237,232,220,0.04)", "rgba(237,232,220,0.03)", "rgba(237,232,220,0.05)",
+    "rgba(232,166,64,0.55)",  // rule amber
+    "rgba(147,161,255,0.5)",  // v1 violet
+    "rgba(69,211,179,0.5)",   // v2 teal
+  ];
+
+  interface P { x: number; y: number; r: number; vx: number; vy: number; c: string; }
+  const count = Math.min(1600, Math.round(W * H / 1300));
+  const pts: P[] = Array.from({ length: count }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 1.4 + 0.3,
+    vx: (Math.random() - 0.5) * 0.08,
+    vy: (Math.random() - 0.5) * 0.06,
+    c: COLS[Math.floor(Math.random() * COLS.length)],
+  }));
+
+  let raf = 0;
+  const draw = () => {
+    ctx.fillStyle = "#12110e";
+    ctx.fillRect(0, 0, W, H);
+    for (const p of pts) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.c;
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -4) p.x = W + 4; else if (p.x > W + 4) p.x = -4;
+      if (p.y < -4) p.y = H + 4; else if (p.y > H + 4) p.y = -4;
+    }
+    raf = requestAnimationFrame(draw);
+  };
+
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(raf);
+    resize();
+    for (const p of pts) {
+      if (p.x > W) p.x = Math.random() * W;
+      if (p.y > H) p.y = Math.random() * H;
+    }
+    raf = requestAnimationFrame(draw);
+  }, { passive: true });
+
+  draw();
+}
+
+/** Hero h1 lines + eyebrow entrance, then statement + kinetic scroll animations. */
+function initCinematicAnimations() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // hero entrance
+  const lines = document.querySelectorAll<HTMLElement>(".sh1-line");
+  if (lines.length) {
+    gsap.from(lines, { y: 50, opacity: 0, duration: 0.95, stagger: 0.12, ease: "power3.out", delay: 0.35, clearProps: "all" });
+    gsap.from(".scene-eyebrow", { y: 15, opacity: 0, duration: 0.6, ease: "power2.out", delay: 0.2, clearProps: "all" });
+    gsap.from(".hero-left .sub, .hero-left .actions", { y: 12, opacity: 0, duration: 0.7, stagger: 0.1, ease: "power2.out", delay: 0.75, clearProps: "all" });
+    gsap.from(".hero-stats", { y: 20, opacity: 0, duration: 0.65, ease: "power2.out", delay: 0.6, clearProps: "all" });
+  }
+
+  // statement sections scroll-reveal
+  document.querySelectorAll<HTMLElement>(".scene-statement").forEach((section) => {
+    const h = section.querySelector<HTMLElement>(".scene-st-h");
+    const p = section.querySelector<HTMLElement>(".scene-st-body");
+    if (h) gsap.from(h, { scrollTrigger: { trigger: section, start: "top 78%", once: true }, y: 44, opacity: 0, duration: 1, ease: "power3.out", clearProps: "all" });
+    if (p) gsap.from(p, { scrollTrigger: { trigger: section, start: "top 73%", once: true }, y: 20, opacity: 0, duration: 0.75, delay: 0.18, ease: "power2.out", clearProps: "all" });
+  });
+
+  // kinetic word sections scroll-reveal
+  document.querySelectorAll<HTMLElement>(".scene-kinetic").forEach((section) => {
+    const word = section.querySelector<HTMLElement>(".kinetic-word");
+    const meta = section.querySelector<HTMLElement>(".kinetic-meta");
+    if (meta) gsap.from(meta, { scrollTrigger: { trigger: section, start: "top 80%", once: true }, y: 18, opacity: 0, duration: 0.65, ease: "power2.out", clearProps: "all" });
+    if (word) gsap.from(word, { scrollTrigger: { trigger: section, start: "top 72%", once: true }, y: 60, opacity: 0, duration: 1.1, delay: 0.08, ease: "power3.out", clearProps: "all" });
   });
 }
 
@@ -1118,9 +1220,11 @@ function pickTamper(msgs: { json: any }[]) {
 
 let lastSeen: number | null = null;
 let replayStarted = false;
+initHeroCanvas();
 initSmoothScroll();
 initReveal();
 initEntranceAnimations();
+initCinematicAnimations();
 startMarket($("market"), () => nextDecision());
 // keep the page live: re-read the log, the vault and the scores every 3 minutes; after a failed read
 // (the public testnet mirror node sometimes answers 500 or 503), try again in 30 seconds
