@@ -195,7 +195,7 @@ async function main() {
   if (pillLeader) {
     const leadId = STRATEGIES[lead];
     pillLeader.textContent = NAMES[leadId] ?? "—";
-    pillLeader.className = `pill-num ${leadId}`;
+    pillLeader.className = `stat-num-lg ${leadId}`;
   }
   if (pillRefused) pillRefused.textContent = String(refused.length);
   if (pillWindows) pillWindows.textContent = String(decisions.length);
@@ -289,20 +289,43 @@ function renderArenaCards(lead: number, sums: number[], n: number, scored: numbe
     const sum = sums[j] ?? 0;
     const fillPct = Math.min(94, Math.max(6, 50 + (sum / maxAbs) * 44));
     const scoreText = scored ? bps(sum) + " bps" : "—";
-    return `<div class="arena-card strategy-${id}${isLead ? " arena-lead" : ""}">
-      <div class="arena-top">
-        <span class="arena-diamond"></span>
-        <strong class="arena-name">${esc(NAMES[id])}</strong>
-        ${isLead ? '<span class="arena-crown">leads</span>' : ""}
+    const letter = id === "rule" ? "R" : id.toUpperCase();
+    return `<div class="competitor strategy-${id}${isLead ? " competitor-lead" : ""}">
+      <span class="comp-mark">${esc(letter)}</span>
+      <div class="comp-name-wrap">
+        <strong class="comp-name">${esc(NAMES[id])}</strong>
+        ${isLead ? '<span class="comp-leads">leads</span>' : ""}
       </div>
-      <p class="arena-desc">${esc(HOW[id])}</p>
-      <div class="arena-bar-wrap">
-        <div class="arena-bar-track"><div class="arena-bar-fill" style="width:${fillPct}%"></div></div>
-        <span class="arena-score">${esc(scoreText)}</span>
+      <p class="comp-desc">${esc(HOW[id])}</p>
+      <div class="comp-score-line">
+        <span class="comp-score">${esc(scoreText)}</span>
       </div>
-      ${m.ens ? `<p class="arena-ens">${esc(m.ens)}</p>` : ""}
+      <div class="comp-bar"><div class="comp-fill" style="width:${fillPct}%"></div></div>
+      ${m.ens ? `<span class="comp-ens">${esc(m.ens)}</span>` : ""}
     </div>`;
   }).join("");
+}
+
+function initReveal() {
+  const els = document.querySelectorAll<HTMLElement>(".reveal");
+  if (!els.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    els.forEach(el => el.classList.add("revealed"));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        const delay = +(e.target as HTMLElement).dataset.delay! || 0;
+        setTimeout(() => e.target.classList.add("revealed"), delay);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.25 });
+  els.forEach((el, i) => {
+    el.dataset.delay = String(i * 160);
+    io.observe(el);
+  });
 }
 
 function renderBoard(lead: number, sums: number[], n: number, scored: number, changes: { from: number; to: number; tx: string }[], meta: any, result1: any, scan: string) {
@@ -510,6 +533,7 @@ function renderReplay2(pre: any, r: any) {
 
 let lastSeen: number | null = null;
 let replayStarted = false;
+initReveal();
 startMarket($("market"), () => nextDecision());
 main().catch((e) => {
   $("where").textContent = `Could not load live state: ${e.message}`;
