@@ -179,8 +179,9 @@ export async function decide(
   s: PoolSpec,
   lim: Limits,
   hasPosition: boolean,
+  note?: string, // optional extra line before the inputs (the v1 sleeve uses it to open its first position); the arena never passes one
 ): Promise<BrainDecision> {
-  const user = `Inputs:\n${JSON.stringify(f)}\n\nYour JSON answer:`;
+  const user = `${note ? note + "\n\n" : ""}Inputs:\n${JSON.stringify(f)}\n\nYour JSON answer:`;
   let raw = "";
   try {
     raw = await model.complete(SYSTEM_PROMPT, user);
