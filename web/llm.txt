@@ -5,6 +5,7 @@
 Key idea: no AI gets your money until it proves it's better, on-chain, against a simple rule.
 
 Judging? Start here: https://github.com/MeghVyas3132/Trikal.eth/blob/main/docs/JUDGE_GUIDE.md (two minutes, no wallet), or try it live at https://trikal.aexiz.in/#try
+An AI decision, executed on Hedera (v1 sleeve, 6 Dec 15:37 UTC): v1 chose a ±3% band skewed upward and a second vault minted it under the owner's limits: https://hashscan.io/testnet/transaction/0xa0013239cc9f0c547ed526626a3f8319c228433bc40c3c74df5ddc09595457db (decision log https://hashscan.io/testnet/topic/0.0.11764590).
 
 ## Live
 
