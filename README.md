@@ -150,7 +150,7 @@ The same two width refusals were also mined in the first vault ([0xf6b0…](http
 | Owner approves a mandate change before the 1-day lock ends | refused, `BeforeReleaseTime(release, now)` | [0x99df…](https://sepolia.etherscan.io/tx/0x99df8d784b77bcbc822f9eb25548db2bb733d3723815d35ebb0ba2b7b348af45) |
 | Owner cancels that request | cancelled | [0xe993…](https://sepolia.etherscan.io/tx/0xe99383f363129a345eee0c1e520679967ecc8fb81e6f98a6a43ac2b61eb9025e) |
 | Owner requests a real change (max range ±10% → ±8%) | pending until 2026-12-06 14:31 UTC | [0x4a3a…](https://sepolia.etherscan.io/tx/0x4a3a1b32d249cb4969a08bc8a36c480580a35132af8b7bf1b568f187c4466d04) |
-| Owner approves after the lock | TODO(live) | |
+| Owner approves after the lock | allowed, `COMPLETED` | [0xa6a6…](https://sepolia.etherscan.io/tx/0xa6a64eed435ba58e6e495e28608f6a17d9db9386e665d7203694be3542d58706) |
 
 The contract tests cover every other refusal: off tick spacing, price at the edge, stale proposal, cooldown, daily cap, paused, rule mode, a lead change during the delay, mint-fee cap, and every role boundary ([`contracts/test/TrikalArena.t.sol`](contracts/test/TrikalArena.t.sol)).
 

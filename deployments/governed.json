@@ -91,6 +91,11 @@
    "hash": "0xf64604d3b5a1a00d144cf00b19a7be4429a934562444275255113832ac0b5523",
    "note": "ALLOWED: scorer wrote trikal.score = \"leader=rule rule=-51.75bps v1=-51.75bps v2=-51.75bps windows=1 vault=testnet:0xeE78E068262F75736894C147F3a0940194eB7ee6 at=2026-12-05T19:53Z\" (COMPLETED)",
    "at": "2026-12-05T19:53:39.849Z"
+  },
+  "mandate-approved": {
+   "hash": "0xa6a64eed435ba58e6e495e28608f6a17d9db9386e665d7203694be3542d58706",
+   "note": "owner approved the mandate change after the time lock (COMPLETED)",
+   "at": "2026-12-06T14:33:40.131Z"
   }
  },
  "account": "0xDAfe72439F79EF746DE79f0088df83E85b25AFd2",
