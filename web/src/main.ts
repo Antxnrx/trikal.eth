@@ -119,6 +119,7 @@ async function main() {
   }
   // the vault links come from trikal.eth too: nothing on the page is hard-coded
   document.querySelectorAll<HTMLAnchorElement>("a.vault-link").forEach((a) => (a.href = `${scan}/contract/${cfg.vault}`));
+  if (cfg.topicId) document.querySelectorAll<HTMLAnchorElement>("a.topic-link").forEach((a) => (a.href = `${scan}/topic/${cfg.topicId}`));
   $("where").innerHTML = `Live on Hedera ${esc(net)}. Vault <a href="${scan}/contract/${esc(cfg.vault)}">${esc(cfg.vault.slice(0, 6))}…${esc(cfg.vault.slice(-4))}</a>, decision log <a href="${scan}/topic/${esc(cfg.topicId)}">HCS ${esc(cfg.topicId)}</a>${cfg.ens ? `, both found through <b>${esc(cfg.ens)}</b>` : ""}. Market data: SaucerSwap V2 USDC/HBAR, mainnet.`;
 
   const [msgs, logs, leadR, sumsR, pol, nR, chR, stR, mR, pR] = await Promise.all([
@@ -160,6 +161,8 @@ async function main() {
       settled.set(Number(ev.args.fromDecision), { bps: (ev.args.bps as bigint[]).slice(0, nStrat).map(Number), hold: Number(ev.args.holdBps), hash: ev.args.evidenceHash, tx });
     if (ev.name === "LeaderChanged") leaderChanges.push({ from: Number(ev.args.from), to: Number(ev.args.to), tx });
   }
+  const lastProp = [...onchain.entries()].filter(([, p]) => p.ruleLower !== p.ruleUpper).sort((a, b) => a[0] - b[0]).at(-1)?.[1];
+  setupTry({ mirror, vault: cfg.vault, scan, msgs, ruleLo: lastProp ? lastProp.ruleLower : null, ruleHi: lastProp ? lastProp.ruleUpper : null });
   const tests = logged.filter((d) => d.type === "test").length;
   const nextT = nextDecision();
   const firstW = decisions[0]?.w;
@@ -700,6 +703,159 @@ function renderReplay3(pre: any, r: any) {
     `The old handover on the same days: ${r.test2HandoverMinusRule.meanBpsPerWindow} (${r.test2HandoverMinusRule.ci95[0]} to ${r.test2HandoverMinusRule.ci95[1]}), ${verdict(r.test2HandoverMinusRule)}. ` +
     `v2 minus rule: ${r.v2MinusRule.meanBpsPerWindow} (${r.v2MinusRule.ci95[0]} to ${r.v2MinusRule.ci95[1]}), ${verdict(r.v2MinusRule)}; v1: ${r.v1MinusRule.meanBpsPerWindow} (${r.v1MinusRule.ci95[0]} to ${r.v1MinusRule.ci95[1]}), ${verdict(r.v1MinusRule)}. ` +
     `${r.deploy ? "The registered rule said deploy, so the fixed arena is the live vault since 2026-12-06." : "The registered rule said do not deploy."} Every strategy still lost to simply holding.`;
+}
+
+
+// ---------------------------------------------------------------- try it yourself
+// Three hands-on tools, all read-only: a proposal checked by the live vault contract, a tamper test
+// on the decision log's hash chain, and trikal's MCP endpoint.
+interface TryCtx {
+  mirror: string;
+  vault: string;
+  scan: string;
+  msgs: { body: string; json: any }[];
+  ruleLo: number | null;
+  ruleHi: number | null;
+}
+let tryCtx: TryCtx | null = null;
+let tryWired = false;
+const CHECKS: [string, number][] = [
+  ["Does this player hold the money?", 10],
+  ["Is the range well formed (on the pool's tick grid)?", 2],
+  ["Is it at least the minimum width?", 3],
+  ["Is it at most the maximum width?", 4],
+  ["While the rule holds the money, is it exactly the rule's range?", 8],
+];
+const pctOfHalf = (ticks: number) => (1.0001 ** ticks - 1) * 100;
+
+function setupTry(ctx: TryCtx) {
+  tryCtx = ctx;
+  const rule = ctx.ruleLo !== null && ctx.ruleHi !== null ? pctOfHalf((ctx.ruleHi - ctx.ruleLo) / 2) : null;
+  $("pp-rule").textContent = rule === null ? "not set yet" : `±${rule.toFixed(1)}%`;
+  ($("pp-go") as HTMLButtonElement).disabled = false;
+  ($("pp-own") as HTMLButtonElement).disabled = rule === null;
+  if (!$("pp-out").dataset.used) $("pp-out").innerHTML = `<p class="note">Pick a player and a width, then ask.</p>`;
+  const k0 = pickTamper(ctx.msgs);
+  if (k0 >= 0 && !$("tp-out").dataset.used) {
+    $("tp-msg").textContent = pretty(ctx.msgs[k0].body);
+    ($("tp-go") as HTMLButtonElement).disabled = false;
+  }
+  if (tryWired) return;
+  tryWired = true;
+
+  const range = $("pp-range") as HTMLInputElement;
+  const showW = () => ($("pp-w").textContent = `±${(+range.value).toFixed(1)}%`);
+  range.addEventListener("input", showW);
+  let own = false;
+  range.addEventListener("input", () => (own = false));
+  $("pp-own").addEventListener("click", () => {
+    own = true;
+    (document.querySelector('input[name="who"][value="0"]') as HTMLInputElement).checked = true;
+    if (rule !== null) range.value = String(Math.min(15, Math.max(0.2, +pctOfHalf(((tryCtx!.ruleHi ?? 0) - (tryCtx!.ruleLo ?? 0)) / 2).toFixed(1))));
+    showW();
+    ask();
+  });
+  $("pp-go").addEventListener("click", () => ask());
+
+  async function ask() {
+    const c = tryCtx!;
+    const out = $("pp-out");
+    out.dataset.used = "1";
+    out.innerHTML = `<p class="note">Asking the vault on Hedera testnet…</p>`;
+    try {
+      const who = Number((document.querySelector('input[name="who"]:checked') as HTMLInputElement).value);
+      const [tickR, spR] = await Promise.all([call(c.mirror, c.vault, "currentTick"), call(c.mirror, c.vault, "tickSpacing")]);
+      const tick = Number(tickR[0]);
+      const sp = Number(spR[0]);
+      let lower: number, upper: number;
+      if (own && c.ruleLo !== null && c.ruleHi !== null) [lower, upper] = [c.ruleLo, c.ruleHi];
+      else {
+        // the width snaps to the pool's tick grid, so very narrow ranges stay narrow
+        const width = Math.max(sp, Math.round((2 * Math.log(1 + +range.value / 100)) / Math.log(1.0001) / sp) * sp);
+        const mid = Math.round(tick / sp) * sp;
+        lower = mid - Math.floor(width / 2 / sp) * sp;
+        upper = lower + width;
+      }
+      const code = Number((await call(c.mirror, c.vault, "checkStatic", [who, lower, upper, c.ruleLo ?? lower, c.ruleHi ?? upper]))[0]);
+      const failAt = CHECKS.findIndex(([, r]) => r === code);
+      const ok = code === 0;
+      const name = NAMES[STRATEGIES[who]];
+      out.innerHTML =
+        `<p class="verdict-line ${ok ? "ok" : "no"}">${ok ? `Accepted. The vault would take ${esc(name)}'s range.` : `Refused: ${esc(REASONS[code] ?? `reason ${code}`)}.`}</p>` +
+        `<p class="note">Sent: ${esc(name)}, ticks ${lower} to ${upper}, a ±${pctOfHalf((upper - lower) / 2).toFixed(2)}% range on the pool's ${sp}-tick grid.</p>` +
+        `<ol class="checks">${CHECKS.map(([q], i) => `<li class="${ok || i < failAt ? "pass" : i === failAt ? "fail" : "skip"}">${esc(q)}</li>`).join("")}</ol>` +
+        `<p class="note dim">The live contract answered <code>checkStatic(${who}, ${lower}, ${upper}, ${c.ruleLo ?? lower}, ${c.ruleHi ?? upper})</code> = ${code}, a read-only call to <a href="${c.scan}/contract/${esc(c.vault)}" target="_blank" rel="noopener">the vault</a>. At execution, after a 60-second delay, it also checks that the price is inside the range, the cooldown and the daily cap.</p>`;
+    } catch (e: any) {
+      out.innerHTML = `<p class="verdict-line no">The Hedera mirror node did not answer (${esc(e.message)}). Try again in a moment.</p>`;
+    }
+  }
+
+  // tamper: change one digit in the first message and re-check the chain
+  let tampered: string | null = null;
+  $("tp-go").addEventListener("click", () => {
+    const c = tryCtx!;
+    const k = pickTamper(c.msgs);
+    const body = c.msgs[k].body;
+    // change one letter of an agent's stated reason if there is one, else the first digit
+    const w = body.indexOf('"why":"');
+    const j = w >= 0 ? w + 7 + body.slice(w + 7).search(/[a-z]/) : body.search(/\d/);
+    const ch = body[j];
+    tampered = /\d/.test(ch) ? body.slice(0, j) + ((+ch + 1) % 10) + body.slice(j + 1) : body.slice(0, j) + (ch === "x" ? "y" : "x") + body.slice(j + 1);
+    const real = sha256(toUtf8Bytes(body)).slice(2);
+    const fake = sha256(toUtf8Bytes(tampered)).slice(2);
+    const expected = c.msgs[k + 1].json?.prev;
+    $("tp-msg").textContent = pretty(tampered);
+    $("tp-out").dataset.used = "1";
+    $("tp-out").innerHTML =
+      `<p class="verdict-line no">Caught. The chain breaks at message ${k + 2}.</p>` +
+      `<p class="note">You changed one character: “${esc(ch)}” became “${esc(tampered[j])}”.</p>` +
+      `<ol class="checks"><li class="pass">Message ${k + 1}, as published, hashes to <code>${real.slice(0, 16)}…</code></li>` +
+      `<li class="fail">Your edited message ${k + 1} hashes to <code>${fake.slice(0, 16)}…</code></li>` +
+      `<li class="pass">Message ${k + 2} says the one before it hashed to <code>${String(expected).slice(0, 16)}…</code>, so the edit cannot go unnoticed</li></ol>` +
+      `<p class="note dim">The same check runs on every message each time this page loads. The vault also stores each proposal's reason hash, so an edited reason would not match the chain either.</p>`;
+    ($("tp-undo") as HTMLButtonElement).disabled = false;
+    ($("tp-go") as HTMLButtonElement).disabled = true;
+  });
+  $("tp-undo").addEventListener("click", () => {
+    tampered = null;
+    $("tp-msg").textContent = pretty(tryCtx!.msgs[pickTamper(tryCtx!.msgs)].body);
+    $("tp-out").innerHTML = `<p class="verdict-line ok">Restored. The chain is whole again.</p>`;
+    ($("tp-undo") as HTMLButtonElement).disabled = true;
+    ($("tp-go") as HTMLButtonElement).disabled = false;
+  });
+
+  // MCP: the same endpoint AI clients use, same origin as this page
+  document.querySelectorAll<HTMLButtonElement>("#try [data-tool]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const out = $("mcp-out");
+      document.querySelectorAll("#try [data-tool]").forEach((x) => x.classList.toggle("ghost", x !== b));
+      out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n…`;
+      try {
+        const r = await fetch("/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: b.dataset.tool, arguments: JSON.parse(b.dataset.args ?? "{}") } }),
+        });
+        const j = await r.json();
+        const txt = j.result?.content?.[0]?.text ?? JSON.stringify(j.error ?? j, null, 1);
+        out.textContent = `POST /mcp  tools/call ${b.dataset.tool}\n\n${txt}`;
+      } catch (e: any) {
+        out.textContent = `The MCP endpoint did not answer: ${e.message}`;
+      }
+    }),
+  );
+}
+/** The first decision message that has a successor (so its edit is detectable); else the first message. */
+function pickTamper(msgs: { json: any }[]) {
+  const k = msgs.findIndex((m, i) => m.json?.type === "decision" && i < msgs.length - 1);
+  return k >= 0 ? k : msgs.length > 1 ? 0 : -1;
+}
+function pretty(body: string) {
+  try {
+    return JSON.stringify(JSON.parse(body), null, 1).slice(0, 900);
+  } catch {
+    return body.slice(0, 900);
+  }
 }
 
 let lastSeen: number | null = null;
